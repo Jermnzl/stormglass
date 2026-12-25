@@ -1,0 +1,19 @@
+{
+  "name": "Omens of Stormglass",
+  "short_name": "Stormglass",
+  "description": "Explore a storm-lashed island and a desert of glass, befriend living legends, and find out why the lighthouses make people forget.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0b131f",
+  "theme_color": "#0b131f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,77 @@
+// Omens roaming the land: spawn around the player, wander, notice, charge or bolt.
+import * as THREE from 'three';
+import { OMENS } from '../data/omens.js';
+const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: 'calm', sulkie: 'curious', gorselope: 'shy', cairnling: 'calm', nettlewick: 'shy', tollkin: 'curious', stokit: 'curious',
+  tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious' };
+const tmp = new THREE.Vector3(), BODY = 0.35;
+const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
+export function createWilds(G, makeMon, pool) {
+  const list = []; let cool = 2;
+  const zoneAt = (x, z) => (G.world.zones || []).find((q) => q.contains(x, z));
+  const night = () => G.state.time < 6 || G.state.time > 19;
+  /** Once the chapter is over, the two legends left in Oda's locker turn up now and then on open ground. */
+  const strays = (z) => {
+    const f = G.state.flags; if (!f.end || !['meadow', 'wrackline'].includes(z.id) || Math.random() >= 0.05) return null;
+    const left = ['drumlin', 'tollkin', 'stokit'].filter((id) => !f['took_' + id]); return left.length && left.length < 3 ? { omen: left[Math.floor(Math.random() * left.length)], min: 8, max: 11 } : null;
+  };
+  const pick = (z) => {
+    const s = strays(z); if (s) return s;
+    const ok = z.spawns.filter((s) => OMENS[s.omen] && (!s.when || (s.when === 'night') === night())); let r = Math.random() * ok.reduce((a, s) => a + s.weight, 0);
+    return ok.find((s) => (r -= s.weight) <= 0) || ok[0];
+  };
+  function drop(w) { if (w.made) pool.give(w.model, w.made); else w.model.dispose(); const i = list.indexOf(w); if (i >= 0) list.splice(i, 1); }
+  /** Going too fast on the slipboard to meet anybody: they hear it coming and jump clear. */
+  const rushing = (p) => !!p.board?.on && !p.gliding && Math.hypot(p.vel.x, p.vel.z) > 5.5;
+  function spawn(p) {
+    const rush = rushing(p), ahead = rush ? Math.atan2(p.vel.z, p.vel.x) : 0;      // at that pace, only what appears well ahead will still be there when you pass
+    for (let i = 0; i < 8; i++) {
+      const a = rush ? ahead + (Math.random() - 0.5) * 2.2 : Math.random() * 6.283, d = rush ? 24 + Math.random() * 14 : 14 + Math.random() * 16, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, zone = zoneAt(x, z);
+      if (!zone?.spawns?.length) continue;
+      const h = G.world.heightAt(x, z); if (h < 0.25 || Math.abs(h - p.y) > 9) continue;
+      const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
+      const s = pick(zone); if (!s) return;
+      const level = s.min + Math.floor(Math.random() * (s.max - s.min + 1)), model = pool.take(s.omen);
+      model.root.position.set(x, y, z); model.root.rotation.y = Math.random() * 6.283; G.scene.add(model.root); model.play('appear');
+      list.push({ id: s.omen, mon: makeMon(s.omen, level), model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
+    }
+  }
+  /** Lie with the ground: nose up on the way uphill, all four feet on it. The contact shadow has already felt which way it leans. */
+  function lean(w, k) {
+    const m = G.ground?.under(w.model), f = TILT[w.id] ?? 0.9, r = w.model.root.rotation; if (!m || !f) return; r.order = 'YXZ';
+    r.x += (-Math.max(-0.42, Math.min(0.42, m.up)) * f - r.x) * k; r.z += (Math.max(-0.42, Math.min(0.42, m.side)) * f - r.z) * k;
+  }
+  return {
+    list, drop, clear() { while (list.length) drop(list[0]); },
+    /** Returns the omen that touched the player this frame, or null. */
+    update(dt, p, active) {
+      const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p); cool -= dt; let touch = null;
+      if (active && cool <= 0 && list.length < cap && G.state.flags.juno1) { cool = 1.2; spawn(p.pos); }
+      for (let i = list.length - 1; i >= 0; i--) {
+        const w = list[i];
+        const q = w.model.root.position, dx = p.pos.x - q.x, dz = p.pos.z - q.z, d = Math.hypot(dx, dz);
+        if (d > 46) { drop(w); continue; }
+        w.t -= dt; w.model.update(dt);
+        const near = active && d < (w.mood === 'shy' ? 7 : 8) && Math.abs(p.pos.y - q.y) < 2.5; w.alert = near ? Math.min(1, w.alert + dt * 2) : Math.max(0, w.alert - dt);
+        let sp = 0; const over = rush && active && d < 6.5 && (p.vel.x * -dx + p.vel.z * -dz) > 0;
+        if (over) { const side = p.vel.x * -dz + p.vel.z * dx > 0 ? 1 : -1; w.dir = Math.atan2(-p.vel.z * side, p.vel.x * side); w.alert = 1; w.shut = 0; sp = 5.2; }      // straight out of the way, whichever side is nearer
+        else if (w.alert > 0.5 && w.mood === 'bold') { w.dir = Math.atan2(dx, dz); sp = 3.9; }
+        else if (w.alert > 0.5 && w.mood === 'shy') { w.dir = Math.atan2(-dx, -dz); sp = 4.4; }
+        else if (w.alert > 0.5 && w.mood === 'curious') { w.dir = Math.atan2(dx, dz); sp = d > 3 ? 1.3 : 0; }
+        else if (w.t <= 0) { w.t = 1.5 + Math.random() * 3.5; w.go = Math.random() < 0.6 ? 0.9 : 0; w.dir += (Math.random() - 0.5) * 3; } 
+        if (w.alert <= 0.5 && !over) sp = w.go; if ((w.shut -= dt) > 0) sp = 0;
+        if (sp) {
+          // the same step a walker would take: round whatever is solid, up kerbs and decks, never off a ledge or into the sea
+          const g = G.world.resolve(tmp.set(q.x + Math.sin(w.dir) * sp * dt, q.y, q.z + Math.cos(w.dir) * sp * dt), BODY, -1), made = Math.hypot(tmp.x - q.x, tmp.z - q.z);
+          const go = g.ground > 0.2 && !g.water && !g.steep && Math.abs(g.ground - q.y) < 0.6 && zoneAt(tmp.x, tmp.z); if (go) q.set(tmp.x, g.ground, tmp.z);
+          const r = w.model.root.rotation; r.y += Math.atan2(Math.sin(w.dir - r.y), Math.cos(w.dir - r.y)) * Math.min(1, dt * 8);
+          if (!go || made < sp * dt * 0.35) { w.shut = 0.6; w.dir += 1.5 + Math.random(); w.t = 1.2; }      // no way on: stand and think again, never run on the spot
+        }
+        lean(w, 1 - Math.exp(-10 * dt));
+        const a = sp > 2 ? 'run' : sp > 0 ? 'walk' : 'idle'; if (w.anim !== a) { w.anim = a; w.model.play(a); }
+        w.model.root.visible = d < 42; const full = d < (w.full ? 17 : 14); if (full !== w.full) { w.full = full; w.model.setDetail?.(full); }
+        if (active && !rush && d < 0.7 + w.model.radius && Math.abs(p.pos.y - q.y) < 1.6) touch = w;
+      }
+      return touch;
+    },
+  };
+}

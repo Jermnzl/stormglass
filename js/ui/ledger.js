@@ -1,0 +1,102 @@
+// The Ledger: a page for every omen, the page that was struck out and what became of it, the five old windows, and the story so far.
+//   const ledger = createLedger(kit, { narrow, has });   ledger.page(ctx) for the menu's frame
+//   ledger.strike({ said })   the Lull is burned: its page is struck out while you read it      ledger.retell()   the lamp has been told: the page comes back, in your own hand
+import { h, clear, tween, wait } from './dom.js';
+import { icon } from './icons.js';
+import { OMENS, OMEN_ORDER, LULL } from '../data/omens.js';
+import { CAST, NAMES, chapters } from './lore.js';
+import { here, regionOf } from './place.js';
+import { PANES } from './windows.js';
+
+export function createLedger(kit, { narrow, has }) {
+  const { G, root, nav, pics } = kit, S = () => G.state, flags = () => S().flags || {}, one = chapters()[0], state = { leaf: null, deep: false, open: {} };
+  const up = (c) => !c || c.split(' ').every((q) => (q[0] === '!' ? !flags()[q.slice(1)] : !!flags()[q])), met = (id) => has(S().seen, id) || has(S().caught, id);
+
+  /* ================================================================ the list of pages */
+  function page(ctx) {
+    const f = flags(), gone = has(f, 'forgot'), back = !!f.vtell, sel = state.leaf || 'story', split = h('div.split' + (state.deep ? '.deep' : '')), two = chapters()[1];
+    const go = (id) => { state.leaf = id; if (narrow()) state.deep = true; ctx.redraw(); }, line = (id, ic, name) => h('button.row.cut', { 'aria-current': String(!narrow() && sel === id), onclick: () => go(id) }, h('span', { svg: icon(ic) }), h('span.grow', h('span.nm', name)));
+    const row = (id) => { const o = OMENS[id], known = met(id); return h('button.row.cut.entry-row', { 'aria-current': String(!narrow() && sel === id), onclick: () => go(id) }, pics.omen(id, { unseen: !known }), h('span.grow', h('span.nm', known ? o.name : 'Not yet met')), has(S().caught, id) ? h('span', { svg: icon('bell') }) : null, h('span.n', o.no)); };
+    // the second chapter's omens have their pages once the first is over, or as soon as one of them turns up
+    const first = OMEN_ORDER.filter((id) => OMENS[id].no <= 14), more = OMEN_ORDER.filter((id) => OMENS[id].no > 14), open = has(f, 'end') || more.some(met);
+    split.append(h('div.list.stack', line('story', 'ledger', 'The story so far'), line('lull', gone && !back ? 'none' : 'tide', gone && !back ? [h('span.sr', 'A struck page'), h('span.struck')] : one.LULL_PAGE.title), two && (f.vtown || S().two?.stones?.length) ? line('windows', 'window', 'The old windows') : null,
+      first.map(row), open ? [h('h3.grp', NAMES.vitrine), more.map(row)] : null, h('p.empty', 'The pages after this are still blank.')), h('div.detail', sel === 'story' ? storyPage(ctx) : sel === 'lull' ? (back ? toldPage() : lullPage(gone)) : sel === 'windows' ? windowsPage() : leaf(sel)));
+    if (state.deep) ctx.setSub(() => { state.deep = false; ctx.redraw(); });
+    return [h('header', !state.deep && h('h2', 'Ledger'), state.deep ? h('button.btn.cut', { onclick: () => { state.deep = false; ctx.redraw(); } }, h('span', { svg: icon('back') }), 'All pages') : h('p.count', `${OMEN_ORDER.filter((id) => has(S().caught, id)).length} of 151`)), split];
+  }
+
+  /* ================================================================ one omen */
+  /** The whole family in a row, youngest first, with the level each step comes at. A shape you have not met yet is only an outline, but you may know its name. */
+  function family(id) {
+    const line = [id]; for (let a; (a = Object.keys(OMENS).find((k) => OMENS[k].evolve?.to === line[0]));) line.unshift(a); for (let b; (b = OMENS[line.at(-1)].evolve?.to);) line.push(b); if (line.length < 2) return h('p.grows', 'This one does not evolve.');
+    return h('div.family', { role: 'group', 'aria-label': line.map((k, i) => (i ? `Evolves into ${OMENS[k].name} at level ${OMENS[line[i - 1]].evolve.level}.` : OMENS[k].name + '.')).join(' ') }, line.map((k, i) => [i ? h('div.step', { 'aria-hidden': true }, h('span', { svg: icon('up1') }), h('b', 'Lv', h('br'), OMENS[line[i - 1]].evolve.level)) : null, h('div.kin' + (k === id ? '.now' : ''), { 'aria-hidden': true }, pics.omen(k, { unseen: !met(k) }), h('b', OMENS[k].name))]));
+  }
+  function leaf(id) {
+    const o = OMENS[id], got = has(S().caught, id);
+    if (!met(id)) return h('div.leaf', h('div.top', pics.omen(id, { unseen: true }), h('div', h('h3', 'Not yet met'))), h('p.entry', 'The page is ruled and waiting. Meet it, and it will fill itself in.'));
+    return h('div.leaf', h('div.top', pics.omen(id), h('div.stack', h('h3', o.name), kit.aspects(o.aspects), h('p', `No. ${o.no}, ${o.height} m`))), h('p.entry', o.entry), family(id), got ? h('p', h('span.inkstamp', { style: { '--c': '#0f5a6b' } }, 'Oath sworn')) : h('p', o.catch ? 'Seen, but not sworn. Ring a chime when it is tired.' : 'Seen once. No chime will hold it.'));
+  }
+
+  /* ================================================================ the story so far */
+  /** For anybody who has been away or lost the thread: what to do now, what else there is to do, what has happened, who is who, and what the words mean. */
+  function storyPage(ctx) {
+    const f = flags(), o = G.story?.objective?.(), first = Object.keys(OMENS).find((id) => f['took_' + id]), name = S().name || 'Wren', all = chapters(), at = regionOf(G), begun = all.filter((c) => c.STORY?.some((p) => up(p.if))), last = begun.at(-1);
+    const say = (t) => t.replace('{starter}', first ? OMENS[first].name : 'one of them').replaceAll('{name}', name), list = (rows) => h('dl.facts', rows.map(([a, b]) => h('div', h('dt', a), h('dd', b)))), how = o && (o.how || all.reduceRight((q, c) => q || c.HOW?.[o.id], null));
+    const errands = (G.story?.errands?.() || all.find((c) => c.id === at)?.ERRANDS?.filter((e) => up(e.if)) || []).map((e) => { const n = e.count ? (here(G)[e.count] || []).length : e.n; return n != null && n >= e.of ? null : h('div', h('dt', e.text, n != null ? h('span.tally', `${n} of ${e.of}`) : null), h('dd', say(e.how || ''))); }).filter(Boolean);
+    const tale = (c) => c.STORY.filter((p) => up(p.if)).map((p) => h('p', say(p.text)));
+    // the chapter you are in stands open; the one before it folds away behind its name, and stays the way you left it
+    const book = [...begun].reverse().map((c) => { if (begun.length < 2) return tale(c); const open = state.open[c.id] ?? c === last, b = h('button.btn.cut.fold', { 'aria-expanded': String(open), onclick: () => { state.open[c.id] = !open; kit.sfx('ui_move'); ctx?.redraw(); } }, h('span', { svg: icon(open ? 'down' : 'up') }), h('span', `${c.title}: ${c.where}`)); return [b, open ? tale(c) : null]; });
+    const folk = [...all].sort((a, b) => (b.id === at) - (a.id === at)).map((c) => [c, (c.PEOPLE || []).filter((p) => up(p.if))]).filter(([, l]) => l.length), words = new Map(); for (const c of all) for (const q of c.WORDS || []) if (up(q.if)) words.set(q.word, q.text);   // a later chapter knows better what a word means
+    return h('div.leaf.story', h('h3', 'The story so far'), o ? h('div.now', h('b', o.text), how ? h('p', say(how)) : null) : null, errands.length ? [h('h4.grp', 'Other things to do'), h('dl.facts.todo', errands)] : null, begun.length > 1 ? h('h4.grp', 'What has happened') : null, book,
+      folk.map(([c, l], i) => [h('h4.grp', folk.length > 1 && i ? (c.id === 'isle' ? 'And on Gannet’s Rest' : 'And in the Vitrine') : 'People you know'), list(l.map((p) => [CAST[p.id].name, p.text]))]), h('h4.grp', 'What the words mean'), list([...words]));
+  }
+
+  /* ================================================================ the page of the Lull */
+  // twelve waves, and the twelfth comes in small. Until it doesn't. k: how big the last one is, from its own size to the size of all the others
+  const waves = (k, told) => { const w = (i, H) => `M${i * 42} 58C${i * 42 + 12} 56 ${i * 42 + 16} ${60 - H} ${i * 42 + 32} ${58 - H}L${i * 42 + 27} ${66 - H}C${i * 42 + 34} ${64 - H * 0.6} ${i * 42 + 36} 56 ${i * 42 + 46} 58z`, s = 0.3 + 0.7 * k;
+    return `<svg class="twelve" viewBox="0 0 510 62" aria-hidden="true"><path d="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => w(i, 38 + ((i * 5) % 4) * 4)).join('')}" fill="#0f5a6b"/><path d="${w(0, 46)}" fill="${told ? '#2aa79a' : '#0f5a6b'}" transform="translate(${470 - 8 * k} ${41 * (1 - k)}) scale(${s})"/><path d="M0 57H510V61H0z" fill="#0f5a6b"/></svg>`; };
+  function lullPage(gone) {
+    const read = S().stones || [], said = has(S().flags, 'said'), sc = (t) => h('span.sc', t), P = one.LULL_PAGE;
+    return h('div.leaf.lull' + (gone ? '.gone' : ''), gone ? { 'aria-label': 'This page has been struck out.' } : null, h('h3', sc(P.title)), h('div', { svg: waves(gone ? 1 : 0) }), h('p.entry', sc(LULL.entry)),
+      h('ol', P.lines.map((t, i) => h('li' + (read.includes(i) ? '' : '.not') + (i === 4 && said && read.includes(4) ? '.kept' : ''), sc(read.includes(i) ? t : P.unread)))), h('p.hand', P.hand));
+  }
+  /** The same page after somebody has told its story again: the black bars have gone pale, and across them it says it all once more, in your handwriting. */
+  function toldPage() {
+    const P = chapters()[1]?.LULL_BACK || { ...one.LULL_PAGE, entry: LULL.entry, hand: '{name}' }, name = S().name || 'Wren', mine = (t) => h('span.mine', h('span', t.replaceAll('{name}', name)));
+    return h('div.leaf.lull.told', h('h3', mine(P.title)), h('div', { svg: waves(0, true) }), h('p.entry', mine(P.entry)), h('ol', P.lines.map((t) => h('li', mine(t)))), h('p.hand', mine(P.hand)));
+  }
+
+  /* ================================================================ the old windows */
+  function windowsPage() {
+    const read = S().two?.stones || [], W = chapters()[1]?.STONES || [];
+    return h('div.leaf.panes', h('h3', 'The old windows'), h('p.entry', read.length < 5 ? 'Five windows stand out on the sand, with no house round them. Together they tell one story.' : 'Five windows, and one story. Somebody wanted it kept.'),
+      W.map((w, i) => { const got = read.includes(i); return h('div.pane' + (got ? '' : '.not'), h('span', { svg: PANES[i](got) }), h('p', got ? w.text.join(' ') : 'A window you haven’t found yet.')); }));
+  }
+
+  /* ================================================================ struck out, and told again */
+  const leafOf = (page, num, label) => h('div.strike', { role: 'alert', 'aria-label': label }, h('div.leafp.cut.ruled', page, num));
+  async function strike({ said = has(S().flags, 'said') } = {}) {
+    const keepFlag = S().flags.said; if (said) S().flags.said = true;
+    const page = lullPage(false); S().flags.said = keepFlag; const kept = page.querySelector('.kept');
+    const calm = !kit.flashOk(), num = h('p.count', 'The Ledger holds 151 legends, and one more.'), el = leafOf(page, num, 'The page for the Lull is struck out.');
+    root.insertBefore(el, root.lastChild); const shut = nav.open({ el, confirm() {}, back() {} }, false), G2 = [...page.querySelectorAll('.sc')].filter((s) => !kept?.contains(s));
+    G.ui.fade(0, 0.01); await wait(1.5);                                   // long enough to read the name once more
+    for (const [i, s] of G2.entries()) {
+      kit.sfx(i ? 'strike' : 'erase', { pitch: 1 - i * 0.04, vol: 0.9 });
+      const secs = i === 0 ? 1.1 : 0.34; await tween(calm ? secs * 0.6 : secs, (k) => { s.style.setProperty('--k', k); if (!calm) page.style.transform = k > 0 && k < 1 ? `translate(${Math.sin(k * 40) * (i ? 1 : 2.4)}px,0)` : ''; }, (k) => k * k * (3 - 2 * k));
+      s.style.color = 'transparent'; if (i === 0) await wait(0.55);
+    }
+    page.classList.add('gone'); await wait(0.5); kit.sfx('wave', { vol: 0.8 }); page.querySelector('.twelve').parentNode.innerHTML = waves(1); await wait(0.9); kit.sfx('ui_tick'); clear(num, 'The Ledger holds 151 legends', h('s', ', and one more'), '.'); await wait(kept ? 2.6 : 1.7);
+    await tween(0.5, (k) => { el.style.opacity = 1 - k; }); shut(); el.remove();
+  }
+  /** The other half of strike(): the bars go pale, a pen writes it all in again, and the twelfth wave comes in small. Press to be done with a line sooner. */
+  async function retell() {
+    const page = toldPage(), num = h('p.count', 'The Ledger holds 151 legends', h('s', ', and one more'), '.'), el = leafOf(page, num, 'The page for the Lull comes back, in your own handwriting.'); let hurry = false;
+    const sea = page.querySelector('.twelve').parentNode, lines = [...page.querySelectorAll('.mine')], last = lines.at(-1); page.classList.add('waiting'); sea.innerHTML = waves(1); for (const s of lines) s.style.setProperty('--w', 0);
+    root.insertBefore(el, root.lastChild); const press = () => { hurry = true; }, shut = nav.open({ el, confirm: press, back: press }, false); el.addEventListener('click', press); G.ui.fade(0, 0.01); await wait(0.9); page.classList.remove('waiting'); await wait(0.6);
+    for (const s of lines) { if (s === last) await wait(0.3); hurry = false; kit.sfx('ui_tick', { vol: 0.5, pitch: 1.3 }); await tween(Math.min(2.2, 0.25 + s.textContent.length / 52), (k) => s.style.setProperty('--w', hurry ? 1 : k), (k) => k); s.style.setProperty('--w', 1); await wait(hurry ? 0.03 : 0.12); }
+    kit.sfx('wave', { vol: 0.6 }); await tween(0.9, (k) => { sea.innerHTML = waves(1 - k, k > 0.5); }, (k) => k * k * (3 - 2 * k)); await wait(0.5); kit.sfx('bells', { vol: 0.25 }); clear(num, 'The Ledger holds 151 legends, ', h('em', 'and one more'), '.'); hurry = false; for (let t = 0; t < 2.6 && !hurry; t += 0.1) await wait(0.1);
+    await tween(0.5, (k) => { el.style.opacity = 1 - k; }); shut(); el.remove();
+  }
+  return { page, strike, retell, /** open the menu on one page of it: 'story' | 'lull' | 'windows' | an omen's id */ turnTo(id) { state.leaf = id; state.deep = narrow(); } };
+}

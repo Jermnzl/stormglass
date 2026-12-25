@@ -1,0 +1,351 @@
+// The omens, chapter one's fourteen and chapter two's sixteen, and everything about growing one.
+// A mon is plain JSON: {id,uid,name,level,xp,hp,stats,moves:[{id,uses}],known,status,trait,charm,temper,grain,tellingSeen}
+
+import { MOVES, avgHits } from './moves.js';
+import { TRAITS } from './traits.js';
+import { TEMPERS, TEMPER_IDS, temperMod } from './tempers.js';
+
+export const STATS = ['vigor', 'might', 'guard', 'focus', 'ward', 'pace'];
+export const MAX_LEVEL = 40;
+const b = (vigor, might, guard, focus, ward, pace) => ({ vigor, might, guard, focus, ward, pace });
+
+/** learnset: [level, move]. evolve: {level, to}. catch: 0..1, how readily it answers a chime (0 = never). */
+export const OMENS = {
+  drumlin: {
+    no: 1, name: 'Drumlin', aspects: ['storm'], height: 0.6, catch: 0.3, trait: 'tautskin', evolve: { level: 12, to: 'gorrumble' },
+    base: b(54, 55, 48, 58, 46, 57),
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [14, 'staticveil'], [17, 'skybreaker']],
+    entry: 'Shepherds nail their doors when the drumming starts, because it is only a lamb, and lambs should not have a heartbeat you can hear across two fields. Whatever it is keeping time for has not arrived yet.',
+  },
+  gorrumble: {
+    no: 2, name: 'Gorrumble', aspects: ['storm', 'stone'], height: 1.7, catch: 0.1, trait: 'kettleshoulders', evolve: { level: 24, to: 'thundermoor' },
+    base: b(82, 86, 80, 80, 64, 54),
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker']],
+    entry: 'It walked at the head of an army that was buried where it stood, and it is still walking. On still nights the dead can be heard falling into step.',
+  },
+  tollkin: {
+    no: 3, name: 'Knellet', aspects: ['tide', 'echo'], height: 0.5, catch: 0.3, trait: 'drownedclapper', evolve: { level: 12, to: 'knellhulk' },
+    base: b(60, 50, 62, 62, 56, 42),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [15, 'bellcrash']],
+    entry: 'Every drowned ship\'s bell is rung once more by something, and it is kinder not to look inside. If it follows you home it is counting your household, and it will be sad when the number changes.',
+  },
+  knellhulk: {
+    no: 4, name: 'Knellhulk', aspects: ['tide', 'echo'], height: 1.9, catch: 0.1, trait: 'threebells', evolve: { level: 24, to: 'steepletide' },
+    base: b(86, 80, 88, 78, 76, 40),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating']],
+    entry: 'Three wrecks went down in one night and one thing came up, wearing the best of each. The first bell is for the ship, the second is for the crew, and nobody has stayed to ask about the third.',
+  },
+  stokit: {
+    no: 5, name: 'Stokit', aspects: ['ember', 'iron'], height: 0.55, catch: 0.3, trait: 'bankedfire', evolve: { level: 12, to: 'hearthgar' },
+    base: b(55, 56, 55, 57, 46, 48),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [14, 'plating'], [17, 'kilnburst']],
+    entry: 'Leave a cold house empty for a winter and one may move into the grate, and by spring there will be a fire you did not light. Feed it coal, never letters, for it remembers what it has read.',
+  },
+  hearthgar: {
+    no: 6, name: 'Hobgrim', aspects: ['ember', 'iron'], height: 1.6, catch: 0.1, trait: 'furnaceheart', evolve: { level: 24, to: 'grimforge' },
+    base: b(82, 82, 82, 82, 64, 46),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop']],
+    entry: 'It swore to guard one hearth until the family came back, and it has kept that oath for longer than there has been a roof. Travellers who shelter there wake warm, and find the door has been held shut from the outside.',
+  },
+  gullrag: {
+    no: 7, name: 'Gullrag', aspects: ['gale', 'gloom'], height: 0.7, catch: 0.54, trait: 'givingcloth', evolve: { level: 18, to: 'shroudsail' },
+    base: b(48, 58, 42, 50, 44, 68),
+    learnset: [[1, 'nip'], [2, 'sailcut'], [6, 'sulk'], [8, 'scavenge'], [10, 'gustwheel'], [12, 'featherfall'], [15, 'drownedwhisper']],
+    entry: 'Sailmakers burn their offcuts, since the scraps of a drowned ship\'s sail will stitch themselves together and go looking for the crew. It only steals buttons because it is trying to finish its own face.',
+  },
+  sulkie: {
+    no: 8, name: 'Sulkie', aspects: ['tide', 'gloom'], height: 0.5, catch: 0.42, trait: 'toomanyteeth', evolve: { level: 20, to: 'murmaw' },
+    base: b(58, 55, 46, 56, 54, 47),
+    learnset: [[1, 'nip'], [2, 'brinelash'], [6, 'sulk'], [8, 'toothygrin'], [11, 'borrowedskin'], [14, 'drownedwhisper']],
+    entry: 'It will let you comfort it, and it will cry until you do, and the hood it wears was not made for a seal. Count its teeth from a distance; the old rhyme stops at forty, and so did the man who wrote it.',
+  },
+  gorselope: {
+    no: 9, name: 'Gorselope', aspects: ['bloom', 'fang'], height: 0.9, catch: 0.38, trait: 'thornmane',
+    base: b(55, 66, 50, 52, 47, 68),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'thornrush'], [7, 'scavenge'], [9, 'pollenhex'], [11, 'goldengorse'], [14, 'featherfall']],
+    entry: 'When the gorse is in flower, kissing is in season, and when it runs, somebody has lied about it. The herds graze on graves nobody visits, and leave them tidier than they found them.',
+  },
+  cairnling: {
+    no: 10, name: 'Cairnling', aspects: ['stone', 'echo'], height: 0.8, catch: 0.36, trait: 'restack',
+    base: b(58, 62, 72, 52, 52, 32),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'cairntoss'], [7, 'standingstone'], [8, 'aftersound'], [10, 'toll'], [12, 'rockslip'], [15, 'hollowname']],
+    entry: 'Add a stone as you pass and it will see you safe over the cliffs; take one, and it will see you. Each stone is a traveller\'s promise, and it knows which of them were kept.',
+  },
+  fulgrub: {
+    no: 11, name: 'Fulgrub', aspects: ['glass', 'storm'], height: 0.6, catch: 0.34, trait: 'caughtlightning', evolve: { level: 20, to: 'tesserwing' },
+    base: b(56, 40, 54, 66, 60, 44),
+    learnset: [[1, 'nip'], [3, 'shardspit'], [6, 'staticveil'], [8, 'forkcall'], [11, 'mirrorskin'], [13, 'shardfield'], [15, 'prismlance']],
+    entry: 'Lightning that strikes wet sand sometimes lays an egg there, and the thing that hatches is always hungry for its mother. Beachcombers who break one open for the light inside are found by the scorch marks.',
+  },
+  anchorite: {
+    no: 12, name: 'Anchorite', aspects: ['iron', 'tide'], height: 1.8, catch: 0.12, trait: 'holdfast',
+    base: b(80, 82, 88, 58, 70, 30),
+    learnset: [[1, 'ram'], [1, 'rivet'], [5, 'plating'], [8, 'undertow'], [11, 'brinelash'], [13, 'anchordrop'], [14, 'drownedwhisper'], [16, 'kingtide']],
+    entry: 'A captain chained himself to his own anchor so the sea could have the ship but not the oath, and the sea has never known what to do with him. He will not say what he promised, only that he is not finished.',
+  },
+  nettlewick: {
+    no: 13, name: 'Nettlewick', aspects: ['bloom', 'dawn'], height: 0.6, catch: 0.36, trait: 'votivelight',
+    base: b(56, 38, 48, 64, 62, 62),
+    learnset: [[1, 'nip'], [3, 'lampflare'], [7, 'pollenhex'], [9, 'goldengorse'], [12, 'mendlight'], [14, 'featherfall']],
+    entry: 'It keeps a light for somebody at every cliff shrine, though the names on the stones wore away long ago. If its lantern turns towards you, be flattered, then be careful on the path home.',
+  },
+  halcyr: {
+    no: 14, name: 'Halcyr', aspects: ['gale', 'glass'], height: 5, catch: 0, trait: 'crownofrods',
+    base: b(92, 78, 78, 88, 82, 78),
+    learnset: [[1, 'sailcut'], [1, 'gustwheel'], [1, 'prismlance'], [1, 'forkcall'], [1, 'halcyonfall'], [14, 'shardfield']],
+    entry: 'Once it folded its wings over the winter sea and the storms lay down for seven days, and every ship on the coast got home. Something has been taken from the middle of that story, and it has come back to look.',
+  },
+  /* ---- chapter two, the Vitrine ---- */
+  thundermoor: {
+    no: 15, name: 'Thundermoor', aspects: ['storm', 'stone'], height: 2.6, catch: 0.08, trait: 'ownweather',
+    base: b(104, 106, 100, 96, 82, 58),
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake']],
+    entry: 'There is a real moor on its back, with heather, a standing stone and a small black cloud that only ever rains on it. Walkers have put a tent up there by mistake. They woke up in a different county.',
+  },
+  steepletide: {
+    no: 16, name: 'Steepletide', aspects: ['tide', 'echo'], height: 3, catch: 0.08, trait: 'sanctuary',
+    base: b(110, 92, 108, 96, 92, 40),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake']],
+    entry: 'The sea took a church one Sunday, and years later the steeple walked back out of it. Water pours from its windows and never runs dry. Its clock has no hands, so as far as it knows it is still Sunday.',
+  },
+  grimforge: {
+    no: 17, name: 'Bellowgrim', aspects: ['ember', 'iron'], height: 2.4, catch: 0.08, trait: 'beateniron',
+    base: b(98, 104, 98, 96, 78, 50),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath']],
+    entry: 'It is making a sword for everybody who ever asked it for help. None of them is finished, so it carries them all on its back. Lean on it on a cold night and it will pretend not to notice.',
+  },
+  shroudsail: {
+    no: 18, name: 'Shroudsail', aspects: ['gale', 'gloom'], height: 1.7, catch: 0.12, trait: 'givingcloth',
+    base: b(74, 92, 64, 74, 68, 94),
+    learnset: [[1, 'nip'], [2, 'sailcut'], [6, 'sulk'], [8, 'scavenge'], [10, 'gustwheel'], [12, 'featherfall'], [15, 'drownedwhisper'], [18, 'longshadow'], [21, 'stringtrap'], [24, 'loopdive']],
+    entry: 'It has one button eye, and it is still looking for the other. If you see a ship\'s lamp high over a harbour with no ship under it, that is Shroudsail, going through the washing. Count your coat buttons in the morning.',
+  },
+  murmaw: {
+    no: 19, name: 'Murmaw', aspects: ['tide', 'gloom'], height: 1.6, catch: 0.12, trait: 'toomanyteeth',
+    base: b(88, 84, 68, 82, 78, 56),
+    learnset: [[1, 'nip'], [2, 'brinelash'], [6, 'sulk'], [8, 'toothygrin'], [11, 'borrowedskin'], [14, 'drownedwhisper'], [20, 'longshadow'], [22, 'undertow'], [25, 'kingtide']],
+    entry: 'It walks upright in a long cloak made of skins that it says it only borrowed. It listens to your troubles and it smiles, and the smile goes on round the side of its head. It has never once hurt anybody who said thank you.',
+  },
+  tesserwing: {
+    no: 20, name: 'Tesserwing', aspects: ['glass', 'storm'], height: 1.4, catch: 0.12, trait: 'caughtlightning',
+    base: b(72, 48, 66, 100, 82, 84),
+    learnset: [[1, 'nip'], [3, 'shardspit'], [6, 'staticveil'], [8, 'forkcall'], [11, 'mirrorskin'], [13, 'shardfield'], [15, 'prismlance'], [20, 'stormfront'], [23, 'featherfall'], [26, 'sunlance']],
+    entry: 'Its wings are four stained-glass windows, and lightning runs along the lead between the panes. It has no mouth, because it lives on light. If your lamp goes dim on a summer night, look up and say good evening.',
+  },
+  tarryshell: {
+    no: 21, name: 'Tarryshell', aspects: ['stone', 'glass'], height: 0.7, catch: 0.4, trait: 'slowsand', evolve: { level: 24, to: 'aeonstead' },
+    base: b(62, 56, 76, 52, 66, 18),
+    learnset: [[1, 'nip'], [1, 'cairntoss'], [7, 'shardspit'], [11, 'standingstone'], [14, 'turnglass'], [16, 'rockslip'], [19, 'slowquake'], [22, 'prismlance']],
+    entry: 'It set off across the bay with a message, back when there was still water in it. It is nearly there. It has forgotten the message, but it is sure that will come back.',
+  },
+  aeonstead: {
+    no: 22, name: 'Aeonstead', aspects: ['stone', 'glass'], height: 2.5, catch: 0.08, trait: 'slowsand',
+    base: b(100, 86, 108, 78, 92, 22),
+    learnset: [[1, 'nip'], [1, 'cairntoss'], [7, 'shardspit'], [11, 'standingstone'], [14, 'turnglass'], [16, 'rockslip'], [19, 'slowquake'], [22, 'prismlance'], [24, 'sunlance'], [28, 'mirrorskin']],
+    entry: 'There is a tiny town inside its hourglass, and it has been falling down for nine hundred years. Aeonstead walks slowly so as not to shake it. Look closely, and somebody in there is still hanging out the washing.',
+  },
+  mirrikin: {
+    no: 23, name: 'Mirrikin', aspects: ['glass', 'gloom'], height: 0.6, catch: 0.34, trait: 'wrongone', evolve: { level: 23, to: 'reflectre' },
+    base: b(50, 44, 46, 66, 58, 64),
+    learnset: [[1, 'nip'], [1, 'shardspit'], [6, 'sulk'], [9, 'mirrorskin'], [12, 'drownedwhisper'], [15, 'wrongface'], [18, 'hollowname'], [21, 'prismlance']],
+    entry: 'It holds up its mirror and copies your face, and it gets one thing wrong. It might be the ear, or the smile, or how many. It is not being rude, because it thinks you are the copy.',
+  },
+  reflectre: {
+    no: 24, name: 'Reflectre', aspects: ['glass', 'gloom'], height: 1.9, catch: 0.1, trait: 'wrongone',
+    base: b(76, 56, 70, 98, 88, 74),
+    learnset: [[1, 'nip'], [1, 'shardspit'], [6, 'sulk'], [9, 'mirrorskin'], [12, 'drownedwhisper'], [15, 'wrongface'], [18, 'hollowname'], [21, 'prismlance'], [23, 'sunlance'], [26, 'borrowedskin']],
+    entry: 'Three mirrors on thin black legs, and something different looks out of each one. None of them is you. A dressmaker used to keep one, until a customer went home and her reflection did not.',
+  },
+  kitelet: {
+    no: 25, name: 'Kitelet', aspects: ['gale', 'dawn'], height: 0.6, catch: 0.42, trait: 'alwaystugging', evolve: { level: 22, to: 'kitewyrm' },
+    base: b(56, 54, 50, 62, 56, 74),
+    learnset: [[1, 'ram'], [1, 'sailcut'], [6, 'lampflare'], [9, 'stringtrap'], [12, 'gustwheel'], [15, 'featherfall'], [17, 'loopdive'], [20, 'mendlight']],
+    entry: 'A paper kite with a face that somebody drew on it, and the face changes when you are not looking. Its string goes up instead of down. Nobody has ever found out what is holding the other end.',
+  },
+  kitewyrm: {
+    no: 26, name: 'Kitewyrm', aspects: ['gale', 'dawn'], height: 1.2, catch: 0.1, trait: 'alwaystugging',
+    base: b(76, 80, 64, 84, 74, 88),
+    learnset: [[1, 'ram'], [1, 'sailcut'], [6, 'lampflare'], [9, 'stringtrap'], [12, 'gustwheel'], [15, 'featherfall'], [17, 'loopdive'], [20, 'mendlight'], [22, 'sunlance'], [25, 'strayfire']],
+    entry: 'Nine kites that met at a festival and never went home. One string runs through all of them, and they do not agree about which way is up. Wave at it, and the beard waves back.',
+  },
+  harkhare: {
+    no: 27, name: 'Harkhare', aspects: ['echo', 'fang'], height: 1.1, catch: 0.26, trait: 'hearslies',
+    base: b(70, 86, 58, 54, 62, 94),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'aftersound'], [9, 'drumroll'], [12, 'scavenge'], [15, 'forkkick'], [18, 'hollowname'], [21, 'sparkstep'], [24, 'thornrush']],
+    entry: 'Its ears are a pair of tuning forks, and they ring when anybody tells a lie. A judge used to keep one in court, until the day it rang at him. It likes you, or you would have heard.',
+  },
+  moltumble: {
+    no: 28, name: 'Moltumble', aspects: ['ember', 'glass'], height: 0.8, catch: 0.32, trait: 'moltenball',
+    base: b(76, 66, 84, 84, 62, 36),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [6, 'shardspit'], [9, 'grateslam'], [12, 'stoke'], [15, 'slagbreath'], [18, 'shardfield'], [21, 'rockslip'], [24, 'prismlance']],
+    entry: 'It rolls a ball of melted glass across the desert, and it has never been seen to stop. It is trying to make one thing that is perfectly round. Nobody has had the heart to show it the moon.',
+  },
+  jackalamp: {
+    no: 29, name: 'Jackalamp', aspects: ['ember', 'gloom'], height: 1, catch: 0.28, trait: 'falselight',
+    base: b(64, 66, 52, 82, 62, 84),
+    learnset: [[1, 'nip'], [1, 'cindercough'], [5, 'sulk'], [8, 'scavenge'], [11, 'drownedwhisper'], [15, 'strayfire'], [18, 'longshadow'], [21, 'toothygrin'], [24, 'borrowedskin'], [27, 'kilnburst']],
+    entry: 'It will hold a lantern over your path all night and never ask for anything. That is because you are going the wrong way. It knows, and it is having a lovely evening.',
+  },
+  glarion: {
+    no: 30, name: 'Glarion', aspects: ['ember', 'glass'], height: 4, catch: 0, trait: 'twelvepetals',
+    base: b(98, 92, 84, 108, 88, 78),
+    learnset: [[1, 'slagbreath'], [1, 'prismlance'], [1, 'sunlance'], [1, 'noonswallow'], [25, 'kilnburst']],
+    entry: 'This is the lion that swallowed the noon, so that everybody else could have an evening. The sun is still in there, behind its ribs. It has never told anybody how much it hurts.',
+  },
+};
+export const OMEN_ORDER = Object.keys(OMENS);
+
+/** The omen Saltlight burns. Story only: no model, never in a battle. The Ledger strikes this page out at `forgot`. */
+export const LULL = {
+  no: 0, id: 'lull', name: 'the Lull', aspects: ['tide', 'dawn'], struck: true,
+  entry: 'Eleven big waves come in, and then a small one. That is the Lull. It calms the sea so that people can get home. It has never hurt anybody, and children here say goodnight to it by name.',
+};
+
+/* ---------- numbers ---------- */
+const growth = (level) => (8 + level) / 22;
+
+export function statsOf(mon) {
+  const o = OMENS[mon.id], g = growth(mon.level), out = {};
+  for (const s of STATS) {
+    const v = (o.base[s] + (mon.grain?.[s] ?? 5)) * g;
+    out[s] = s === 'vigor' ? Math.floor((v + 10 + mon.level) * (mon.hpScale || 1)) : Math.max(1, Math.floor((v + 4) * temperMod(mon.temper, s)));
+  }
+  return out;
+}
+
+/** Total xp a mon of this level has earned. Past twenty, where chapter one ended, every level takes a good deal longer: the desert's foes are worth more,
+ *  and somebody who arrives at fifteen and somebody who arrives at twenty should both stand before the Keeper at about twenty-three. */
+const STEEP = { from: 20, a: 220, b: 55 };
+export function xpFor(level) {
+  const lv = Math.min(Math.max(1, level), MAX_LEVEL), l = lv - 1, k = Math.max(0, lv - STEEP.from);
+  return Math.round(4.2 * l * l + 14 * l + STEEP.a * k + STEEP.b * k * k);
+}
+/** Progress through the current level, 0..1, for the xp bar. */
+export function xpProgress(mon) {
+  if (mon.level >= MAX_LEVEL) return 1;
+  const a = xpFor(mon.level), z = xpFor(mon.level + 1);
+  return Math.min(1, Math.max(0, (mon.xp - a) / (z - a)));
+}
+/** Xp for beating `foe`, as earned by `mon`. Beating something above your level pays more, bullying pays less. */
+export function xpYield(foe, mon, { duel = false } = {}) {
+  const o = OMENS[foe.id].base, size = STATS.reduce((n, s) => n + o[s], 0) / 320;
+  const over = foe.level - mon.level, gap = over >= 0 ? Math.min(1.6, 1 + 0.12 * over) : Math.max(0.12, 1 + 0.15 * over);
+  return Math.max(1, Math.round((9 + 5.8 * foe.level) * size * gap * (duel ? 1.3 : 1) * (foe.hpScale ? 1.6 : 1)));
+}
+
+/* ---------- moves ---------- */
+const slot = (id) => ({ id, uses: MOVES[id].uses });
+const moveWorth = (id, aspects) => {
+  const v = MOVES[id];
+  return v.power * avgHits(v) * ((v.acc ?? 100) / 100) * (aspects.includes(v.aspect) ? 1.3 : 1) + (v.priority > 0 ? 14 : 0) + (v.priority < 0 ? -10 : 0);
+};
+/** Which attack to give up for a new one, or null to stay as it is: one good blow of each aspect is worth more than two of the same. */
+function sortOut(mon, hits, id) {
+  const o = OMENS[mon.id], best = Math.max(o.base.might, o.base.focus), one = (m, set) => {
+    const v = MOVES[m], fx = v.effects, sky = m === 'skybreaker' && set.some((x) => MOVES[x].effects.weather === 'squall');
+    return v.power * avgHits(v) * (sky ? 1 : (v.acc ?? 100) / 100) * (o.aspects.includes(v.aspect) ? 1.3 : 1) * (fx.borrow ? Math.max(1, 90 / best) : (v.cls === 'p' ? o.base.might : o.base.focus) / best) * (fx.rush && o.base.pace > 70 ? 1.2 : 1)
+      + (v.priority > 0 ? 14 : 0) + (fx.weather ? 10 : 0) + (fx.status ? fx.status.chance * (fx.status.id === 'vitrify' ? 60 : 25) : 0);
+  };
+  const worth = (set) => {
+    const list = set.map((m) => ({ v: MOVES[m], w: one(m, set) })).sort((a, z) => z.w - a.w), met = [];
+    return list.reduce((n, { v, w }) => { const same = met.filter((q) => q.aspect === v.aspect); met.push(v); return n + w * (!same.length ? 1 : same.some((q) => q.cls === v.cls) ? 0.35 : 0.5); }, 0);
+  };
+  const now = hits.map((x) => x.id); let top = worth(now) * 1.01, give = null;
+  for (const x of hits) { const w = worth(now.map((m) => (m === x.id ? id : m))); if (w > top) { top = w; give = x; } }
+  return give;
+}
+/**
+ * Teach a move. It always joins mon.known; it also takes a slot if one is free or if it plainly beats the weakest attack.
+ * Returns null if already known, else {move, slot (or -1), replaced (or null)}.
+ */
+export function learnMove(mon, id) {
+  if (mon.known.includes(id)) return null;
+  mon.known.push(id);
+  if (mon.moves.length < 4) { mon.moves.push(slot(id)); return { move: id, slot: mon.moves.length - 1, replaced: null }; }
+  const asp = OMENS[mon.id].aspects, hits = mon.moves.filter((x) => MOVES[x.id].cls !== 's');
+  const weakest = hits.reduce((a, x) => (!a || moveWorth(x.id, asp) < moveWorth(a.id, asp) ? x : a), null);
+  const isStatus = MOVES[id].cls === 's';
+  const spare = weakest && !asp.includes(MOVES[weakest.id].aspect);
+  const sorted = OMENS[mon.id].no > 14 && !isStatus ? sortOut(mon, hits, id) : undefined; // the newer omens think about the whole set
+  const take = sorted !== undefined ? !!sorted : isStatus ? hits.length === 4 || (hits.length === 3 && spare) : weakest && moveWorth(id, asp) > moveWorth(weakest.id, asp);
+  if (!take) return { move: id, slot: -1, replaced: null };
+  const gone = sorted || weakest, i = mon.moves.indexOf(gone), replaced = gone.id;
+  mon.moves[i] = slot(id);
+  return { move: id, slot: i, replaced };
+}
+/** Swap a known move into a slot (menu use, outside battle). A swapped-in move arrives with half its uses. */
+export function swapMove(mon, slotIndex, id) {
+  if (!mon.known.includes(id) || mon.moves.some((x) => x.id === id) || !mon.moves[slotIndex]) return false;
+  mon.moves[slotIndex] = { id, uses: Math.ceil(MOVES[id].uses / 2) };
+  return true;
+}
+
+/* ---------- making and growing ---------- */
+let serial = 0;
+/** opts: {moves, temper, charm, name, trait, grain, rng, hpScale, hpFrac, uid}. rng (0..1 function) makes the result repeatable. */
+export function makeMon(id, level, opts = {}) {
+  const o = OMENS[id];
+  if (!o) throw new Error('unknown omen: ' + id);
+  const rng = opts.rng || Math.random;
+  const mon = {
+    id, uid: opts.uid || `${id}-${Math.floor(rng() * 2 ** 32).toString(36)}-${(serial++).toString(36)}`,
+    name: opts.name || null, level: Math.min(MAX_LEVEL, Math.max(1, Math.round(level))), xp: 0, hp: 1, stats: null,
+    moves: [], known: [], status: null, statusTurns: 0, trait: opts.trait || o.trait, charm: opts.charm || null,
+    temper: TEMPERS[opts.temper] ? opts.temper : TEMPER_IDS[Math.floor(rng() * TEMPER_IDS.length)],
+    grain: {}, tellingSeen: { bright: false, dark: false },
+  };
+  for (const s of STATS) mon.grain[s] = opts.grain?.[s] ?? (typeof opts.grain === 'number' ? opts.grain : Math.floor(rng() * 11));
+  if (opts.hpScale) mon.hpScale = opts.hpScale;
+  mon.xp = xpFor(mon.level);
+  if (opts.moves) { mon.moves = opts.moves.slice(0, 4).map(slot); mon.known = [...opts.moves]; }
+  else for (const [lv, mv] of o.learnset) if (lv <= mon.level) learnMove(mon, mv);
+  mon.stats = statsOf(mon);
+  mon.hp = Math.max(1, Math.round(mon.stats.vigor * (opts.hpFrac ?? 1)));
+  return mon;
+}
+
+const refresh = (mon) => {
+  const before = mon.stats.vigor;
+  mon.stats = statsOf(mon);
+  if (mon.hp > 0) mon.hp = Math.min(mon.stats.vigor, mon.hp + mon.stats.vigor - before);
+};
+
+/** Add xp in place. Returns [{level, learned:[{move,slot,replaced}]}], one entry per level gained. */
+export function gainXp(mon, amount) {
+  const out = [];
+  if (mon.level >= MAX_LEVEL) return out;
+  mon.xp += Math.max(0, Math.round(amount));
+  while (mon.level < MAX_LEVEL && mon.xp >= xpFor(mon.level + 1)) {
+    mon.level++;
+    refresh(mon);
+    out.push({ level: mon.level, learned: OMENS[mon.id].learnset.filter(([l]) => l === mon.level).map(([, v]) => learnMove(mon, v)).filter(Boolean) });
+  }
+  if (mon.level >= MAX_LEVEL) mon.xp = xpFor(MAX_LEVEL);
+  return out;
+}
+
+/** The id it would become now, or null. */
+export const canEvolve = (mon) => { const e = OMENS[mon.id].evolve; return e && mon.level >= e.level ? e.to : null; };
+
+/** Evolve in place. Returns {from, to, learned:[...]} or null. */
+export function evolveMon(mon) {
+  const to = canEvolve(mon);
+  if (!to) return null;
+  const from = mon.id, at = OMENS[from].evolve.level;
+  mon.id = to;
+  mon.trait = OMENS[to].trait;
+  refresh(mon);
+  const learned = OMENS[to].learnset.filter(([l]) => l >= at && l <= mon.level).map(([, v]) => learnMove(mon, v)).filter(Boolean);
+  return { from, to, learned };
+}
+
+/** Full rest: vigor, uses and status. */
+export function restMon(mon) {
+  mon.stats = statsOf(mon);
+  mon.hp = mon.stats.vigor;
+  mon.status = null; mon.statusTurns = 0;
+  for (const s of mon.moves) s.uses = MOVES[s.id].uses;
+  return mon;
+}
+export const displayName = (mon) => mon.name || OMENS[mon.id].name;
+export const traitOf = (mon) => TRAITS[mon.trait];

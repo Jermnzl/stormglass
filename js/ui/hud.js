@@ -1,0 +1,76 @@
+// What you see while walking: the errand slip, party vials, sea chart, place names and the interact prompt.
+import { h, clear, torn, quick, every, clamp } from './dom.js';
+import { icon } from './icons.js';
+import { createChart } from './chart.js';
+import { createRun } from './run.js';
+import { view, pt } from '../core/view.js';
+import { turnButton } from './turn.js';
+export function createHud(kit) {
+  const { G } = kit;
+  const slip = h('button.slip.cut', { hidden: true, tabindex: '-1' }), vials = h('div.vials', { 'aria-hidden': true });
+  const maps = createChart(kit), chart = maps.corner, run = createRun(kit);
+  const menuBtn = h('button.iconbtn.cut', { 'aria-label': 'Open the menu', style: { 'pointer-events': 'auto' }, tabindex: '-1', svg: icon('menu') }); quick(menuBtn, () => { G.input?.tap?.('menu'); G.bus?.emit('ui:menu'); });
+  const banner = h('div.banner', { role: 'status' }, h('span')), more = h('div.pull', { 'aria-hidden': true }), prompt = quick(h('button.prompt.cut', { hidden: true, tabindex: '-1' }), () => { G.input?.tap?.('interact'); G.bus?.emit('ui:press'); });
+  const boardKey = h('div.boardkey', { 'aria-hidden': true }, h('span.key'), h('span.ride', 'Ride'), h('span.off', 'Get off'));   // for hands on keys or a pad; thumbs have a button of their own
+  const el = h('div.hud.off', run.rush, h('div.tl', run.el, slip, vials, banner), menuBtn, h('div.tr', chart, turnButton(kit)), run.count, boardKey, prompt); menuBtn.classList.add('menubtn');
+  banner.firstChild.style.clipPath = torn('lrb', 5, 12, 4);
+  // the corner chart opens the map. A tap, not a press: a swipe that happens to start on it still turns the camera
+  let at = null; const open = () => { at = null; kit.mapped = true; G.openMenu?.('map'); };
+  chart.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  chart.addEventListener('pointerdown', (e) => { chart.setPointerCapture?.(e.pointerId); at = [...pt(e), 0, e.pointerId]; });
+  chart.addEventListener('pointermove', (e) => { if (!at || at[3] !== e.pointerId) return; const [x, y] = pt(e), v = G.input?.virtual; at[2] += Math.hypot(x - at[0], y - at[1]); if (v && at[2] > 10) { v.lookX += x - at[0]; v.lookY += y - at[1]; } at[0] = x; at[1] = y; });
+  chart.addEventListener('pointerup', (e) => { if (at?.[3] === e.pointerId && at[2] <= 10) open(); at = null; }); chart.addEventListener('pointercancel', () => { at = null; });
+  chart.addEventListener('click', (e) => { if (!e.pointerType) open(); });       // a screen reader's press has no finger in it
+
+  // The way: an arrow lying on the ground beside the hero, pointing at the errand for as long as its slip is out, and only while you are not already facing it.
+  const way = h('div.way', { 'aria-hidden': true, svg: '<svg viewBox="-20 -20 40 40"><path d="M0-17 15 9 0 2.500-15 9Z" fill="#f4fffb" stroke="#16202b" stroke-width="7" stroke-linejoin="round"/><path d="M0-17 15 9 0 2.500-15 9Z" fill="#c8402f" stroke="#f4fffb" stroke-width="2.500" stroke-linejoin="round"/></svg>' }); el.prepend(way); let goal = null, va = null, vb = null;
+  function point() {
+    const p = G.player?.pos, c = G.camera, turnTo = goal && p ? Math.atan2(p.x - goal.x, p.z - goal.z) - (G.cam?.yaw ?? 0) : 0, d = goal && p ? Math.hypot(goal.x - p.x, goal.z - p.z) : 0, off = Math.abs(Math.atan2(Math.sin(turnTo), Math.cos(turnTo)));
+    const on = d > 8 && !run.on && off > (way.classList.contains('on') ? 0.4 : 0.55) && !slip.hidden && !slip.classList.contains('tucked') && !G.busy && !G.cam?.shot; way.classList.toggle('on', on); if (!on) return;
+    va ||= p.clone(); vb ||= p.clone(); const x = (goal.x - p.x) / d, z = (goal.z - p.z) / d; va.set(p.x + x * 1.7, p.y + 0.04, p.z + z * 1.7).project(c); vb.set(p.x + x * 2.2, p.y + 0.04, p.z + z * 2.2).project(c); if (va.z > 1 || vb.z > 1) return void way.classList.remove('on');
+    const X = (va.x + 1) * view.w / 2, Y = (1 - va.y) * view.h / 2, dx = (vb.x - va.x) * view.w, dy = (va.y - vb.y) * view.h; way.style.transform = `translate(${clamp(X, 26, view.w - 26).toFixed(1)}px,${clamp(Y, 26, view.h - 22).toFixed(1)}px) scaleY(.62) rotate(${Math.atan2(dx, -dy / 0.62).toFixed(3)}rad)`;
+  }
+  let obj = '', ask = null, zone = '', last = 0, away = null;
+  const key = () => (kit.nav.device === 'touch' ? h('span.key', { svg: icon('interact') }) : h('span.key', kit.nav.device === 'gamepad' ? 'X' : 'E'));
+  // A prompt is a few words. Beside one of the mirrors (js/core/mirrors.js) it carries a small dial as well: the glass seen from above, up being the way you look, turning as the glass turns.
+  const dial = h('span.dial', { 'aria-hidden': true, svg: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#16202b"/><circle cx="18" cy="18" r="12.500" fill="#cdebe5"/><g class="ticks" stroke="#16202b" stroke-width="1.600"></g><g class="hand"><path d="M5.800 16.200H30.200V19.800H5.800Z" fill="#c8402f" stroke="#16202b" stroke-width="1.400"/><path d="M8 16.900H28V17.900H8Z" fill="#ffb9a8"/></g></svg>' }), hand = dial.querySelector('.hand'), ticks = dial.querySelector('.ticks'), MIRROR = 'Turn the mirror'; let glass = null;
+  const nearest = () => { const p = G.player?.pos; let best = null, d = 6; if (p) for (const m of G.world?.mirrors || []) { const q = Math.hypot(m.x - p.x, m.z - p.z); if (q < d) { d = q; best = m; } } return best; };
+  const drawPrompt = () => { prompt.hidden = !ask; glass = ask === MIRROR ? nearest() : null; if (!ask) return; if (glass) { const n = Math.round(180 / glass.step); ticks.innerHTML = Array.from({ length: n * 2 }, (_, i) => `<path d="M31.200 18H28.400" transform="rotate(${i * glass.step} 18 18)"/>`).join(''); swing(); } clear(prompt, key(), ask, glass && dial); };
+  /** Every frame, while a mirror is in reach. */
+  function swing() { if (!glass) return; const a = G.cam?.yaw || 0, deg = (v) => `rotate(${(v * 57.2958).toFixed(1)}deg)`; hand.style.transform = deg(a - (glass.shown ?? glass.ry0 + glass.turns * glass.step / 57.2958)); ticks.style.transform = deg(a - glass.ry0); }
+  const drawKey = () => { boardKey.firstChild.textContent = kit.nav.device === 'gamepad' ? 'LB' : 'B'; }; drawKey();
+  new MutationObserver(() => { drawPrompt(); drawKey(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
+
+  // Quiet while nothing needs you. The errand slides out when it changes, when you arrive somewhere, when you stand and wonder, or when you pull it; walking tucks it
+  // away again with its diamond showing. How to go about it is written underneath for the first seconds of a new errand, and whenever you press the slip. The vials are only there while somebody is hurt.
+  let stay = 9, read = 0, idle = 0, tick = 0, atX = 0, atZ = 0; const tuck = (v) => { if (v && !slip.classList.contains('tucked')) tell(false); slip.classList.toggle('tucked', v); };
+  const tell = (v) => { slip.classList.toggle('how', v); read = v ? 8 : 0; };
+  quick(slip, () => { const wish = !slip.classList.contains('how'); stay = wish ? 9 : 0; idle = 0; tuck(!wish); tell(wish); kit.sfx('ui_move', { vol: 0.5 }); });
+  every((dt) => {
+    if ((tick += dt) < 0.15) return true; const d = tick, p = G.player?.pos; tick = 0; if (!p || G.busy || el.classList.contains('off') || kit.nav.open_) return true;
+    const going = Math.hypot(p.x - atX, p.z - atZ) / d > 0.5; atX = p.x; atZ = p.z; idle = going ? 0 : idle + d; if (read > 0 && (read -= d) <= 0) tell(false); if (going) stay -= d; else if (idle > 4.5) stay = Math.max(stay, 2.5);
+    tuck(stay <= 0); vials.classList.toggle('well', !(G.state?.party || []).some((m) => m.hp < m.stats.vigor || m.status)); return true;
+  });
+  return {
+    el, maps,
+    setObjective(o) { const t = typeof o === 'string' ? o : o?.text || '', how = o?.how || ''; if (t === obj) return; obj = t; slip.hidden = !t; stay = 14; tuck(false); tell(true); clear(slip, h('span', t, how && h('small', how)), more); slip.setAttribute('aria-label', `Your errand: ${t}. ${how}`); slip.classList.remove('fresh'); void slip.offsetWidth; slip.classList.add('fresh'); },
+    setZone(name) { if (!name || name === zone) return; zone = name; stay = Math.max(stay, 5); banner.firstChild.textContent = name; banner.classList.toggle('sea', /wrack|water|shore|bay|sound|cave|beach|strand|reach|sea bed|landing/i.test(name)); banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); let t = 0; every((dt) => (name !== zone ? false : (t += dt) > 3.4 ? (banner.classList.remove('show'), false) : true)); },   // taken down by hand: with reduced motion there is no animation to end it
+    prompt(t) { if (t === ask && (t !== MIRROR || glass === nearest())) return; ask = t; drawPrompt(); kit.touch?.lit(!!t); },
+    /** The clock of a race, or the count of hoops: see run.js. null puts it away. */
+    race: (r) => run.set(r),
+    setParty(party = []) { clear(vials, party.map((m) => { const k = m.hp / m.stats.vigor; return h('i' + (k <= 0 ? '.out' : k < 0.25 ? '.low' : ''), { style: { '--v': k } }); })); },
+    /** Call every frame if you like: it redraws ten times a second at most, and remembers where you have been. seen: { objective:{x,z}|null, entities:story.entities, wilds:[{x,z}] } or a plain
+     *  list [{x,z,kind:'story'|'ask'|'errand'|'omen'|'chest'}]. Chests and stones show only once you are close enough to have spotted them. */
+    minimap(pos, heading, seen) {
+      const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t; let list = seen || []; maps.visit(pos);
+      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); swing(); run.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
+      if (!Array.isArray(list)) {
+        list = (seen.wilds || []).map((w) => ({ x: w.x, z: w.z, kind: 'omen' }));
+        for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, z: e.pos.z, kind: k }); }
+        goal = seen.objective || null; if (seen.objective && !list.some((m) => m.kind === 'story')) list.push({ x: seen.objective.x, z: seen.objective.z, kind: 'story' });
+      }
+      maps.drawCorner(pos, heading, list);
+    },
+    show(v) { el.classList.toggle('off', !v); kit.touch?.show(v); },
+  };
+}

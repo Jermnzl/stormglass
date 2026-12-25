@@ -1,0 +1,48 @@
+// An omen that reached its level in a battle you lost, or ran from, never got the chance to change shape there. It does so here instead:
+// out walking, the first quiet moment that it is on its feet.
+import * as THREE from 'three';
+import { OMENS, canEvolve, displayName, evolveMon } from '../data/omens.js';
+import { MOVES } from '../data/moves.js';
+import { floorAt } from './ground.js';
+
+export function createGrow(G, { bodies, loadOmens }) {
+  let body = null, made = null; const eye = new THREE.Vector3(), at = new THREE.Vector3(), try_ = new THREE.Vector3();
+  const ready = () => G.state.party.find((m) => m.hp > 0 && canEvolve(m)) || null;
+  const lines = async (...text) => { for (const t of text) await G.ui.dialogue.say({ who: null, name: '', text: t }); G.ui.dialogue.close(); };
+  /** Open, level ground a few steps off, ahead of you if there is any. */
+  function find(r) {
+    const p = G.player.pos, y = G.player.yaw;
+    for (const d of [r + 1.7, r + 2.6]) for (const a of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.14]) {
+      const x = p.x + Math.sin(y + a) * d, z = p.z + Math.cos(y + a) * d, g = floorAt(G.world, x, z, p.y); if (!(Math.abs(g - p.y) < 0.5) || g < 0.02) continue;
+      try_.set(x, g + 0.05, z); G.world.resolve(try_, r, -1); if (Math.hypot(try_.x - x, try_.z - z) < 0.05) return at.set(x, g, z);
+    }
+    return at.set(p.x + Math.sin(y) * 2.4, p.y, p.z + Math.cos(y) * 2.4);
+  }
+  /** A lens with a clear view of the place. */
+  function lens(h) {
+    const back = Math.max(4.6, h * 2.9) * ((G.camera.aspect || 1.6) < 1 ? 1.3 : 1), away = Math.atan2(at.x - G.player.pos.x, at.z - G.player.pos.z), mid = new THREE.Vector3(at.x, at.y + h * 0.62, at.z); let best = null, room = 0;
+    for (const a of [2.3, -2.3, 1.7, -1.7, 2.8, -2.8, 1.1, -1.1]) { eye.set(at.x + Math.sin(away + a) * back, at.y + h * 0.62 + 0.9, at.z + Math.cos(away + a) * back); const k = G.world.raycastCamera ? Math.min(1, G.world.raycastCamera(mid, eye) / mid.distanceTo(eye)) : 1; if (k > room + 0.05) { room = k; best = eye.clone(); } if (k > 0.97) break; }
+    return { from: mid.clone().lerp(best || eye, Math.max(0.35, room - 0.04)), look: mid };
+  }
+  const stand = (id, yaw) => { const o = bodies.take(id); made = G.quality; o.root.position.copy(at); o.root.rotation.y = yaw; G.scene.add(o.root); return o; };
+  const leave = () => { if (body) bodies.give(body, made); body = null; };
+  async function change(mon) {
+    const from = mon.id, to = canEvolve(mon), name = displayName(mon), kind = OMENS[to].name; await loadOmens([from, to]); const h = OMENS[to].height; find(Math.min(1.3, 0.45 + h * 0.4)); const s = lens(h), yaw = Math.atan2(s.from.x - at.x, s.from.z - at.z) - 0.35;
+    body = stand(from, yaw); body.play('appear'); G.player.face(at); G.audio.cry(from); await G.cutscene({ ...s, secs: 0.7, exact: true });
+    await lines(`${name} is changing. The old story isn’t big enough for it any more.`);
+    G.audio.sfx('evolve'); await G.vfx.evolve(body, () => { leave(); body = stand(to, yaw); body.play('appear'); G.audio.cry(to); });
+    const done = evolveMon(mon); if (!done) return; G.state.seen[to] = G.state.caught[to] = true; body.play('happy'); G.audio.sfx('level'); G.ui.hud.setParty(G.state.party); const now = displayName(mon);
+    await lines(`${name} has become ${mon.name ? 'a ' + kind : kind}!`, ...done.learned.map((x) => (x.replaced ? `${now} learns ${MOVES[x.move].name}, and sets ${MOVES[x.replaced].name} aside.` : x.slot < 0 ? `${now} learns ${MOVES[x.move].name}. It is written in the Ledger for later.` : `${now} learns ${MOVES[x.move].name}!`)));
+    await G.vfx.depart(body);
+  }
+  return {
+    ready, update(dt) { body?.update(dt); },
+    /** Everybody who is due. Call with nothing else going on. */
+    async run() {
+      G.busy = true; G.ui.hud.prompt(null); G.ui.hud.show(false); G.ui.touch?.show?.(false);
+      try { for (let m = ready(), n = 0; m && n < 6; m = ready(), n++) await change(m); }
+      catch (e) { console.error('growing', e); for (let m = ready(); m; m = ready()) evolveMon(m); }
+      finally { leave(); G.ui.dialogue.close(); await G.cutscene(null); G.ui.hud.show(true); G.ui.touch?.show?.(true); G.ui.hud.setParty(G.state.party); G.busy = false; G.save(); }
+    },
+  };
+}

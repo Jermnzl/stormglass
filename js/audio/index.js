@@ -1,0 +1,137 @@
+// createAudio(G): everything heard in the game. Silent and harmless until unlock(), and on machines with no WebAudio at all.
+import { Engine } from './synth.js';
+import { PIECES, Player, flatten, partAt } from './music.js';
+import { SFX, SFX_IDS, SFX_NAMES, resolveId, pack, gain } from './sfx.js';
+import { CRIES, CRY_IDS } from './cries.js';
+import { AIR, airOf, LOOPS, LOOP_IDS, LOOP_FADE, LOOP_VOICES, LOOP_DEMO, loopOf } from './loops.js';
+
+export const MUSIC_IDS = Object.keys(PIECES);
+export const AMBIENCE_IDS = ['sea', 'wind', 'rain', 'cave', ...Object.keys(AIR)];
+export { SFX_IDS, CRY_IDS, LOOP_IDS, LOOP_DEMO };
+const SCENES = { storm: ['rain', 'wind', 'sea'], squall: ['rain', 'wind'], shore: ['sea', 'wind'], seacave: ['cave', 'sea'], drydock: ['dunes', 'rigging'], duststorm: ['dust', 'wind'] };
+/** ambience('vitrine') looks after itself: the air of the place you stand in, and the hour and the weather on top. */
+const AROUND = { drydock: ['dunes', 'rigging'], landing: ['sea', 'dunes'], cut: ['canyon'], kiln: ['dunes', 'furnace'], glass: ['dunes', 'lens'] };
+/** Voices are made for the region you are in, and the other region's are let go. */
+const SONGS = { isle: ['title', 'town', 'route', 'battle', 'night', 'victory', 'keeper', 'forgot', 'boss'], vitrine: ['vtown', 'vroute', 'battle', 'vnight', 'vkiln', 'victory', 'vkeeper', 'vboss', 'vtell'] };
+const RESUME = new Set(['town', 'route', 'night', 'vtown', 'vroute', 'vnight', 'vkiln']); // field music picks up where it left off
+const FADE = { battle: [0.12, 0.35], keeper: [0.12, 0.4], boss: [0.3, 0.6], victory: [0.05, 0.3], forgot: [2.2, 1.6], title: [1.2, 1.2], vkeeper: [0.12, 0.4], vboss: [0.3, 0.6], vkiln: [1.4, 1.2], vtell: [0.6, 2.4] };
+/** What a piece in stages does when it is asked for again while it is playing: it goes on to the next. */
+const STAGES = { vtell: ['verse', 'whole', 'home'] };
+const LEVEL = { title: 1.05, town: 1.15, route: 1.05, night: 1.25, battle: 0.86, keeper: 0.88, boss: 0.86, victory: 1.0, forgot: 1.25, vtown: 1, vroute: 0.88, vnight: 1.1, vkiln: 0.95, vkeeper: 0.88, vboss: 0.87, vtell: 1 };
+const AHEAD = 0.35;
+
+/** Looping weather beds; each returns { out, tick(t) , stop() }. */
+const due = (c, every, until) => { for (const q of every) { let n = 0; if (q.next < c.currentTime - 1) q.next = c.currentTime; while (q.next < until && n++ < 12) { q.fn(Math.max(q.next, c.currentTime)); q.next += q.gap[0] + Math.random() * (q.gap[1] - q.gap[0]); } } };
+function bed(e, id) {
+  if (AIR[id]) { const out = e.G(0, e.amb), { k, every, more } = airOf(e, id, out); return { id, out, tick(until) { due(e.ctx, every, until); more?.(until, e.ctx.currentTime); }, stop: k.stop }; }
+  const c = e.ctx, out = e.G(0, e.amb), src = [], every = [];
+  const noise = (type, f, q, v, lfo = []) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), g = e.G(v); s.buffer = e.white; s.loop = true; s.playbackRate.value = 0.93 + Math.random() * 0.14; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l).connect(g).connect(out); s.start(0, Math.random() * 2); src.push(s); for (const [hz, amt, what] of lfo) { const o = c.createOscillator(), d = e.G(amt); o.frequency.value = hz; o.connect(d).connect(what === 'f' ? l.frequency : g.gain); o.start(); src.push(o); } return g; };
+  const now = (gap, fn) => every.push({ next: c.currentTime + Math.random() * gap[1], gap, fn });
+  if (id === 'sea') { noise('lowpass', 420, 0.3, 0.3, [[0.085, 0.17], [0.085, 190, 'f']]); noise('bandpass', 1300, 0.5, 0.07, [[0.11, 0.055], [0.031, 0.02]]); noise('highpass', 3800, 0.4, 0.012, [[0.085, 0.011]]); now([9, 26], (t) => { const p = 0.86 + Math.random() * 0.3, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) e.tone(out, t + i * 0.34, { pts: [[0, 980 * p], [0.07, 1330 * p], [0.28, 820 * p]], dur: 0.3, type: 'triangle', vol: 0.028, a: 0.03 }); }); } else if (id === 'wind') { noise('bandpass', 380, 1.3, 0.34, [[0.07, 0.17], [0.113, 170, 'f']]); noise('bandpass', 1050, 7, 0.09, [[0.053, 0.075], [0.089, 420, 'f']]); noise('lowpass', 160, 0.4, 0.3, [[0.041, 0.14]]); } else if (id === 'rain') { noise('highpass', 2300, 0.3, 0.1, [[0.09, 0.025]]); noise('bandpass', 850, 0.4, 0.1, [[0.13, 0.03]]); now([0.03, 0.16], (t) => e.tone(out, t, { f: 1500 + Math.random() * 2600, f2: 900, dur: 0.025, vol: 0.02 * Math.random() })); } else if (id === 'cave') { noise('lowpass', 140, 2, 0.42, [[0.05, 0.16]]); const h = c.createOscillator(), g = e.G(0.035, out); h.frequency.value = 55; h.connect(g); h.start(); src.push(h); now([0.7, 3.6], (t) => { const f = 900 + Math.random() * 1300; for (let i = 0; i < 3; i++) e.tone(out, t + i * 0.24, { f: f * 0.8, f2: f * 1.35, dur: 0.07, vol: 0.09 * 0.45 ** i }); }); }
+  return { id, out, tick: (until) => due(c, every, until), stop() { for (const s of src) { try { s.stop(); } catch { /* already stopped */ } } out.disconnect(); } };
+}
+
+export function createAudio(G = {}) {
+  let e = null, dead = false, work = null, cur = null, wantMusic = null, wantAmb = new Set(), timer = null, unlocked = false, lastPrune = 0;
+  const old = [], beds = new Map(), loops = new Map(), left = {}, vol = { master: 1, music: 0.8, sfx: 0.9, ambience: 0.7 }, last = new Map(); let live = 0, made = null, wantPart = null, alive = false, looked = 0;
+  const tale = { n: 0, at: -9, due: 0, wave: 0 };
+  const AC = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
+  const safe = (fn) => { try { return fn(); } catch (err) { if (G.debugAudio) console.log('audio', err); return undefined; } };
+  const ready = () => !!e && !dead;
+  const applyVol = () => { if (!ready()) return; const t = e.ctx.currentTime; for (const [k, n] of [['master', e.master], ['music', e.music], ['sfx', e.sfx], ['ambience', e.amb]]) n.gain.setTargetAtTime(vol[k] * vol[k], t, 0.04); };
+
+  function pump() {
+    if (!ready() || e.ctx.state === 'closed') return; const t = e.ctx.currentTime, until = t + (typeof document !== 'undefined' && document.hidden ? 1.4 : AHEAD);
+    cur?.pump(until); if (t - lastPrune > 0.5) { lastPrune = t; for (let i = old.length - 1; i >= 0; i--) if (old[i].dead) { old[i].free(); old.splice(i, 1); } for (const [k, b] of beds) if (b.off && t > b.off) { b.stop(); beds.delete(k); } } for (const p of old) p.pump(until); for (const b of beds.values()) if (!b.off) b.tick(until);
+    for (const [id, l] of loops) { if (!l.off && !l.hold && t - l.seen > 0.34) hush(id, l); if (l.off && t > l.off) { l.k.stop(); l.free(); loops.delete(id); } else l.tick?.(until, t); } if (alive && t - looked > 1) { looked = t; around(); }
+    if (tale.due && t > tale.due) light(t, true); if (tale.wave && t > tale.wave) { tale.wave = 0; api.sfx('lamp_wave'); }
+  }
+  const region = () => (G.state?.region === 'vitrine' ? 'vitrine' : 'isle'), tideIn = () => !!G.state?.flags?.vend;
+  /** Every voice the interface, the music and a battle will ask for, in about the order they will. A gap (null) is a frame's rest. */
+  function* wanted(place) {
+    yield e._white(); yield e._skin('R'); for (const m of [81, 74, 69, 86, 76]) yield e._string(m, 0.5);
+    const seen = new Set(); for (const id of SONGS[place]) { yield null; for (const q of flatten(id, tideIn()).ev) { const k = q.inst + q.m + (q.o || ''); if (seen.has(k)) continue; seen.add(k); if (q.inst === 'bell') yield e._metal(q.m); else if (q.inst === 'glass') yield e._metal(q.m, 'glass', 2.4); else if (q.inst === 'drum') yield e._skin(q.m); else if (q.inst === 'pluck') yield e._string(q.m, q.o || 0.5); else if (q.inst === 'bass') yield e._string(q.m, 0.3); else if (q.inst === 'plank') yield e._plank(q.m); } if (id === 'vtown') yield* LOOP_VOICES; if (id === 'battle') for (let m = 50; m <= 90; m += 5) { yield e._metal(m); if (m >= 60) yield e._metal(m, 'glass', 2.4); } }
+  }
+  function* prepare(place) { const names = new Set(['dT', 'dS', 'dC', 'dA', 'dH', 'dK']); function* noted() { for (const r of wanted(place)) { if (r) names.add(r[0]); yield r; } } yield* e.soon(noted()); e.keep(names); }
+  function startMusic(id, part) {
+    if (tale.due && id === 'vtell') return;   // the lamp is holding its breath: the song comes in with the light
+    const tide = tideIn() && !!PIECES[id]?.dry, st = STAGES[id]; if (cur?.id === id && cur.tide === tide) { if (st && !part) part = st[cur.stage = Math.min(cur.stage + 1, st.length - 1)]; if (part) cur.cue(part); return; }
+    if (st && !part) part = G.state?.flags?.vtell ? 'home' : 'verse'; const [fin, fout] = FADE[id] || [0.9, 0.9]; if (cur) { if (RESUME.has(cur.id)) left[cur.id] = cur.position; cur.stop(id ? fout : 1.4); old.push(cur); cur = null; }
+    if (id && PIECES[id]) { const back = (part && partAt(id, part, tide)) || (RESUME.has(id) && left[id] ? left[id] % flatten(id, tide).len : 0); cur = new Player(e, id, { at: back, tide, fade: fin, vol: LEVEL[id] || 1 }); cur.stage = Math.max(0, st ? st.indexOf(part) : 0); pump(); }
+  }
+  function syncAmb() { const t = e.ctx.currentTime; for (const id of AMBIENCE_IDS) { const on = wantAmb.has(id); let b = beds.get(id); if (on && !b) beds.set(id, b = bed(e, id)); if (!b) continue; if (on === !b.off && b.on) continue; b.on = on; b.off = on ? 0 : t + 2.2; b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(b.out.gain.value, t); b.out.gain.linearRampToValueAtTime(on ? 1 : 0, t + (on ? 2.2 : 1.6)); } }
+
+  /** From the camera to a place: left or right, and how much of it gets here. */
+  function hear(pos) { if (!pos || !G.camera?.matrixWorld) return [0, 1]; const m = G.camera.matrixWorld.elements, dx = pos.x - m[12], dy = (pos.y || 0) - m[13], dz = pos.z - m[14], d = Math.hypot(dx, dy, dz) || 1; return [Math.max(-0.85, Math.min(0.85, (dx * m[0] + dy * m[1] + dz * m[2]) / d)) * Math.min(1, d / 5), Math.min(1, 9 / (9 + Math.max(0, d - 7) * 1.3)) * (d > 70 ? 0 : 1)]; }
+  /** Output for one effect: optional panning and distance from the camera, plus a touch of room. done(secs) says when the last of it will have died away, and everything is unplugged then. */
+  function place(pos, v, wet) {
+    const c = e.ctx, [pan, near] = hear(pos), g = e.G(v * near, null); let n = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; } n.connect(e.sfx); const w = e.G(wet * vol.sfx, null); n.connect(w).connect(e.revIn);
+    live++; const end = () => { live--; n.disconnect(); w.disconnect(); g.disconnect(); }; return { g, done(secs) { const s = c.createConstantSource?.(); if (!s) { setTimeout(end, secs * 1000); return; } s.offset.value = 0; s.connect(g); s.onended = end; s.start(); s.stop(c.currentTime + secs); } };
+  }
+  const play = (fn, pos, v, wet, pitch, n) => { const o = place(pos, v, wet), k = pack(e, o.g, e.ctx.currentTime + 0.004, pitch, n); try { fn(k); } finally { o.done(k.end + 0.12); } };
+  function hush(id, l) { const t = e.ctx.currentTime, s = LOOP_FADE[id][1]; l.off = t + s + 0.1; const g = l.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); }
+  function sustain(id, q) {
+    let l = loops.get(id); const c = e.ctx, t = c.currentTime; if (!q) { if (l && !l.off) hush(id, l); return; }
+    if (!l) { const [, , wet] = LOOP_FADE[id], out = e.G(0, null), p = c.createStereoPanner?.() || null, w = e.G(wet, e.revIn); let n = out; if (p) { out.connect(p); n = p; } n.connect(e.sfx); n.connect(w); loops.set(id, l = { ...loopOf(e, id, out), out, p, at: -1, off: 1, near: 1, free() { n.disconnect(); w.disconnect(); } }); }
+    if (l.off) { l.off = 0; const g = l.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime((q.vol ?? 1) * l.near, t + LOOP_FADE[id][0]); } l.seen = t; l.hold = !!q.hold; if (t - l.at < 0.04) return; l.at = t; l.set(q, t);
+    if (q.pos) { const [pan, near] = hear(q.pos); l.p?.pan.setTargetAtTime(pan, t, 0.1); if (Math.abs(near - l.near) > 0.01) { l.near = near; l.out.gain.setTargetAtTime((q.vol ?? 1) * near, t, 0.15); } }
+  }
+  function around() { const s = G.state || {}, p = G.player?.pos, z = p && G.world?.zones?.find((q) => q.contains(p.x, p.z))?.id, l = (AROUND[z] || ['dunes']).filter((x) => x !== 'dunes' || s.weather !== 'squall'); if (s.weather === 'squall') l.push('dust'); else if ((s.time < 5.5 || s.time > 19.5) && z !== 'kiln') l.push('stars'); if (l.length !== wantAmb.size || l.some((x) => !wantAmb.has(x))) { wantAmb = new Set(l); syncAmb(); } }
+
+  /** The telling. Five lines of light go up round the dead lamp (js/vfx/tale.js says when). The first four write out the eleven notes of the song between them, the fifth is a held breath, and the lamp catches on the twelfth. */
+  function line(i, told) { const t = e.ctx.currentTime; if (t - tale.at > 240) tale.n = 0; if (i === undefined) i = tale.n; else if (told && t - tale.at < 1 && tale.n > i) return; tale.n = i + 1; tale.at = t; play(SFX.thread, null, told ? 0.6 : 0.75, 0.5, 1, Math.min(i, 4)); }
+  function breath() { const t = e.ctx.currentTime; tale.due = t + 4.7; play(SFX.lamp_lead, null, 0.9, 0.4, 1); if (cur?.id === 'vtell') { cur.stop(2.8); old.push(cur); cur = null; } }
+  function light(t, alone) { tale.due = tale.n = 0; tale.at = -999; tale.wave = alone ? t + 1.75 : 0; play(SFX.lamp_light, null, 1, 0.4, 1); if (wantMusic === 'vtell') startMusic('vtell', 'whole'); }
+  const told = (q) => { if (!ready() || e.ctx.state !== 'running') return; safe(() => { if (q.at === 'verse') line(q.i, true); else if (q.at === 'catch') light(e.ctx.currentTime); else if (q.at === 'wave') { tale.wave = 0; api.sfx('lamp_wave'); } }); };
+  G.bus?.on?.('tale', told);
+  /** The board under your feet needs nobody to call for it. */
+  const follow = () => { const p = G.player, b = p?.board; if (b?.on && !p.locked && !p.gliding && b.speed > 0.4) sustain('board', { speed: b.speed, turn: b.lean, air: b.air, slick: b.slick }); };
+
+  const api = {
+    get ready() { return ready() && e.ctx.state === 'running'; }, get current() { return wantMusic; }, ids: { music: MUSIC_IDS, sfx: SFX_NAMES, ambience: AMBIENCE_IDS, cries: CRY_IDS, loops: LOOP_IDS },
+    /** Call inside a tap, click or key handler. Safe to call many times. */
+    unlock() {
+      if (dead) return; if (!AC) { dead = true; return; }
+      safe(() => {
+        if (!e) { let c; try { c = new AC({ latencyHint: 'interactive' }); } catch { c = new AC(); } e = new Engine(c, { reverb: G.quality === 'low' ? 1.1 : 1.9, later: true }); work = prepare(made = region()); applyVol(); }
+        if (e.ctx.state !== 'running') e.ctx.resume?.()?.catch?.(() => {});
+        if (unlocked) return; unlocked = true; timer = setInterval(() => safe(pump), 80); // the audio clock schedules notes; this only keeps the queue topped up
+        document.addEventListener('visibilitychange', api._vis); syncAmb(); if (wantMusic) startMusic(wantMusic, wantPart);
+      });
+    },
+    _vis: () => safe(() => { if (!e) return; if (document.hidden) e.ctx.suspend?.()?.catch?.(() => {}); else e.ctx.resume?.()?.catch?.(() => {}); }),
+    /** Crossfade to a piece, or to silence with null. Remembered if called before unlock(). part: begin there ('dark' | 'verse' | 'whole' | 'home' in vtell). */
+    music(id, { part } = {}) { wantMusic = id && PIECES[id] ? id : null; wantPart = part; if (ready()) safe(() => startMusic(wantMusic, part)); },
+    /** Move the piece that is playing on to another part at its next bar line, with no break. */
+    cue(part) { wantPart = part; return !!(ready() && safe(() => cur?.cue(part))); },
+    /** opts: pos {x,y,z}, pitch (multiplier), vol, n (which one of a row: hoops, gates, mirrors climb a scale) */
+    sfx(id, { pos, pitch = 1, vol: v = 1, n = 0 } = {}) {
+      id = resolveId(id); if (!ready() || !id || e.ctx.state !== 'running') return; if (id === 'thread') { safe(() => line(n || undefined)); return; } if (id === 'lamp_catch' && tale.n) { safe(breath); return; } if (live > 26) return;
+      if (id === 'jump' && G.player?.board?.on) id = 'hop'; else if (id === 'step_stone' && G.world?.glassAt && G.player && G.world.glassAt(G.player.pos.x, G.player.pos.z) < 0) id = 'step_glass'; if (id === 'hoop' && !n && pitch > 1) { n = Math.round((pitch - 1) / 0.07); pitch = 1; }   // hoops climb a scale, not a ruler
+      const t = e.ctx.currentTime; if (t - (last.get(id) ?? -1) < 0.03) return; last.set(id, t);
+      safe(() => play(SFX[id], pos, v * gain(id), /^step|^ui_|^tap|^back|^text|^voice/.test(id) ? 0.06 : 0.28, pitch * (/^step|^hit|^land|^hop|^board_land|^bark|^crate/.test(id) ? 0.95 + Math.random() * 0.1 : 1), n));
+    },
+    cry(omen, { pos, pitch = 1, vol: v = 1 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95, 0.34, pitch)); },
+    /** Sounds that last. 'board' {speed (m/s), turn -1..1, air, slick} | 'beam' {n mirrors reached} | 'caravan' {near 0..1} | 'dust' {near 0..1} | 'lamp' {life 0..1}; all take pos and vol.
+     *  Call it every frame while it lasts: a third of a second after the last call it fades by itself. With hold: true one call keeps it going until loop(id, null). loop(null) stops them all. */
+    loop(id, q) { if (!ready()) return; if (!id) { safe(() => { for (const k of loops.keys()) sustain(k, null); }); return; } if (LOOPS[id] && (q ? e.ctx.state === 'running' : true)) safe(() => sustain(id, q)); },
+    /** kind: master | music | sfx | ambience, v 0..1 */
+    setVolume(kind, v) { if (kind === 'amb') kind = 'ambience'; if (!(kind in vol)) return; vol[kind] = Math.max(0, Math.min(1, +v || 0)); safe(applyVol); },
+    getVolume: (kind) => vol[kind],
+    /** 'sea' | 'wind' | 'rain' | 'cave' | null, several joined with '+', or a scene: storm squall shore seacave drydock duststorm. 'vitrine' follows you about by itself: place, hour and weather */
+    ambience(id) { alive = id === 'vitrine' || (id === 'wind' && region() === 'vitrine'); looked = -9; if (alive) { if (ready()) safe(around); return; } if (id === 'squall' && region() === 'vitrine') id = 'duststorm'; wantAmb = new Set(String(id || '').split('+').flatMap((x) => SCENES[x] || x).filter((x) => AMBIENCE_IDS.includes(x))); if (ready()) safe(syncAmb); },
+    /** Call from the main loop, once a frame: tighter scheduling, and a millisecond's work on the voices that will be wanted next. */
+    update() { if (!unlocked) return; safe(pump); if (ready() && e.ctx.state === 'running') safe(follow); if (e && made !== region()) { made = region(); work = prepare(made); } if (work && safe(() => work.next().done) !== false) work = null; },
+    /** For the tests. */
+    get _engine() { return e; }, _loops: loops, _live: () => live, _rate: () => loops.get('board')?.k.src[1].playbackRate.value, _now: () => cur && { id: cur.id, sec: cur.where },
+    dispose() { clearInterval(timer); G.bus?.off?.('tale', told); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', api._vis); safe(() => e?.ctx.close?.()); e = null; dead = true; },
+  };
+  return api;
+}
+
+/** Offline bounce for tests: kind 'music' | 'sfx' | 'cry' | 'ambience' | 'loop'. Resolves to an AudioBuffer. */
+export async function bounce(kind, id, secs = 12, { at = 0, rate = 32000, solo, part, tide, n = 0 } = {}) {
+  const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), e = new Engine(c); e.music.gain.value = 0.64; e.sfx.gain.value = 0.81; e.amb.gain.value = 0.49;
+  if (kind === 'music') { if (part) at += partAt(id, part, tide) || 0; const p = new Player(e, id, { at, tide, start: 0, fade: 0.05, vol: LEVEL[id] || 1 }); if (solo) { p.flat = { ...p.flat, ev: p.flat.ev.filter((q) => q.inst === solo) }; p.i = Math.max(0, p.flat.ev.findIndex((q) => q.t >= at)); } p.pump(secs); } else if (kind === 'ambience') { const b = bed(e, id); b.out.gain.value = 1; b.tick(secs); } else if (kind === 'loop') { const o = e.G(1, e.sfx), l = loopOf(e, id, o); o.connect(e.G(LOOP_FADE[id][2], e.revIn)); for (let t = 0; t < secs; t += 0.05) { l.set(LOOP_DEMO[id](t / secs), t); l.tick?.(t + 0.05, t); } } else { const o = e.G(kind === 'sfx' ? gain(id) : 1, e.sfx), w = e.G(0.28, e.revIn); o.connect(w); (kind === 'cry' ? CRIES : SFX)[id](pack(e, o, 0.01, 1, n)); }
+  return c.startRendering();
+}

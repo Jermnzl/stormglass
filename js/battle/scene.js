@@ -1,0 +1,142 @@
+// Battle scene: plays the engine's events with models, camera, effects, interface and sound. It never decides anything itself.
+//   createBattleScene(G) -> { run({setup, spot, foeHuman?}) -> Promise<result>, update(dt), active, last }
+import * as THREE from 'three';
+import { createBattle } from './engine.js';
+import { Director } from './scene-camera.js';
+import { makeOmen, loadOmens } from '../creatures/index.js';
+import { OMENS } from '../data/omens.js';
+import { MOVES } from '../data/moves.js';
+import { floorAt } from '../core/ground.js';
+
+const V3 = THREE.Vector3, PI = Math.PI, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const HEAVY = new Set(['skybreaker', 'halcyonfall', 'legendstrike', 'anchordrop', 'bellcrash', 'kilnburst', 'thunderhide', 'kingtide', 'prismlance', 'forkcall', 'stormfront', 'ninebells', 'anvilfall', 'sunlance', 'quakewave', 'noonswallow']);
+const STAT = { might: 'Might', guard: 'Guard', focus: 'Focus', ward: 'Ward', pace: 'Pace' }, HARM = { status: 'ember', weather: 'gale', hazard: 'glass', shield: 'glass', recoil: 'fang', misfire: 'echo', trait: 'bloom' };
+
+export function createBattleScene(G) {
+  const cam = new Director(G), timers = [], dirv = new V3(), tmp = new V3();
+  let b = null, model = { mine: null, foe: null }, view = { mine: null, foe: null }, spots = null, humans = [], fast = 1, heroHuman = null, foeHuman = null, acting = null, back = null, storm = false;
+  const ui = () => G.ui.battle, sfx = (id, o) => { try { G.audio?.sfx?.(id, o); } catch { /* sound must never stop a battle */ } }, cry = (id) => { try { G.audio?.cry?.(id); } catch { /* same */ } };
+  /** Seconds of battle time; advanced only by update(). */
+  const wait = (s) => new Promise((ok) => timers.push({ t: s, ok }));
+  const other = (s) => (s === 'mine' ? 'foe' : 'mine'), groundAt = (x, z, y) => { const h = G.world?.heightAt?.(x, z); return h === undefined || !isFinite(h) || Math.abs(h - y) > 1.3 ? y : h; };
+  /** Where a body stands: the arena's paving or a low deck rather than the earth under it, never the top of a rock or a fence. */
+  const standAt = (x, z, y) => { const g = groundAt(x, z, y), h = G.world?.resolve ? floorAt(G.world, x, z, g, true) : g; return h > g && h < g + 0.15 && Math.abs(h - y) < 1.3 ? h : g; };
+  const big = () => Math.max(model.mine?.height || 0, model.foe?.height || 0) > 3;
+
+  // ---------------------------------------------------------------- shots
+  const both = (hk = 1) => (d) => { d.hold('mine', hk); d.hold('foe', hk); };
+  const SHOT = {
+    // wide arrival: high and slow, from beside the line between them
+    wide: () => ({ off: 1.25, pitch: cam.tall ? .42 : .24, fov: 42, min: 3, ui: 'say', orbit: -.09, who: (d) => { d.hold('mine', 1.5); d.hold('foe', big() ? 1.05 : 1.5); for (const h of [heroHuman, foeHuman]) if (h && !model.mine) { const p = h.root.position; d.add(p.x, p.y, p.z); d.add(p.x, p.y + 1.9, p.z); } } }),
+    // over the shoulder while choosing: mine near and left, the foe beyond it on the right
+    command: () => { const B = big(), gap = Math.min(.42, Math.max(0, ((model.mine?.height || 1) / (model.foe?.height || 1) - 1.4) * .3)); /* a small foe gets a more side-on view, so it is not lost behind a big friend */ return { off: cam.tall ? (B ? .22 : .26 + gap * .5) : (B ? .4 : .46 + gap), pitch: cam.tall ? (B ? .02 : .36) : (B ? -.02 : .2), fov: B ? 70 : cam.tall ? 50 : 38, min: B ? 1.1 : 1.5, ui: 'command', cut: false, rate: 2.6, drift: .07, who: both(1.06) }; },
+    duel: (s) => big() ? { off: cam.tall ? .3 : s === 'foe' ? .5 : .62, pitch: -.04, fov: 70, min: 1.1, drift: .03, push: .03, who: both(1.05) } : ({ off: cam.tall ? (s === 'foe' ? PI - .42 : .42) : (s === 'foe' ? 1.95 : 1.15), pitch: cam.tall ? .3 : .16, fov: cam.tall ? 46 : 38, min: 2, drift: .03, push: .04, who: (d) => { d.hold('mine', 1.35, 1.35); d.hold('foe', 1.35, 1.35); } }),
+    sky: (s) => big() ? { off: cam.tall ? .3 : .55, pitch: -.1, fov: 72, min: 1.2, push: .02, who: (d) => { d.hold('mine'); d.hold('foe'); const a = d.actors.foe; if (a) d.add(a.spot.x, a.spot.y + a.h + 1.6, a.spot.z); } } : ({ off: cam.tall ? (s === 'foe' ? PI - .5 : .5) : (s === 'foe' ? 2.05 : 1.05), pitch: cam.tall ? .06 : -.03, fov: 50, min: 2.4, push: .03, who: (d) => { d.hold('mine'); d.hold('foe'); const a = d.actors[other(s)]; if (a) d.add(a.spot.x, a.spot.y + a.h + Math.max(2.4, Math.min(5.5, a.h * 1.4)), a.spot.z); } }),
+    cast: (s) => ({ off: s === 'foe' ? .42 : PI - .55, pitch: .05, fov: 34, min: 1.1, push: .1, who: (d) => d.hold(s, 1.45, 1.35) }),
+    self: (s) => ({ off: s === 'foe' ? .5 : PI - .62, pitch: .13, fov: 38, min: 1.4, orbit: s === 'foe' ? .1 : -.1, who: (d) => d.hold(s, 1.7, 2.1) }),
+    impact: (s) => ({ off: s === 'mine' ? PI - .8 : .72, pitch: .12, fov: 36, min: 1.4, push: .08, who: (d) => d.hold(s, 1.5, 1.7) }),
+    hero: (s) => ({ off: s === 'foe' ? .15 : PI - .1, pitch: -.02, fov: 40, min: 1.5, orbit: s === 'foe' ? .3 : -.3, who: (d) => d.hold(s, 2.1, 1.9) }),
+    faint: (s) => ({ off: s === 'foe' ? .6 : PI - .75, pitch: .22, fov: 34, min: 1.2, push: .06, who: (d) => d.hold(s, 1.1, 1.5) }),
+    chime: () => ({ off: .32, pitch: .04, fov: 42, min: 1.6, push: .03, who: (d) => { d.hold('foe', 1, 1.6); const a = d.actors.foe; d.add(a.spot.x, a.spot.y + a.h + 2.5 * Math.min(1.8, Math.max(.8, a.h)), a.spot.z); } }),
+    meet: (s) => ({ off: s === 'foe' ? .3 : PI - .4, pitch: .08, fov: 36, min: 1.5, orbit: .08, who: (d) => d.hold(s, 1.35, 1.3) }),
+    person: (h) => ({ off: .28, pitch: .03, fov: 32, min: 1.6, push: .05, who: (d) => { const p = h.root.position; for (const [x, y] of [[-.55, .75], [.55, .75], [-.55, 1.95], [.55, 1.95]]) d.add(p.x + x, p.y + y, p.z); } }),
+  };
+  let took = null; const shoot = (name, who, extra) => { took = [name, who, extra]; cam.play({ name, ...SHOT[name](who), ...extra }); };
+  /** The phone was turned over in the middle of a picture: take it again for the new shape. */
+  const again = () => { if (api.active && took && cam.shot && (took[0] !== 'person' || took[1])) shoot(took[0], took[1], { ...took[2], cut: true }); };
+  // effects ask for angles by name while a move is running
+  const onCue = (name) => {
+    if (name === 'impact') { cam.punch(acting?.heavy ? .16 : .09); return; } if (name === 'ring') { sfx('chime_ring', { pitch: 1 + (api.ring = (api.ring || 0) + 1) * .06 }); cam.punch(.05); return; } if (name === 'caught') return sfx('catch'); if (name === 'escape') return sfx('chime_fail');
+    if (!acting || name === acting.shot) return; if (name === 'cast' && (fast > 1 || acting.quick)) name = 'duel'; if (name === 'wide') name = 'sky'; if (name === acting.shot || !SHOT[name]) return; acting.shot = name; shoot(name, acting.side);
+  };
+
+  // ---------------------------------------------------------------- people and omens
+  const seat = (side, m) => { cam.actors[side] = m ? { spot: spots[side], h: Math.max(.45, m.height), w: Math.max(.25, m.radius) } : null; };
+  function space() {
+    // stand the pair as far apart as their sizes need, sliding along the line the world gave us
+    const sizes = ['mine', 'foe'].map((s) => { const m = model[s]; return m ? [m.height, m.radius] : [1, .5]; }), giant = Math.max(sizes[0][0], sizes[1][0]) > 3, D = giant ? 2.1 + sizes[0][1] + Math.min(1.8, sizes[1][1]) + Math.max(sizes[0][0], sizes[1][0]) * .26 : Math.max(3.1, 1.95 + sizes[0][1] + sizes[1][1] + (sizes[0][0] + sizes[1][0]) * .5); for (const [s, k] of [['mine', -1], ['foe', 1]]) { const q = spots[s], c = spots.center; q.set(c.x + dirv.x * D * .5 * k, c.y, c.z + dirv.z * D * .5 * k); q.y = standAt(q.x, q.z, spots.base[s]); const m = model[s]; if (m && !m._moving) m.root.position.copy(q); }
+    cam.ground = Math.min(spots.mine.y, spots.foe.y); people(); cam.sight.people = [heroHuman, foeHuman];
+  }
+  /** Room for a person: nothing solid within a shoulder's width and no ledge. PLACE lists the spots tried, as shares of the side step and extra steps back; the first is the usual one and also the last resort. */
+  const probe = new V3(), PLACE = [[1, 0], [.7, .5], [1.35, .3], [1, 1], [.5, 1.1], [1.7, .9], [-1, .2], [1, 0]], room = (x, z, y) => { if (!G.world?.resolve) return true; probe.set(x, y + .25, z); const g = G.world.resolve(probe, .28, -1).ground; return Math.abs(probe.x - x) + Math.abs(probe.z - z) < .01 && Math.abs(g - y) < .9; };
+  function people() { const right = tmp.set(-dirv.z, 0, dirv.x); for (const [h, s, k] of [[heroHuman, 'mine', -1], [foeHuman, 'foe', 1]]) { if (!h) continue; const m = model[s], q = spots[s], r = (m?.radius || .5) + (s === 'foe' && m?.height > 3 ? 1 : 1.5), side = s === 'foe' && m?.height > 3 ? 3 : 1.5, p = h.root.position; for (const [a, e] of PLACE) { p.set(q.x + dirv.x * (r + e) * k - right.x * side * a, q.y, q.z + dirv.z * (r + e) * k - right.z * side * a); if (room(p.x, p.z, q.y)) break; } p.y = standAt(p.x, p.z, q.y); h.root.rotation.y = cam.axis + (s === 'mine' ? 0 : PI); h.root.visible = true; } }
+  /** Stage light: after dark every fighter gets fill and a brighter edge, so nobody fights as a silhouette. */
+  function light(m) { const k = Math.min(1, Math.max(0, G.world?.dark ?? 0, storm ? 1 : 0)); m?.root.traverse((o) => { const u = o.material?.userData; if (u?.lift) { u.lift.value = (storm ? 1.15 : .62) * k; u.rim0 ??= u.rim.value; u.rim.value = u.rim0 * (1 + 1.6 * k); } }); }
+  function lift(side) { const m = model[side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); G.vfx.release(m); if (G.bodies) G.bodies.give(m, m._grade); else m.dispose(); model[side] = null; cam.actors[side] = null; }
+  function put(side, id) { lift(side); const m = G.bodies ? G.bodies.take(id) : makeOmen(id, { quality: G.quality }); m._grade = G.quality; model[side] = m; m.root.rotation.y = cam.axis + (side === 'mine' ? 0 : PI); light(m); G.scene.add(m.root); space(); seat('mine', model.mine); seat('foe', model.foe); m.root.position.copy(spots[side]); m.update(0); return m; }
+  const aspectOf = (id) => OMENS[id]?.aspects?.[0] || 'dawn', chest = (m) => { const p = m.anchors?.chest ? m.anchors.chest.getWorldPosition(new V3()) : m.root.position.clone(); return p; }, above = (m) => { const p = m.root.position.clone(); p.y += m.height * 1.05; return p; };
+  const command = (side) => { const h = side === 'mine' ? heroHuman : foeHuman; try { h?.play?.('command'); } catch { /* no such clip */ } };
+
+  // ---------------------------------------------------------------- small beats
+  const word = (m, text, kind) => m && ui().floater(text, above(m), kind);
+  function harm(e, i = 0) { // one damage event landing: numbers, plate, and a flinch if a move did it
+    const m = model[e.side], v = view[e.side]; if (v) v.hp = e.hp; const p = ui().hp(e.side, e.hp, e.max); if (!m) return p; if (e.amount > 0) word(m, String(e.amount), e.crit ? 'crit' : e.eff < 1 ? 'weak' : 'hit');
+    if (e.source === 'move' || !e.source) { m.flash(e.crit ? 0xfff2b0 : 0xffffff, .22); m.play('hurt'); if (acting?.aspect) sfx('hit_' + acting.aspect, { pitch: 1 + i * .06, vol: .8 }); sfx(e.crit ? 'crit' : e.eff > 1 ? 'strong' : e.eff < 1 ? 'weak' : 'hit', { pitch: 1 + i * .05, vol: .8 }); if (e.crit) { G.vfx.lines(.3, .7); cam.punch(.14); } }
+    else { m.flash(0xc8402f, .2); G.vfx.burst(chest(m), HARM[e.source] || 'fang'); sfx('weak'); } return p;
+  }
+
+  // ---------------------------------------------------------------- event players
+  const EV = {
+    async say(e, next) {
+      const sun = model.foe?.id === 'glarion', stuff = sun ? 'ember' : 'glass';
+      if (e.phase === 2 && model.foe) { G.vfx.lines(.9, .9, sun ? 0xfff0c0 : 0xbffcf0); G.vfx.flash(sun ? 0xfff6dc : 0xe2ffff, .3, .6); G.vfx.shake(.22, .9); shoot('hero', 'foe'); acting = null; cry(model.foe.id); model.foe.play('energy'); G.vfx.burst(chest(model.foe), stuff); }
+      if (e.charge && model.foe) { if (e.broken) { G.vfx.status(model.foe, view.foe?.status || null); G.vfx.burst(chest(model.foe), 'glass'); G.vfx.shake(.12, .4); sfx('hit_glass'); shoot('impact', 'foe'); } else { shoot('hero', 'foe'); model.foe.play('energy'); G.vfx.status(model.foe, 'charge'); G.vfx.mood(sun ? 0x0d0612 : 0x061c30, sun ? 3 : 2.4, .9); sfx('cast_' + stuff); } }
+      const p = ui().message(e.text); // lines that announce something run underneath it
+      if (next && ['move', 'telling', 'send', 'recall', 'chime', 'faint', 'evolve'].includes(next.t)) { if (next.t === 'move' && next.move !== 'quakewave') { command(next.side); if (model[next.side]) cry(view[next.side]?.id); } await wait(next.t === 'move' ? .42 : .3); } else await p;
+    },
+    async send(e) {
+      const boss = !!e.boss, wild = boss || b.state.kind === 'wild' && e.side === 'foe', first = !view[e.side]; view[e.side] = { ...(e.mon || {}), id: e.omen, index: e.index, boss }; const m = put(e.side, e.omen), snap = e.mon || b.state[e.side].party[e.index]; m.root.visible = false; if (!wild) command(e.side);
+      if (wild) { m.root.visible = true; if (boss) shoot('hero', 'foe', { orbit: .12, off: .35, pitch: -.24, fov: 58 }); else shoot('meet', 'foe'); m.play('appear'); cry(e.omen); G.vfx.stage?.focus.copy(chest(m)); G.vfx.lines(boss ? 1.1 : .45, .42, boss ? 0xbfeef0 : 0xffffff); if (boss) { G.vfx.shake(.2, 1.1); G.vfx.mood(0x061c30, 2.4, .9); } sfx(boss ? 'thunder' : 'cast_' + aspectOf(e.omen), { vol: .6 }); await wait(boss ? 2 : first ? 1.15 : .8); }
+      else { shoot('meet', e.side); sfx('send'); await G.vfx.arrive(m, aspectOf(e.omen), () => { m.root.visible = true; m.play('appear'); cry(e.omen); }); await wait(.3); }
+      ui().refresh(e.side, snap); G.vfx.status(m, snap.status || null); if (b.hazards[e.side]) G.vfx.hazard(e.side, b.hazards[e.side], spots[e.side], m.radius + .9);
+    },
+    async recall(e) { const m = model[e.side]; if (!m) return; shoot('meet', e.side); sfx('recall'); G.vfx.status(m, null); G.vfx.aura(m, null); await G.vfx.depart(m, aspectOf(m.id)); lift(e.side); },
+    async move(e, next, events, i) {
+      const late = e.move === 'quakewave', user = model[e.side], tgt = model[e.target] || user, base = MOVES[e.from || e.move] || MOVES[e.move], hits = []; let j = i + 1; while (hits.length < (e.hits || 0) && events[j]?.t === 'damage' && (events[j].source || 'move') === 'move' && events[j].side === e.target) hits.push(events[j++]);
+      if (!tgt || !user && !late) return j - 1; if (['halcyonfall', 'noonswallow'].includes(e.move)) G.vfx.status(user, view[e.side]?.status || null); const self = e.target === e.side; acting = { side: e.side, shot: null, heavy: HEAVY.has(e.move) || e.halved === false, quick: base?.priority > 0, aspect: e.miss ? null : e.aspect || base?.aspect }; shoot(late ? 'impact' : self ? 'self' : 'duel', late ? e.target : e.side, { cut: true }); acting.shot = self ? 'self' : 'duel';
+      if (!late) user.play(base?.cls === 'p' ? 'attack' : self && base?.effects?.heal ? 'happy' : 'energy'); sfx('cast_' + (e.aspect || base?.aspect || 'fang')); if (e.move === 'legendstrike') wait(1.6).then(() => sfx('legendstrike')); let done = 0; const bars = [], land = (k) => { while (done <= k && done < hits.length) bars.push(harm(hits[done], done++)); };
+      await G.vfx.playMove(e.move, { from: late ? spots[e.side] : user.root.position, to: tgt.root.position, fromOmen: user || tgt, toOmen: self ? user : tgt, miss: !!e.miss, hits: hits.length || undefined, aspect: e.aspect, mode: e.mode, onImpact: land }); land(99); acting = null; if (e.miss) { word(tgt, 'Miss', 'word'); sfx('miss'); } await Promise.all(bars); await wait(e.miss ? .15 : .22); return j - 1;
+    },
+    async damage(e) { if (cam.actors[e.side]) shoot('impact', e.side); await wait(.12); await harm(e); await wait(.18); },
+    async heal(e) { const m = model[e.side]; if (view[e.side]) view[e.side].hp = e.hp; if (m) { word(m, '+' + e.amount, 'heal'); G.vfx.ambient.sparkle(chest(m), 0x9ff0c8, 10); m.flash(0x9ff0c8, .35); } sfx('heal'); await ui().hp(e.side, e.hp, e.max); },
+    async status(e) { const m = model[e.side]; if (view[e.side]) view[e.side].status = e.status; ui().status(e.side, e.status); if (!m) return; if (e.status) { shoot('impact', e.side); sfx('status'); G.vfx.burst(chest(m), { scorch: 'ember', jolt: 'storm', saltrot: 'gloom', drowse: 'dawn', vitrify: 'glass', daze: 'echo' }[e.status] || 'gloom'); } G.vfx.status(m, e.status || null); await wait(e.status ? .45 : .15); },
+    async stage(e, next) { const m = model[e.side]; if (!m) return; word(m, `${STAT[e.stat] || e.stat} ${e.delta > 0 ? 'up' : 'down'}${Math.abs(e.delta) > 1 ? ' sharply' : ''}`, e.delta > 0 ? 'heal' : 'weak'); if (next?.t === 'stage') { await wait(.16); return; } sfx(e.delta > 0 ? 'buff' : 'debuff'); await Promise.race([G.vfx.shift(m, e.delta > 0), wait(.55)]); },
+    async weather(e) { storm = e.id === 'dust'; light(model.mine); light(model.foe); shoot('wide'); G.vfx.weather(e.id || null, spots.center); if (e.id) sfx({ squall: 'thunder', kingtide: 'splash', glassfall: 'cast_glass', glare: 'cast_dawn', fog: 'cast_gale' }[e.id] || 'cast_gale'); await wait(e.id ? .8 : .35); },
+    async hazard(e) { b.hazards[e.side] = e.id || null; G.vfx.hazard(e.side, e.id || null, spots[e.side], (model[e.side]?.radius || .5) + .9); await wait(.25); },
+    async snare(e) { const m = model[e.side]; if (!m) return; G.vfx.bind?.(m, e.on); sfx(e.on ? 'status' : 'cast_gale', { vol: .5 }); await wait(e.on ? .3 : .1); },
+    async telling(e) { const m = model[e.side]; ui().telling(e.side, e.mode); if (!m) return; if (!e.mode) { m.setTelling(null); G.vfx.aura(m, null); sfx('debuff', { vol: .5 }); await wait(.3); return; } command(e.side); acting = { side: e.side, shot: 'hero', heavy: true }; shoot('hero', e.side); sfx('telling_' + e.mode); m.play('energy'); wait(1.5).then(() => { m.setTelling(e.mode); m.play('happy'); cry(m.id); }); await G.vfx.telling(m, e.mode); acting = null; await wait(.15); },
+    async trait(e) { const m = model[e.side]; if (m) { m.flash(0xffd98a, .4); G.vfx.ambient.sparkle(above(m), 0xffd98a, 6); } sfx('cast_' + aspectOf(m?.id), { vol: .35 }); await ui().message(e.text); },
+    async faint(e) { const m = model[e.side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); m.setTelling(null); shoot('faint', e.side); cry(m.id); sfx('faint'); await Promise.race([m.play('faint'), wait(1.8)]); if (!view[e.side]?.boss) { await G.vfx.depart(m, null, true); m.root.visible = false; } else await wait(.6); },
+    async chime(e) { const m = model.foe; if (!m) return; try { heroHuman?.play?.('ring'); } catch { /* no such clip */ } shoot('chime'); sfx('chime_throw'); api.ring = 0; G.vfx.status(m, null); await G.vfx.chime(spots.foe, e.rings, e.caught, m); if (e.caught) { m.root.visible = false; try { heroHuman?.play?.('cheer'); } catch { /* same */ } } else { m.play('happy'); G.vfx.status(m, view.foe?.status || null); } ui().chimeResult?.(e.rings, e.caught); await wait(.2); },
+    async xp(e) { const v = view.mine; if (!v || e.index !== v.index) return; if (e.progress !== undefined) { if (e.level) await ui().xp?.(1); if (e.level) { v.level = e.level; v.hp = e.hp ?? v.hp; v.max = e.max ?? v.max; v.xp = e.progress; ui().refresh('mine', v); const m = model.mine; if (m) { shoot('self', 'mine'); m.play('happy'); G.vfx.burst(chest(m), aspectOf(m.id)); G.vfx.shift(m, true, 0x7ff0dc); } sfx('level'); await wait(.35); } await ui().xp?.(e.progress); v.xp = e.progress; } },
+    async evolve(e) { await ui().message(null); let m = model.mine; if (!m || m.id !== e.from || !m.root.visible) m = put('mine', e.from); G.vfx.status(m, null); m.setTelling(null); acting = { side: 'mine', shot: 'hero', heavy: true }; shoot('hero', 'mine', { orbit: -.22 }); sfx('evolve'); cry(e.from); await G.vfx.evolve(m, () => { const n = put('mine', e.to); n.play('appear'); cry(e.to); }); acting = null; const live = b.state.mine.party[e.index]; if (view.mine) Object.assign(view.mine, { id: e.to, index: e.index }); if (live) ui().refresh('mine', live); model.mine?.play('happy'); await wait(.9); },
+    async end(e) { if (e.result === 'win' || e.result === 'caught') { const m = model.mine; if (m?.root.visible) { shoot('self', 'mine'); m.play('happy'); } try { heroHuman?.play?.('cheer'); foeHuman?.play?.('defeat'); } catch { /* same */ } await wait(1); } else await wait(.5); },
+  };
+  async function play(events) { for (let i = 0; i < events.length; i++) { const e = events[i]; try { const to = await EV[e.t]?.(e, events[i + 1], events, i); if (e.t === 'move' && to > i) i = to; } catch (err) { console.error('battle event', e.t, err); acting = null; } } }
+
+  // ---------------------------------------------------------------- the battle
+  async function run({ setup, spot, foeHuman: rival = null }) {
+    b = api.last = createBattle(setup); b.hazards = { mine: null, foe: null }; storm = false; fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; G.vfx.clear(); G.vfx.onCue(onCue); back = { fov: G.camera.fov, humans: [] }; const at = (p) => new V3(p.x, p.y || 0, p.z); spots = { mine: at(spot.mine), foe: at(spot.foe), center: at(spot.center || spot.mine).lerp(at(spot.center || spot.foe), .5) }; spots.base = { mine: spots.mine.y, foe: spots.foe.y };
+    dirv.subVectors(spots.foe, spots.mine).setY(0); if (dirv.lengthSq() < .01) dirv.set(0, 0, 1); dirv.normalize(); cam.axis = wrap(Math.atan2(dirv.x, dirv.z)); cam.flip = 1; heroHuman = G.player?.human || null; foeHuman = rival; view = { mine: null, foe: null }; for (const h of [heroHuman, foeHuman]) if (h) { const o = h.root; back.humans.push([h, o.position.clone(), o.rotation.y, o.visible, o.parent]); if (!o.parent) G.scene.add(o); try { h.play('idle'); } catch { /* same */ } }
+    const ids = new Set([...setup.mine.party.flatMap((m) => [m.id, OMENS[m.id]?.evolve?.to]), ...setup.foe.party.map((m) => m.id)].filter(Boolean)); cam.actors.mine = cam.actors.foe = { spot: spots.mine, h: 1, w: .5 }; cam.actors.foe = { spot: spots.foe, h: 1, w: .5 }; space(); G.scene.updateMatrixWorld(); cam.calls = 0; cam.sight.build(G.world?.group, spots.center, (x, z) => groundAt(x, z, spots.center.y)); shoot('wide'); api.active = true; let result = 'fled';
+    try {
+      await loadOmens([...ids]); G.vfx.warm(); const events = b.start(); ui().open({ mine: b.state.mine, foe: b.state.foe, kind: setup.kind || 'wild' }); ui().plate?.('mine', false); ui().plate?.('foe', false); await wait(.35);
+      if (foeHuman) { shoot('person', foeHuman); try { foeHuman.play('command'); } catch { /* same */ } await wait(.5); } await play(events);
+      while (!b.over) {
+        if (b.state.mustSwitch) { shoot('command'); await ui().message(null); const index = await ui().chooseSwitch(b.state.mine.party, true, b.state.mine.active); if (index != null) await play(b.choose({ type: 'switch', index })); continue; }
+        await ui().message(null); const pick = ui().commands(b); shoot('command'); model.mine?.play('idle'); let a = await pick; if (!a) continue; if (a.type === 'chime' && a.quality == null) { shoot('chime'); a = { ...a, quality: await ui().chimeGame(setup.difficulty) }; } fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; await play(b.choose(a));
+      }
+      result = b.result; await ui().message(null);
+    } catch (err) { console.error('battle scene', err); result = b.result || 'fled'; } finally { leave(); }
+    return result;
+  }
+  function leave() { ui().close(); lift('mine'); lift('foe'); G.vfx.onCue(null); G.vfx.clear(); G.vfx.speed = 1; for (const [h, p, ry, vis, parent] of back.humans) { h.root.position.copy(p); h.root.rotation.y = ry; h.root.visible = vis; if (!parent) h.root.removeFromParent(); try { h.play('idle'); } catch { /* same */ } } G.camera.fov = back.fov; G.camera.updateProjectionMatrix(); cam.shot = null; acting = null; timers.length = 0; api.active = false; }
+  /** The two people step out of the picture while the lens is right behind one of them: the back of a head never hides an omen. */
+  function aside() { const c = G.camera, e = c.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1; for (const h of [heroHuman, foeHuman]) { if (!h) continue; const p = h.root.position, dx = p.x - c.position.x, dz = p.z - c.position.z, l = Math.hypot(dx, dz); h.root.visible = cam.shot?.name === 'person' || cam.shot?.name === 'wide' || l > (h.root.visible ? 2.7 : 3) || -(dx * e[8] + dz * e[10]) / fl < -.3; } }
+  function update(dt) {
+    if (!api.active) return; const d = G.vfx.dt, t = dt * fast; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= t) <= 0) { const q = timers[i]; timers.splice(i, 1); q.ok(); }
+    model.mine?.update(d); model.foe?.update(d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); G.vfx.applyShake(G.camera);
+  }
+  const api = { run, update, active: false, last: null, director: cam, again, get models() { return model; }, shoot };
+  return api;
+}

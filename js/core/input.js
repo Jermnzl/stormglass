@@ -1,0 +1,62 @@
+import { pt } from './view.js';
+// One input state for keyboard, mouse, gamepad and touch. The touch UI writes into input.virtual.
+export function createInput(canvas) {
+  const keys = new Set(), pressed = new Set();
+  const input = {
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jumpHeld: false, run: true, device: 'keyboard', enabled: true,
+    // touch controls set x,y (-1..1, y up = forward), add to lookX/lookY in pixels, set jump (held) and call tap('interact'|'jump'|'menu'|'board')
+    virtual: { x: 0, y: 0, lookX: 0, lookY: 0, jump: false },
+    tap(name) { pressed.add(name); },
+    hit(name) { return this.enabled && pressed.has(name); },
+    endFrame() { pressed.clear(); this.look.x = this.look.y = 0; },
+    onDevice: null,
+  };
+  let drag = null;
+  const MAP = { Space: 'jump', KeyE: 'interact', Enter: 'interact', KeyF: 'interact', KeyB: 'board', Escape: 'menu', KeyM: 'menu', Tab: 'menu' }; let shift = 0;   // Shift held walks; a tap of it is the slipboard
+  const setDevice = (d) => { if (input.device !== d) { input.device = d; input.onDevice?.(d); } };
+  const typing = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '');
+  addEventListener('keydown', (e) => {
+    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;      // browser shortcuts are not ours, and some never send their keyup
+    setDevice('keyboard'); keys.add(e.code);
+    if (MAP[e.code] && !e.repeat) pressed.add(MAP[e.code]); if (/^Shift/.test(e.code) && !e.repeat) shift = performance.now();
+    if (input.enabled && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  });
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (/^Shift/.test(e.code) && performance.now() - shift < 240 && !typing(e)) pressed.add('board'); });
+  addEventListener('blur', () => { keys.clear(); drag = null; input.virtual.jump = false; });
+  // hold and drag anywhere on the canvas to look
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return setDevice('touch');
+    setDevice('keyboard'); const [x, y] = pt(e); drag = { x, y };
+  });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !drag) return; if (!e.buttons) { drag = null; return; }   // let go outside the window
+    const [x, y] = pt(e); input.look.x += x - drag.x; input.look.y += y - drag.y; drag = { x, y };
+  });
+  addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => { input.zoom = (input.zoom || 0) + Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+  const padPrev = [];
+  input.poll = (dt = 1 / 60) => {
+    const f = Math.min(4, dt * 60);                                   // turning speed is per second, whatever the screen's rate
+    const k = (...c) => c.some((x) => keys.has(x));
+    let x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0), y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0);
+    let jump = k('Space'); input.run = !k('ShiftLeft', 'ShiftRight');
+    if (k('KeyQ')) input.look.x -= 9 * f; if (k('KeyR')) input.look.x += 9 * f;
+    const v = input.virtual;
+    if (v.x || v.y) { x = v.x; y = v.y; } if (v.jump) jump = true;
+    input.look.x += v.lookX; input.look.y += v.lookY; v.lookX = v.lookY = 0;
+    let pads = []; try { pads = navigator.getGamepads?.() || []; } catch { /* blocked in some frames */ }
+    for (const p of pads) {
+      if (!p) continue;
+      const dz = (n) => (Math.abs(n || 0) > 0.18 ? n : 0);
+      if (dz(p.axes[0]) || dz(p.axes[1])) { x = dz(p.axes[0]); y = -dz(p.axes[1]); setDevice('gamepad'); }
+      input.look.x += dz(p.axes[2]) * 12 * f; input.look.y += dz(p.axes[3]) * 9 * f; if (dz(p.axes[2]) || dz(p.axes[3])) setDevice('gamepad');
+      ['jump', 'back', 'interact', 'menu', 'board'].forEach((n, i) => { const d = p.buttons[i]?.pressed; if (d && !padPrev[i]) { pressed.add(n); setDevice('gamepad'); } if (n === 'jump' && d) jump = true; padPrev[i] = d; });
+      const st = p.buttons[9]?.pressed; if (st && !padPrev[9]) pressed.add('menu'); padPrev[9] = st;
+    }
+    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    input.move.x = input.enabled ? x : 0; input.move.y = input.enabled ? y : 0; input.jumpHeld = input.enabled && jump;
+    if (!input.enabled) input.look.x = input.look.y = 0;
+  };
+  return input;
+}

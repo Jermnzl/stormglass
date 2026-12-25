@@ -1,0 +1,41 @@
+// The first minutes: which hand does what, on whatever is being held. Each line leaves once it has been done; the rest fade on their own.
+import { h, clear, every, calm } from './dom.js';
+import { icon } from './icons.js';
+
+const K = (...t) => t.map((x) => h('span.key', x)), I = (ic) => [h('span.key', { svg: icon(ic) })];
+const HOW = {
+  keyboard: { walk: () => [K('W', 'A', 'S', 'D'), 'Walk'], look: () => [K('Mouse'), 'Hold and drag to look'], jump: () => [K('Space'), 'Jump'], menu: () => [K('Esc'), 'Menu'], board: () => [K('B'), 'Get on your slipboard'], glide: () => [K('Space'), 'Jump, then once more in the air'] },
+  gamepad: { walk: () => [K('Left stick'), 'Walk'], look: () => [K('Right stick'), 'Look'], jump: () => [K('A'), 'Jump'], menu: () => [K('Start'), 'Menu'], board: () => [K('LB'), 'Get on your slipboard'], glide: () => [K('A'), 'Jump, then once more in the air'] },
+  touch: { walk: () => [null, 'Walk'], look: () => [I('drag'), 'Look'], jump: () => [null, 'Jump'], menu: () => [null, 'Menu'], map: () => [null, 'Map'], board: () => [null, 'Tap to ride'], glide: () => [I('jump'), 'Jump, then once more in the air'] },   // these stand beside the thumb they are for
+};
+
+export function createHints(kit) {
+  const { G, nav } = kit, el = h('div.hints', { role: 'status', hidden: true }); let stop = null, want = [];
+  const draw = () => { const how = HOW[nav.device] || HOW.keyboard; el.classList.toggle('thumbs', nav.device === 'touch'); clear(el, want.map((id) => { const v = how[id]?.(); return v && h('div.hint', { 'data-id': id }, v[0] && h('span.keys', v[0]), v[1]); })); };
+  new MutationObserver(() => { if (!el.hidden) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
+  /** Show these lines until each is done(), for at most `secs` of walking about. Time spent in scenes and menus does not count. */
+  function show(ids, done, secs) {
+    stop?.(); want = [...ids]; el.hidden = false; el.classList.remove('out'); draw(); let t = 0, gone = -1;
+    stop = every((dt) => {
+      if (gone >= 0) { if ((gone += dt) > 0.6) { el.hidden = true; stop = null; return false; } return true; }
+      if (G.busy || nav.open_) return true; t += dt;
+      const left = want.filter((id) => !(t > 1.2 && done[id]?.())); if (left.length !== want.length) { want = left; draw(); }
+      if (!want.length || t > secs) { gone = 0; el.classList.add('out'); } return true;
+    });
+  }
+  /** You wake looking at the sea, and the errand is up the hill behind you. The view swings round to it once, gently; a thumb that turns it, or a first step, has the last word. */
+  function turnTo(goal, moved) {
+    const p = G.player.pos, c = G.cam; if (!goal || calm()) return; const a = c.yaw, d = Math.atan2(p.x - goal.x, p.z - goal.z) - a, by = Math.atan2(Math.sin(d), Math.cos(d)); let t = 0, was = a;
+    every((dt) => { if (G.busy || Math.abs(c.yaw - was) > 0.01) return false; t = Math.min(1, t + dt / 1.7); c.yaw = was = a + by * t * t * (3 - 2 * t); moved(was); return t < 1; });
+  }
+  return {
+    el,
+    controls() {
+      const p = G.player, c = G.cam; if (!p || !c) return; const x = p.pos.x, z = p.pos.z; let yaw = c.yaw, jumped = false; turnTo(G.story?.objective?.().target, (y) => { yaw = y; });
+      kit.mapped = false; show(['walk', 'look', 'jump', 'menu', 'map'], { map: () => kit.mapped, walk: () => Math.hypot(p.pos.x - x, p.pos.z - z) > 5, look: () => Math.abs(c.yaw - yaw) > 0.7, jump: () => (jumped ||= !p.grounded && p.vel.y > 0) }, 22);
+    },
+    /** The first soft sand after you have been given a board. */
+    board() { let rode = false; show(['board'], { board: () => (rode ||= !!G.player?.board?.on) }, 30); },
+    glide() { const p = G.player; let flown = false; if (p) show(['glide'], { glide: () => (flown ||= p.gliding) }, 40); },
+  };
+}

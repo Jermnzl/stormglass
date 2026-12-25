@@ -25,6 +25,7 @@ export function why(e) {
   if (/popup-blocked/.test(c)) return 'The browser held back Google’s window. Press the button once more, and allow pop-ups if it asks.';
   if (/unauthorized-domain/.test(c)) return 'This web address is not on the game’s list yet. (Firebase, Authentication, Settings, Authorized domains.)';
   if (/operation-not-allowed|configuration-not-found/.test(c)) return 'Google sign-in is not switched on yet. (Firebase, Authentication, Sign-in method.)';
+  if (/store 40[34]/.test(e?.message)) return 'Google knows you now, but the game is not allowed to save there yet. (Firebase, Firestore, Rules.)';
   if (/network|timeout|internal-error/.test(c) || e instanceof TypeError) return 'Google could not be reached. Check the connection and try again.';
   return `Signing in did not work (${c || e?.message || 'no reason given'}). Try again.`;
 }

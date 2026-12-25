@@ -94,7 +94,7 @@ export class Body {
   }
   /** Hood lying down on the back: a soft bowl with its lining showing, tapering round the neck to the collar. bone: a springy bone it flaps on. */
   hood({ col, lining, rim = lining, r = 0.088, size = 1, y = this.d.neckY, z = -0.014, bone, span = 2.05 }) {
-    const L = [[-0.002, -0.012], [0.026, 0.022], [0.052, 0.062], [0.068, 0.058], [0.1, -0.004], [0.094, -0.068], [0.04, -0.106]], nu = this.hq ? 12 : 9;
+    const L = [[-0.002, -0.012], [0.03, 0.03], [0.058, 0.08], [0.08, 0.06], [0.1, -0.004], [0.094, -0.068], [0.04, -0.106]], nu = this.hq ? 12 : 9;
     this.s.grid(nu, L.length, (i, j) => { const f = lerp(-span, span, i / (nu - 1)), e = Math.pow(Math.max(0, Math.cos(f * Math.PI / 2 / (span + 0.12))), 0.85), peak = Math.exp(-((f / 0.5) ** 2)), [q, h] = L[j], a = Math.PI + f, R = r + (lerp(-0.006 + 0.006 * Math.sin(j), q, e) + (j === 4 || j === 5 ? 0.012 * peak : 0)) * size; return V(Math.sin(a) * R * 1.08, y + (lerp(-0.012 + 0.006 * Math.cos(j), h, e) - (j > 3 ? 0.026 * peak : 0)) * size, z + Math.cos(a) * R); },
       { noInk: (i, j) => j < 2 || j === L.length - 1, col: (i, j) => (j < 2 ? lining : j === 2 ? rim : col), w: (p, i) => { const e = Math.pow(Math.max(0, Math.cos(lerp(-span, span, i / (nu - 1)) * Math.PI / 2 / span)), 1.2); return bone ? [['chest', 1 - 0.85 * e], [bone, 0.85 * e]] : 'chest'; } }); return this;
   }
@@ -205,8 +205,8 @@ export class Body {
     const h = this.head, m = this.hq ? n : 12; this.s.grid(rows, m, (i, j) => { const a = j / m * TAU, v = i / (rows - 1), y = lerp(1, line(a > Math.PI ? a - TAU : a), Math.pow(v, 0.85)); return h[tight ? 'skull' : 'hair'](a, y, lerp(off, edge, v * v) + (v < 0.1 ? top : 0) + comb * (0.5 + 0.5 * Math.cos(a * combs)) * Math.sin(Math.PI * Math.min(1, v * 1.2))); }, { w, ink, open: false, col: (i) => (i >= rows - 2 ? dark : col), nrm: (p, n2) => { n2.lerp(V().copy(p).sub(h.c).normalize(), 0.75).normalize(); } }); return this;
   }
   /** Curved, tapering lock of hair that wraps the skull. pts: [azimuth deg, y, off] in head space, or Vector3 for free locks.
-   *  w: half width, th: body, seg: facets across; hi: colour of the light band (between the heights ringY, or hiAt along the lock), drawn as a lens; loose: seen from inside too; bow: how much it wraps round the head; up: extra height, to stand above its neighbours; tight: hugs the nape. */
-  lock(pts, { w = 0.04, th = 0.016, n = 6, seg = 3, col, hi, hiAt = [0.3, 0.44], tip, tipAt = 0.72, bone = 'head', chain, start = 0.6, peak = 0.32, end = 0, round = 0.7, dark = shade(col, 0.72), out, ringY = [0.84, 0.765], ink, loose = !!chain, bow, up = 0, tight = false } = {}) {
+   *  w: half width, th: body, seg: facets across; hi: colour of the light band (between the heights ringY, or hiAt along the lock), drawn as a lens; loose: seen from inside too; bow: how much it wraps round the head; up: extra height, to stand above its neighbours; tight: hugs the nape; keen: its ink runs out to a point instead of a square end. */
+  lock(pts, { w = 0.04, th = 0.016, n = 6, seg = 3, col, hi, hiAt = [0.3, 0.44], tip, tipAt = 0.72, bone = 'head', chain, start = 0.6, peak = 0.32, end = 0, round = 0.7, dark = shade(col, 0.72), out, ringY = [0.84, 0.765], ink, loose = !!chain, bow, up = 0, tight = false, keen = false } = {}) {
     const h = this.head, head = Array.isArray(pts[0]), P = pts.map((p) => (Array.isArray(p) ? h[tight ? 'skull' : 'hair'](p[0] * D, p[1], p[2] + up) : p)), cv = new THREE.CatmullRomCurve3(P, false, 'centripetal'), wrap = (bow ?? (head ? 1 : 0)) / (0.9 * h.hd);
     if (!this.hq) { n = Math.max(4, n - 2); seg = 2; } const ts = Array.from({ length: n }, (_, i) => i / (n - 1)); let lens = [-1, -1];
     if (hi && ringY && head) { let a, z; for (let q = 0; q <= 40; q++) { const y = (cv.getPoint(q / 40).y - h.y) / h.hd; if (a === undefined && y < ringY[0] && q) a = q / 40; if (z === undefined && y < ringY[1]) z = q / 40; } if (a !== undefined && z > a + 0.02 && z < 0.8) hiAt = [a, z]; }
@@ -218,7 +218,7 @@ export class Body {
     const wF = chain ? (p, i) => { const t = rows[i].t * chain.length, k = Math.min(chain.length - 1, Math.floor(t)), f = sm(0.2, 0.8, t - k); return k ? [[chain[k - 1], 1 - f], [chain[k], f]] : [[bone, 1 - f], [chain[0], f]]; } : bone;
     this.s.grid(n, X.length, (i, j) => { const e = i > 0 ? lens.indexOf(i) : -1, q = e >= 0 ? bent[e][j] : rows[i], b = w * q.f * X[j]; return V().copy(q.c).addScaledVector(q.S, b).addScaledVector(q.N, Hh[j] * th * Math.min(1, q.f * 1.4) - b * b * wrap); }, {
       w: wF, hull: loose ? undefined : (i, j) => j === X.length - 1, ink, col: (i, j) => { const t = (rows[i].t + rows[i + 1].t) / 2; if (j === X.length - 1) return dark; if (tip && t > tipAt) return tip; if (hi && t > hiAt[0] && t < hiAt[1]) return hi; return col; },
-      nrm: (p, m) => { m.lerp(V().copy(p).sub(h.c).normalize(), round).normalize(); } }); return this;
+      nrm: (p, m, i) => { m.lerp(V().copy(p).sub(h.c).normalize(), round).normalize(); if (keen && i === n - 1) m.lerp(cv.getTangent(1), 0.85).normalize(); } }); return this;
   }
   /** One loc or cornrow laid over the skull from the hairline [azimuth deg, y] to where the hair is tied [azimuth deg, y]. */
   row(from, to, { r = 0.016, n = 6, col, off = 0.03, ends = 0.06 } = {}) {

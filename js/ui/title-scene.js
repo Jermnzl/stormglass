@@ -10,14 +10,23 @@
 //   scene.leave(), scene.close()         a last push toward the tower; everything given back
 // Another region gives its own SET to createScene (js/ui/title-sands.js): where they stand, which light it is, and what the weather does.
 import * as THREE from 'three';
-import { toon, toonUniforms } from '../core/toon.js';
+import { toonUniforms } from '../core/toon.js';
+import { Batch } from '../world/util.js';
+import { loadOmens } from '../creatures/index.js';
+import { makeCoat } from './title-coat.js';
 import { calm } from './dom.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (k) => k * k * (3 - 2 * k), part = (k, a, b) => ease(clamp((k - a) / (b - a)));
-const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, ink = 0x16202b;
+const turn = (a, b, k, way = 0) => { let d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); if (d * way < 0) d += way * 2 * Math.PI; return a + d * k; };   // way: 1 round to the left, -1 to the right; without it, a goal that wanders past the far side turns them round in a blink
 const DECK = { x: 70, z: -22.6, ux: 0.9348, uz: 0.3552, s: 9.2 }, TIP = 49.5, TOWER = [124.5, -9]; // the near half of the causeway and how far along it they stand; the crystal on the tower's roof
 const TALL = 1.7;                                                                                  // the hero, hair and all
-const SMALL = ['drumlin', 'tollkin', 'stokit', 'gullrag', 'sulkie', 'gorselope', 'cairnling', 'fulgrub', 'nettlewick', 'tarryshell', 'mirrikin', 'kitelet', 'moltumble', 'jackalamp']; // small enough to stand beside somebody
+/** Omens that are never on their feet: how wide they are, wings and all, and how high above the ground the middle of them hangs by itself, in metres. They keep to the open sky between somebody's
+ *  head and the tower; the wide ones further out over the gap, so that they fit. */
+const WINGS = { gullrag: [1.15, 0.46], nettlewick: [0.75, 0.45], kitelet: [0.7, 0.45], kitewyrm: [2.1, 0.95], tesserwing: [2.3, 1.0], shroudsail: [3.5, 1.05], halcyr: [9.4, 2.9] };
+/** Too tall for the end of a causeway. One of the others in the party stands there; if there is nobody else, they come at the height of a tall person. */
+const GIANTS = ['thundermoor', 'steepletide', 'grimforge', 'aeonstead', 'glarion'], ROOM = 1.7;
+/** How far round somebody turns toward their person, where the usual profile would show only an edge: paper, glass and spread wings show their faces instead (radians). */
+const FACE = { kitelet: 2.1, mirrikin: 2.15, nettlewick: 2.2, gullrag: 1.9, tesserwing: 2.2, shroudsail: 2.2, halcyr: 0.8, kitewyrm: 1.5 };
 export const STRIKE = 0.5;
 
 // Last light from behind us, and the whole east gone dark. The first colours are the title as it opens, the second a minute of weather later.
@@ -27,9 +36,15 @@ const DARK = { top: 0x080e18, mid: 0x182c3c, hor: 0xc08d68, lit: 0x6f7f8c, shade
 const CALM = { top: 0x0c1630, mid: 0x29446c, hor: 0xf0a97c, lit: 0x9a93a8, shade: 0x26304c, light: 0xffd3a6, hs: 0x93aede, hg: 0x453f50, rim: 0xffd9b0, sea: 0x8c9cb8, fog: 0x8a8a9c };
 const WHITE = 0xd8fff7;
 
+/** One stone is missing beside the last whole row of the deck, just where a companion wants to stand. While the title is up it lies there again: the same rock, the same paint. */
+function mend(w, group) {
+  const s = 9.24, n = 1.26, f = new Batch({ cell: Infinity }), like = w.group.children.find((o) => /^static_.*_main$/.test(o.name)); if (!like) return [];
+  f.frame(DECK.x + DECK.ux * s - DECK.uz * n, 16.728, DECK.z + DECK.uz * s + DECK.ux * n, Math.atan2(DECK.ux, DECK.uz)).rock(0x8f958f, 'slab', 4, 1.5, 0.62, 1.16, 0, -0.27, 0, 0, 0, 0, { top: 0xb3b5a6 });
+  return f.build(like.material).flatMap((c) => [c.mesh, c.hull]).filter(Boolean).map((o) => { group.add(o); o.updateMatrixWorld(true); return o; });
+}
 /** What changes from one region to the next. at: where they stand, and the way across which they may step aside; high: a height to look down for the ground from; room: how far back the lens may go;
- *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more */
-const ISLE = { at: { x: DECK.x + DECK.ux * DECK.s, z: DECK.z + DECK.uz * DECK.s, ux: DECK.ux, uz: DECK.uz }, high: 18.4, room: 3.95, tower: TOWER, tip: TIP, heart: TIP, hour: 18.2, own: true, sea: true, bird: true, spray: 0xdff3ee, mate: 'drumlin', lamp: (f) => (f.forgot ? { y: 41.8, colour: 0xffd68f } : null), calm: (f) => !!f.forgot };
+ *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; stones(world, group): stones of our own; where there are any, feet are set on the rock as it is drawn; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more */
+const ISLE = { at: { x: DECK.x + DECK.ux * DECK.s, z: DECK.z + DECK.uz * DECK.s, ux: DECK.ux, uz: DECK.uz }, high: 18.4, room: 3.95, tower: TOWER, tip: TIP, heart: TIP, hour: 18.2, own: true, sea: true, bird: true, spray: 0xdff3ee, mate: 'drumlin', stones: mend, lamp: (f) => (f.forgot ? { y: 41.8, colour: 0xffd68f } : null), calm: (f) => !!f.forgot };
 export const createTitleScene = (G, tools) => createScene(G, tools, ISLE);
 export function createScene(G, { makeHuman, makeOmen }, SET) {
   let S = null; const cam = G.camera, v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color(), tint = {};
@@ -44,38 +59,44 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
       lamp: lamp && makeLamp(lamp.colour), calm: SET.calm(flags), beam: find('beam'), page: 'menu', k: 0, marks: {}, wind: 1, gust: 1, whip: 0, flash: 0, far1: 0, next: 0.35, sheet: 2.4, hits: 0, rings: [], bolt: null, plume: null, spray: null, bird: null, out: -1, charge: -1,
       sky: find('sky')?.material.uniforms, sea: find('sea')?.material.uniforms, sun: w.group.children.find((o) => o.isDirectionalLight), hemi: w.group.children.find((o) => o.isHemisphereLight), hidden: [find('updrafts'), find('shaft')].filter(Boolean) };
     for (const o of S.hidden) o.visible = false; w.props?.setCollectiblesVisible?.(false); S.shard = P.shards.findIndex((q) => Math.hypot(q.x - x, q.z - z) < 3); if (S.shard >= 0) w.props?.setShard?.(S.shard, false);   // one hangs just where they stand
-    person(S.look); const mine = (save?.party || []).map((m) => m.id).find((id) => SMALL.includes(id)); S.mate = makeOmen(mine || SET.mate, { quality: G.quality }); group.add(S.mate.root);
+    if (SET.stones) { S.stones = SET.stones(w, group); S.rock = feel(w, x, z); } person(S.look); const party = (save?.party || []).map((m) => m.id); beside(party.find((id) => !GIANTS.includes(id)) || party[0] || SET.mate);
+    S.shade = [0, 1, 2].map(() => { const m = makeShade(); group.add(m); return m; });
     S.bolt = makeBolt(); S.spray = makeSpray(); group.add(S.bolt.mesh, S.spray); if (SET.sea) group.add((S.plume = makePlume())); if (SET.bird) group.add((S.bird = makeBird()).rig.root); if (S.lamp) { group.add(S.lamp); S.lamp.position.set(SET.tower[0], lamp.y, SET.tower[1]); } G.scene.add(group);
     w.setWeather('clear', true); w.setTime(SET.hour); w.setBeacon(!!S.lamp); SET.dress?.(w, flags);
   }
   function person(look) {
-    if (S.people[look]) return S.people[look]; const h = makeHuman('hero', { look, quality: G.quality }); S.people[look] = h; S.tails[look] = makeTails(h, look); S.group.add(h.root); return h;
+    if (S.people[look]) return S.people[look]; const h = makeHuman('hero', { look, quality: G.quality }); S.people[look] = h; S.tails[look] = makeCoat(h, look); S.group.add(h.root); return h;
   }
 
-  /** The long back of a storm coat. It hangs from inside the skirt and streams downwind; worked out afresh each frame, a hundred points of it. */
-  function makeTails(h, look) {
-    const U = 10, rows = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.84, 1], V = rows.length - 1, W = U + 1, n = W * (V + 1), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = [], c = new THREE.Color();
-    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { c.set(j > 6 ? 0x22384c : 0x34526b); col.set([c.r, c.g, c.b], (j * W + i) * 3); }
-    for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
-    const g = new THREE.BufferGeometry(), dyn = (a) => new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', dyn(pos)); g.setAttribute('normal', dyn(nor)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
-    const edge = []; for (let j = 0; j <= V; j++) edge.push([j * W, j * W + 1]); for (let i = 1; i <= U; i++) edge.push([V * W + i, (V - 2) * W + i]); for (let j = V - 1; j >= 0; j--) edge.push([j * W + U, j * W + U - 1]);
-    const hem = new Float32Array(edge.length * 6), hi = []; for (let i = 0; i < edge.length - 1; i++) hi.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const eg = new THREE.BufferGeometry(); eg.setAttribute('position', dyn(hem)); eg.setIndex(hi);
-    const out = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true, side: THREE.BackSide })), inn = new THREE.Mesh(g, toon(0xdff3ee, { side: THREE.FrontSide })), line = new THREE.Mesh(eg, new THREE.MeshBasicMaterial({ color: ink, side: THREE.DoubleSide }));
-    const o = new THREE.Group(); o.add(out, inn, line); for (const m of [out, inn, line]) m.frustumCulled = false; (h.bones.coat || h.body).add(o); const top = (h.d?.waistY ?? 0.98) - 0.02, rx = look === 'B' ? 0.205 : 0.178, rz = look === 'B' ? 0.188 : 0.16, y0 = (look === 'B' ? 0.64 : 0.74) - top, L = look === 'B' ? 0.56 : 0.6;
-    const at = (u, v, t, wind, k, to) => { // u across the back, v down it; wind +1 blows to the left of the picture
-      const a = (u - 0.5) * 3.5, sa = Math.sin(a), lee = 0.5 + 0.5 * wind * sa, th0 = 0.18 + 0.32 * k * lee, th1 = (0.55 + 0.75 * lee) * k, e = th0 + th1 * v, hang = L * (1 + 0.07 * Math.sin(a * 3 + 1));
-      const run = hang * (Math.cos(th0) - Math.cos(e)) / th1, drop = hang * (Math.sin(e) - Math.sin(th0)) / th1, f1 = Math.sin(v * 5.6 - t * 8.4 + a * 1.2), f2 = Math.sin(v * 9.1 - t * 13.1 + a * 2.6 + 1), q = v * v * (0.4 + 0.6 * k);
-      to[0] = sa * rx * (1 + 0.12 * v) + wind * run + wind * 0.02 * f2 * q; to[1] = y0 - drop + (0.075 * f1 + 0.03 * f2) * q * Math.sin(e); to[2] = -Math.cos(a) * rz - 0.05 * v - run * 0.16 - (0.1 * f1 + 0.035 * f2) * q * Math.cos(e * 0.6);
-    };
-    const p = [0, 0, 0], pu = [0, 0, 0], pv = [0, 0, 0];
-    return { o, mats: [out.material, inn.material, line.material], geos: [g, eg], update(t, wind, k) {
-      for (let j = 0, i3 = 0; j <= V; j++) for (let i = 0; i <= U; i++, i3 += 3) {
-        const u = i / U, v = rows[j]; at(u, v, t, wind, k, p); at(u + 0.04, v, t, wind, k, pu); at(u, v + 0.05, t, wind, k, pv); pos[i3] = p[0]; pos[i3 + 1] = p[1]; pos[i3 + 2] = p[2];
-        const ax = pu[0] - p[0], ay = pu[1] - p[1], az = pu[2] - p[2], bx = pv[0] - p[0], by = pv[1] - p[1], bz = pv[2] - p[2], nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax, l = Math.hypot(nx, ny, nz) || 1; nor[i3] = nx / l; nor[i3 + 1] = ny / l; nor[i3 + 2] = nz / l;
-      }
-      edge.forEach(([a, b], i) => { let x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; const l = 0.011 / (Math.hypot(x, y, z) || 1); hem.set([pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2], pos[a * 3] + x * l, pos[a * 3 + 1] + y * l, pos[a * 3 + 2] + z * l], i * 6); });
-      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = eg.attributes.position.needsUpdate = true;
-    } };
+  /** Whoever comes along. A journey that has only just arrived from the cloud may bring somebody whose model is not here yet: they turn up a moment later. */
+  function beside(id) {
+    let o; try { o = makeOmen(id, { quality: G.quality }); } catch { const now = S; loadOmens([id]).then(() => { if (S === now) beside(id); }).catch(() => {}); return; }
+    const wing = WINGS[id] || null; S.mate = o; S.kin = { wing, half: wing ? wing[0] / 2 : (o.radius || 0.3) * 0.95, size: GIANTS.includes(id) ? ROOM / o.height : 1, at: null }; S.kin.half *= S.kin.size; o.root.scale.setScalar(S.kin.size); S.group.add(o.root);
+  }
+
+  /* ---------------------------------------------------------------- the ground */
+  /** The tops of the stones round the place, as they are drawn. What the game walks on is a smooth slope laid over them, up to a hand's width off. */
+  function feel(w, x, z) {
+    const out = [], y0 = SET.high, near = (P) => { for (let i = 0; i < P.length; i += 9) {
+      if (Math.abs(P[i] - x) > 5 || Math.abs(P[i + 2] - z) > 5 || Math.abs(P[i + 1] - y0) > 3) continue; const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2], ny = az * bx - ax * bz; if (ny < 0.5 * Math.hypot(ay * bz - az * by, ny, ax * by - ay * bx)) continue;
+      out.push([P[i], P[i + 2], ax, az, bx, bz, P[i + 1], ay, by, 1 / (ax * bz - bx * az)]); } };
+    for (const o of w.group.children) if (/^static_/.test(o.name) && (v1.set(x, y0, z), o.geometry.boundingSphere.distanceToPoint(v1) < 5)) near(o.geometry.attributes.position.array); for (const o of S.stones) if (!o.userData.isOutline) near(o.geometry.attributes.position.array); return out;
+  }
+  /** How high the rock is at a spot; NaN over a hole or against a wall. */
+  function top(x, z) {
+    let y = -Infinity; for (const [px, pz, ax, az, bx, bz, h, ay, by, q] of S.rock) { const dx = x - px, dz = z - pz, u = (dx * bz - bx * dz) * q, v = (ax * dz - dx * az) * q; if (u < 0 || v < 0 || u + v > 1) continue; const t = h + ay * u + by * v; if (t > y && t < S.low + 0.35) y = t; } return y > S.low - 0.22 ? y : NaN;
+  }
+  /** The height to stand at with these spots under one's feet, and how uneven they are. */
+  function rests(spots) { let sum = 0, n = 0, a = Infinity, b = -Infinity; for (const [x, z] of spots) { const y = top(x, z); if (y !== y) continue; sum += y; n++; a = Math.min(a, y); b = Math.max(b, y); } return n ? { y: sum / n * 0.5 + b * 0.5, rough: b - a + (spots.length - n) * 0.12 } : { y: S.low, rough: 9 }; }
+  const ring = (x, z, r, n = 8) => Array.from({ length: n + 1 }, (_, i) => (i ? [x + Math.cos((i / n) * 6.283) * r, z + Math.sin((i / n) * 6.283) * r] : [x, z]));
+  /** The evenest place within a step or so of (x, z), for feet that need a circle this wide. */
+  function footing(x, z, r, reach) { if (!S.rock) { v2.set(x, SET.high, z); return { x, z, y: G.world.resolve(v2, 0.2, -1).ground }; } let best = null; for (let i = -reach; i <= reach + 0.01; i += 0.06) for (let j = -reach; j <= reach + 0.01; j += 0.06) { const q = rests(ring(x + i, z + j, r)), s = q.rough + 0.07 * Math.hypot(i, j); if (!best || s < best.s) best = { x: x + i, z: z + j, y: q.y, s }; } return best; }
+  const under = (x, z, r = 0.14) => (S.rock ? rests(ring(x, z, r, 5)).y : S.foot.y);
+  /** The soft dark patch under whoever stands there; the sun's own shadow starts a hand's width away. */
+  function makeShade() {
+    const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.), v = viewMatrix * w; float d = length(v.xyz), s = max(abs(normalize(cameraPosition - w.xyz).y), .07); v.xyz *= 1. - min(.045 / (s * d), .3); gl_Position = projectionMatrix * v; }',   // it wins against four centimetres of rough stone, measured along the line of sight, as in js/core/ground.js
+      fragmentShader: 'varying vec2 vP; uniform float uK; void main(){ float r = dot(vP, vP); if (r > 1.) discard; float q = 1. - r; gl_FragColor = vec4(mix(vec3(1.), vec3(.13, .17, .3), uK * q * (.5 + .5 * q)), 1.); }' })); m.frustumCulled = false; m.renderOrder = -3; return m;
   }
 
   /** The stroke from the lettering to the tower. Drawn straight on the glass of the screen, as deep as the sky, so the tower stands in front of it. */
@@ -159,27 +180,31 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
   function before(dt) {
     if (!S) return; S.t += dt; const M = S.marks.menu || { x: 0.33, feet: 0.72, head: 0.44, tower: 0.64, tip: 0.18, mate: 0.5, wind: 1, step: -0.55 }, J = S.marks.join || { x: 0.5, feet: 0.66, head: 0.24, lens: 1, gap: 0.46 };
     const goal = S.page === 'join' ? 1 : 0; S.k = still() ? goal : clamp(S.k + Math.sign(goal - S.k) * dt / 1.25); if (Math.abs(S.k - goal) < dt) S.k = goal; const k = ease(S.k);
-    const st = M.step || 0, fx = SET.at.x - SET.at.uz * st, fz = SET.at.z + SET.at.ux * st; if (S.foot.x !== fx || S.foot.z !== fz) { S.foot.set(fx, SET.high, fz); S.foot.y = G.world.resolve(S.foot, 0.2, -1).ground; S.foot.x = fx; S.foot.z = fz; }
-    const gap = ((J.gap ?? 0.46) * cam.aspect * TALL) / Math.max(0.1, J.feet - J.head) / 2, mid = clamp(st + (S.look === 'A' ? gap : -gap), -0.9, 0.9) - st, near = solve(J); near.side = mid; if (S.out >= 0) S.out += dt; aim(solve(M), S.k > 0 ? near : null, k);   // the one who was here turns round where they stand; the other walks up beside them. Once a journey is chosen, the lens leans in toward the tower
+    const st = M.step || 0; if (S.step !== st) { S.step = st; const fx = SET.at.x - SET.at.uz * st, fz = SET.at.z + SET.at.ux * st; v2.set(fx, SET.high, fz); S.low = G.world.resolve(v2, 0.2, -1).ground; const f = footing(fx, fz, 0.17, 0.24); S.foot.set(f.x, f.y, f.z); if (S.kin) S.kin.at = null; }
+    const gap = ((J.gap ?? 0.46) * cam.aspect * TALL) / Math.max(0.1, J.feet - J.head) / 2, mid = clamp(st + (S.look === 'A' ? gap : -gap), -0.9, 0.9) - st, near = solve(J), wideView = solve(M); near.side = mid; if (S.out >= 0) S.out += dt; aim(wideView, S.k > 0 ? near : null, k);   // the one who was here turns round where they stand; the other walks up beside them. Once a journey is chosen, the lens leans in toward the tower
 
     // wind: a steady lean with gusts in it, and one hard shove after every strike
     S.wind = M.wind ?? 1; S.whip = Math.max(0, S.whip - dt * 0.8); const t = S.t, g = S.gust = 0.72 + 0.2 * Math.sin(t * 0.83) + 0.13 * Math.sin(t * 1.97 + 1) + 0.55 * S.whip * (1 - k * 0.6), away = S.wind;
     const R = v1.set(-S.axis.z, 0, S.axis.x), cx = -S.axis.x, cz = -S.axis.z, toCam = Math.atan2(cx, cz);
     for (const id of ['A', 'B']) {
-      const own = id === S.look; if (!own && S.k === 0) { if (S.people[id]) S.people[id].root.visible = false; continue; } const h = person(id), s = id === 'A' ? -1 : 1, on = S.pick === id ? 1 : 0; h.root.visible = true; h._on = (h._on ?? 0) + (on - (h._on ?? 0)) * Math.min(1, dt * 7); const fwd = 0.24 * h._on, wide = mid + s * gap * (1 - fwd / near.back);   // the chosen one steps up, without drifting off its name
+      const own = id === S.look; if (!own && S.k === 0) { if (S.people[id]) S.people[id].root.visible = false; S.shade[id === 'A' ? 0 : 1].visible = false; continue; } const h = person(id), s = id === 'A' ? -1 : 1, on = S.pick === id ? 1 : 0; h.root.visible = true; h._on = (h._on ?? 0) + (on - (h._on ?? 0)) * Math.min(1, dt * 7); const fwd = 0.24 * h._on, wide = mid + s * gap * (1 - fwd / near.back);   // the chosen one steps up, without drifting off its name
       const mx = S.foot.x + R.x * wide + cx * fwd, mz = S.foot.z + R.z * wide + cz * fwd, ox = own ? S.foot.x : mx + R.x * s * 2.4, oz = own ? S.foot.z : mz + R.z * s * 2.4, q = part(S.k, 0, 0.92);
-      const px = h.root.position.x, pz = h.root.position.z; h.root.position.set(lerp(ox, mx, q), S.foot.y, lerp(oz, mz, q)); const pace = S.k > 0 && S.k < 1 ? Math.hypot(h.root.position.x - px, h.root.position.z - pz) / Math.max(dt, 1e-3) : 0;
-      if (!h._busy) { const want = pace > 0.35 ? 'walk' : 'idle'; h.pace = pace; h.play(want); } const face = toCam - s * 0.16, start = own ? S.yaw : Math.atan2(-R.x * s, -R.z * s); h.root.rotation.y = turn(start, face, part(S.k, own ? 0.1 : 0.62, own ? 0.75 : 1));
+      const px = h.root.position.x, pz = h.root.position.z; { const x = lerp(ox, mx, q), z = lerp(oz, mz, q); h.root.position.set(x, own && !S.k ? S.foot.y : under(x, z), z); if (pz === 0) h.lift_ = h.root.position.y; h.lift_ += (h.root.position.y - h.lift_) * (own && !S.k ? 1 : Math.min(1, dt * 9)); h.root.position.y = h.lift_; h.away = 1 - part(S.k, 0.05, 0.6); shade(id === 'A' ? 0 : 1, x, h.lift_, z, 0.34, 0.31, 0.62); } const pace = S.k > 0 && S.k < 1 ? Math.hypot(h.root.position.x - px, h.root.position.z - pz) / Math.max(dt, 1e-3) : 0;
+      if (!h._busy) { const want = pace > 0.35 ? 'walk' : 'idle'; h.pace = pace; h.play(want); } const face = toCam - s * 0.16, start = own ? S.yaw : Math.atan2(-R.x * s, -R.z * s); h.root.rotation.y = turn(start, face, part(S.k, own ? 0.1 : 0.62, own ? 0.75 : 1), own ? ((M.mate ?? 1) > M.x ? -1 : 1) : 0);
       if (k < 0.3) h.lookAt?.(S.tower); else h.lookAt?.(v2.copy(cam.position)); const blow = away * Math.cos(h.root.rotation.y - toCam - Math.PI);   // the wind keeps its side of the picture whichever way they face
-      h.flow = 0.34 * g; h.blow = blow * 0.5 * g; h.update(dt); S.tails[id].update(t + s, blow, clamp(0.34 + 0.72 * g, 0, 1.35) * lerp(1, 0.62, k));
+      h.flow = 0.34 * g; h.blow = blow * 0.5 * g; h.update(dt); S.tails[id].update(dt, blow, clamp(0.34 + 0.72 * g, 0, 1.35) * lerp(1, 0.62, k));
     }
-    { // the omen: watches the tower, looks up at its person now and then, jumps when the thunder comes
-      const o = S.mate, H = TALL / (M.feet - M.head), side = ((M.mate ?? M.x + 0.17) - M.x) * cam.aspect * H, look = Math.sin(t * 0.37) > 0.82 && k < 0.05 ? 1 : 0; S.glance = (S.glance || 0) + (look - (S.glance || 0)) * Math.min(1, dt * 3.4);
-      const mx = S.foot.x + R.x * side + S.F.x * 0.2, mz = S.foot.z + R.z * side + S.F.z * 0.2, jx = S.foot.x + R.x * mid + cx * 0.22, jz = S.foot.z + R.z * mid + cz * 0.22; o.root.position.set(lerp(mx, jx, k), S.foot.y, lerp(mz, jz, k)); const to = S.pick ? (S.pick === 'A' ? -1 : 1) * 0.55 : 0;
-      S.nod = (S.nod || 0) + (to - (S.nod || 0)) * Math.min(1, dt * 5); o.root.rotation.y = turn(S.yaw + (side > 0 ? 1 : -1) * 0.75 * S.glance, toCam - S.nod, part(S.k, 0.1, 0.8)); o.update(dt);
+    if (S.mate) { // the omen stands beside them on the stone, or hangs in the air at their shoulder; half turned to its person, so that there is a face to see. It watches the tower, looks up at them now and then, and jumps when the thunder comes
+      const o = S.mate, q = S.kin, side = Math.sign((M.mate ?? 1) - M.x) || 1, look = Math.sin(t * 0.37) > 0.55 && k < 0.05 ? 1 : 0; S.glance = (S.glance || 0) + (look - (S.glance || 0)) * Math.min(1, dt * 2.6); let mx, my, mz, h0;
+      if (q.wing) { const [span, mid0] = q.wing, far = Math.max(0.12, wideView.back * (span / 1.45 - 1)), z = (wideView.back + far) / wideView.back, off = wideView.side + (side * Math.max(0.84, 0.3 + Math.min(1.45, span) / 2) - wideView.side) * z; mx = S.foot.x + S.R.x * off + S.F.x * far; mz = S.foot.z + S.R.z * off + S.F.z * far; h0 = S.foot.y; my = S.foot.y + wideView.up + (1.2 - wideView.up) * z - mid0 * o.root.scale.x + (0.05 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.3 + 1)) * z; mx += S.R.x * 0.05 * Math.sin(t * 0.7) * z; mz += S.R.z * 0.05 * Math.sin(t * 0.7) * z; }
+      else { if (!q.at) { const off = side * Math.max(0.9, 0.42 + q.half * (q.half > 0.5 ? 1.4 : 1.2)); q.at = footing(S.foot.x + S.R.x * off + S.F.x * 0.06, S.foot.z + S.R.z * off + S.F.z * 0.06, Math.min(0.42, q.half * 0.8), 0.12); } ({ x: mx, y: my, z: mz } = q.at); h0 = my; }
+      const big = q.half > 0.62, jx = big ? mx + S.R.x * side * 4 : S.foot.x + R.x * mid + cx * 0.22, jz = big ? mz + S.R.z * side * 4 : S.foot.z + R.z * mid + cz * 0.22, jy = big ? my : under(jx, jz, 0.2), p = o.root.position; p.set(lerp(mx, jx, k), lerp(my, q.wing && !big ? jy + 0.25 + 0.05 * Math.sin(t * 1.1) : jy, k), lerp(mz, jz, k)); o.root.visible = !big || k < 0.7;   // two people and a log to sign: there is no room for a big one, who steps out of the picture
+      const to = S.pick ? (S.pick === 'A' ? -1 : 1) * 0.55 : 0; S.nod = (S.nod || 0) + (to - (S.nod || 0)) * Math.min(1, dt * 5); o.root.rotation.y = turn(S.yaw + side * ((FACE[o.id] ?? (big ? 0.35 : 1.1)) + (big ? 0.25 : 0.5) * S.glance), toCam - S.nod, part(S.k, 0.1, 0.8), side); o.update(dt); const wd = Math.min(0.8, q.half * 1.15); if (o.root.visible && (!q.wing || q.wing[0] < 1.5)) shade(2, p.x, q.wing ? under(p.x, p.z) : lerp(h0, jy, k), p.z, wd, wd, q.wing ? 0.3 : 0.6); else S.shade[2].visible = false;
     }
     weather(dt, k);
   }
+
+  function shade(i, x, y, z, rx, rz, k) { const m = S.shade[i]; m.visible = true; m.position.set(x, y + 0.015, z); m.scale.set(rx, 1, rz); m.material.uniforms.uK.value = k; }
 
   function weather(dt, k) {
     const f = soft(), asp = cam.aspect;
@@ -204,7 +229,7 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
   function hit() {
     S.hits++; if (S.lamp) S.pulse = 1; if (S.calm) { S.rings.push([1.4, () => G.audio?.sfx('bells', { vol: 0.16 })]); return; }          // nothing strikes a lit lamp: it answers instead
     S.flash = soft() ? 0.35 : 1; const B = show(S.tower, [0, 0]), from = S.marks.menu?.from; S.bolt.draw(from ? [from[0] * 2 - 1, 1 - from[1] * 2] : [B[0] + 0.5, 1.2], B, cam.aspect); S.sky?.uBolt?.value.set(0.035, Math.random()); S.far1 = 0.6;
-    S.rings.push([0.35, () => { S.whip = 1; }], [0.85, () => { G.audio?.sfx('thunder', { vol: 0.55 }); if (S.hits % 2 && S.page === 'menu') { S.mate.play('happy'); G.audio?.cry(S.mate.id, { vol: 0.3 }); } }], [2.3, () => G.audio?.sfx('bells', { vol: 0.16 })]);
+    S.rings.push([0.35, () => { S.whip = 1; }], [0.85, () => { G.audio?.sfx('thunder', { vol: 0.55 }); if (S.hits % 2 && S.page === 'menu') { S.mate?.play('happy'); if (S.mate) G.audio?.cry(S.mate.id, { vol: 0.3 }); } }], [2.3, () => G.audio?.sfx('bells', { vol: 0.16 })]);
   }
 
   /** A land whose evening is good as it is: only the lightning is ours. */
@@ -223,8 +248,8 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
   }
 
   function close() {
-    if (!S) return; const s = S; S = null; for (const q of Object.values(s.tails)) { q.o.removeFromParent(); q.mats.forEach((m) => m.dispose()); q.geos.forEach((g) => g.dispose()); } for (const h of Object.values(s.people)) h.dispose(); s.mate.dispose();
-    if (s.bird) { s.bird.rig.dispose(); s.bird.own.forEach((m) => m.dispose()); } for (const m of [s.bolt.mesh, s.spray, s.plume, s.lamp].filter(Boolean)) { m.geometry.dispose(); m.material.dispose(); } s.group.removeFromParent();
+    if (!S) return; const s = S; S = null; for (const q of Object.values(s.tails)) q.dispose(); for (const h of Object.values(s.people)) h.dispose(); s.mate?.dispose(); for (const o of s.stones || []) { o.removeFromParent(); o.geometry.dispose(); }
+    if (s.bird) { s.bird.rig.dispose(); s.bird.own.forEach((m) => m.dispose()); } for (const m of [s.bolt.mesh, s.spray, s.plume, s.lamp, ...s.shade].filter(Boolean)) { m.geometry.dispose(); m.material.dispose(); } s.group.removeFromParent();
     for (const o of s.hidden) o.visible = true; const w = G.world; w.props?.setCollectiblesVisible?.(true); if (s.shard >= 0) w.props?.setShard?.(s.shard, true); SET.undress?.(w); w.setBeacon(false); w.setWeather(G.state.weather || 'clear', true); w.setTime(G.state.time); cam.clearViewOffset(); cam.fov = 52; cam.updateProjectionMatrix();
   }
   const api = {

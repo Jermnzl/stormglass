@@ -50,7 +50,7 @@ export function dims(o) {
 export class HumanRig extends Rig {
   constructor(id, d, style, quality) {
     super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.54, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
-    Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
+    Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, away: 0 /* their back is turned on whoever watches: see POSE.ready */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
     /** Hands asked to rest somewhere: w how much, on which bone, where in the bind pose, and which way elbow, fingers and thumb point. L2 and R2 go on top: a gesture made from the resting pose. */
     this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, self: false };
     this.abs.body = V(); const A = d.arm * Math.PI / 180, c30 = C(A), s30 = S(A);
@@ -310,12 +310,12 @@ function clips(r) {
   const gather = (b, w) => { const g = r.grip; if (!g) { hang(b, w, 'L'); return; } rest('L', w, 'man1', [g.x - 0.018, g.y, g.z + 0.034], [-0.45, 0, -0.9], [0.42, -0.78, 0.46], [-0.4, 0.35, 0.85], 0.06); r.hold.L.self = true; hand(b, w, 'L', 0.94, 0.9); };
   const belt = lerp(d.hipY, d.neckY, 0.3), glance = (b, w, a = 1) => { const f = (1 - r.lookW) * w * a, g = ebb(9.7, 1.3); add(b.neck, 0, 0.09 * g * f, 0); add(b.head, (0.03 * ebb(13.1, 2) + 0.012 * wave(r.time, 0.19)) * w * a, (0.13 * g + 0.03 * wave(r.time, 0.13)) * f, 0.02 * ebb(11.3, 0.4) * w * a); };
   const POSE = {
-    /** The player. A: one hand by the bell on the belt. B: minding the end of her braid. */
+    /** The player. A: a hand on the hip, fingers back, so that whoever follows sees a hand and not only a cuff. B: minding the end of her braid; r.away (0..1) lets go of it and takes the hip too. */
     ready(b, t, w) {
-      const k = -0.35 + 0.65 * ebb(17), braid = r.look_ === 'B' && b.braid2; stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
-      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); hand(b, w, 'L', braid ? 0.36 : 0.16);
-      if (braid) { const p = r.abs.braid2; rest('L', w, 'braid2', [p.x + 0.012, p.y - 0.055, p.z + 0.016], [0.8, -0.6, -0.5], [-0.75, 0.25, 0.35], [0.1, 0.75, 0.5], 0.075); }
-      else rest('L', w, 'hips', on('L', belt + 0.035 * size, 0.9, 0.016), [0.8, 0.05, -0.75], [-0.52, -0.5, 0.68], [0.15, 0.75, 0.55]);
+      const k = -0.35 + 0.65 * ebb(17), braid = r.look_ === 'B' && b.braid2, away = braid ? sm(0, 1, r.away) : 1; stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
+      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); hand(b, w, 'L', lerp(0.36, 0.2, away), lerp(0.36, 0.1, away));
+      if (away < 0.5) { const p = r.abs.braid2; rest('L', w * (1 - 2 * away), 'braid2', [p.x + 0.012, p.y - 0.055, p.z + 0.016], [0.8, -0.6, -0.5], [-0.75, 0.25, 0.35], [0.1, 0.75, 0.5], 0.075); }
+      else rest('L', w * (2 * away - 1), 'hips', on('L', belt + 0.03 * size, 1.9, 0.016), [0.95, 0.05, 0.02], [-0.5, -0.7, -0.4], [0.18, 0.56, 0.8]);
     },
     /** Juno: weight thrown on one leg, fist on her hip, chin up. */
     hip(b, t, w) {

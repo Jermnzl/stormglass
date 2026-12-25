@@ -8,8 +8,18 @@ export function buildLight(kit) {
   const { phys, solid, glow } = kit, r = rng(9), RED = 0xc8402f, WHITE = 0xf3ece0;
   const { x, z } = LIGHT, y = kit.y(x, z), face = Math.atan2(ARENA.x - x, ARENA.z - z), f = solid.frame(x, y, z, face), rad = (h) => lerp(3.9, 2.55, h / 25), O = { n: 18 };
   f.cyl(STONE2, 5.1, 1.4, 0, 0.1, 0, 0, 0, 0, { ...O, paint: COURSED }); f.cyl(STONE2, 4.6, 0.5, 0, 1, 0, 0, 0, 0, { ...O, paint: COURSED });
-  const N = 7; for (let i = 0; i < N; i++) { const h0 = 1.2 + (i * 24.2) / N, h1 = 1.2 + ((i + 1) * 24.2) / N; f.add(geo.cyl(18, +(rad(h1) / rad(h0)).toFixed(3)), i % 2 ? WHITE : RED, 0, (h0 + h1) / 2, 0, 0, 0, 0, rad(h0), h1 - h0, rad(h0), { ao: 0.1 }); if (i) f.cyl(i % 2 ? 0xa83426 : 0xd8d0c2, rad(h0) + 0.07, 0.16, 0, h0, 0, 0, 0, 0, { n: 18, ink: false }); }
+  const N = 7, tower = solid.watch(); for (let i = 0; i < N; i++) { const h0 = 1.2 + (i * 24.2) / N, h1 = 1.2 + ((i + 1) * 24.2) / N; f.add(geo.cyl(18, +(rad(h1) / rad(h0)).toFixed(3)), i % 2 ? WHITE : RED, 0, (h0 + h1) / 2, 0, 0, 0, 0, rad(h0), h1 - h0, rad(h0), { ao: 0.1 }); if (i) f.cyl(i % 2 ? 0xa83426 : 0xd8d0c2, rad(h0) + 0.07, 0.16, 0, h0, 0, 0, 0, 0, { n: 18, ink: false }); }
   for (const [h, a] of [[6.5, 0.4], [10.5, 1.9], [14.5, -0.5], [18.5, 0.6], [21.8, 2.6], [14.5, 2.9]]) { const g = f.sub(0, h, 0, a); g.box(IRON, 0.85, 1.35, 0.3, 0, 0, rad(h) - 0.02); g.on(kit.pane).box(0xffffff, 0.55, 1.02, 0.1, 0, 0, rad(h) + 0.14); g.box(STONE2, 1.1, 0.16, 0.5, 0, -0.75, rad(h)); }
+  // Low sun lies almost flat along the tower's sides, too flat for a wall to tell its own shade from its shadow: it came out in rows of black stitches. So the wall and its windows throw no shadow
+  // themselves; a sleeve a hand's width wider, which nobody sees, throws it for them. Both lie in the big mesh with everything else here, and cost no extra draw call.
+  solid.unwatch(); const sleeve = solid.watch(), up = [1.2, 25.4]; f.add(geo.cyl(18, +((rad(up[1]) + 0.12) / (rad(up[0]) + 0.12)).toFixed(3)), WHITE, 0, (up[0] + up[1]) / 2, 0, 0, 0, 0, rad(up[0]) + 0.12, up[1] - up[0], rad(up[0]) + 0.12, { ink: false }); solid.unwatch(); let sewn = false;
+  kit.tickers.push(() => {
+    if (sewn) return; sewn = true; for (const m of kit.group.children) {
+      const P = m.geometry?.attributes.position, wall = P && tower.filter((e) => e.pos === P), veil = P && sleeve.filter((e) => e.pos === P); if (!P || m.userData.isOutline || !(wall.length + veil.length)) continue;
+      const kind = new Uint8Array(P.count), ix = new (P.count > 65535 ? Uint32Array : Uint16Array)(P.count); for (const e of wall) kind.fill(2, e.p0 / 3, e.p1 / 3); for (const e of veil) kind.fill(1, e.p0 / 3, e.p1 / 3); let n = 0; const ends = []; for (const k of [1, 0, 2]) { for (let i = 0; i < P.count; i++) if (kind[i] === k) ix[n++] = i; ends.push(n); }
+      const g = m.geometry; g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(ends[0], n - ends[0]); m.onBeforeShadow = () => g.setDrawRange(0, ends[1]); m.onAfterShadow = () => g.setDrawRange(ends[0], n - ends[0]);
+    }
+  });
   // door and steps
   { const d = rad(2); f.box(STONE2, 2.6, 3.4, 0.9, 0, 2.6, d - 0.15); f.box(IRON, 1.9, 2.8, 0.3, 0, 2.55, d + 0.25); f.box(0x2c6a74, 1.6, 2.6, 0.2, 0, 2.5, d + 0.36); for (const k of [1.6, 2.5, 3.4]) f.box(IRON, 1.66, 0.12, 0.08, 0, k, d + 0.48, 0, 0, 0, { ink: false }); f.add(geo.ring(10, 0.16), BRASS, 0.45, 2.4, d + 0.5, 0, 0, 0, 0.17, 0.17, 0.17); f.add(geo.bell(), BRASS, 0, 4.55, d + 0.75, 0, 0, 0, 0.75, 0.75, 0.75); f.beam(IRON, 0, 5.3, d - 0.2, 0, 5.3, d + 0.95, 0.1);
     for (let i = 0; i < 4; i++) f.box(i % 2 ? STONE : STONE2, 3.2 - i * 0.2, 0.36, 0.55, 0, 1.06 - i * 0.3, 5.05 + i * 0.5); hangLamp(kit, f, 1.65, 3.4, d + 0.55, [1.24, d + 0.2]); hangLamp(kit, f, -1.65, 3.4, d + 0.55, [-1.24, d + 0.2]);

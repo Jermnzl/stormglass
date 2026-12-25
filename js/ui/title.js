@@ -7,7 +7,7 @@ import { turnButton } from './turn.js';
 import { enterCode } from './journey.js';
 import { titlePart, titleLine } from './account.js';
 
-export const VERSION = 'Chapters one and two, version 7.1';
+export const VERSION = 'Chapters one and two, version 7.2';
 const BOX = 'viewBox="0 0 2400 690" aria-hidden="true" focusable="false"', use = (id) => `<use href="#oos-${id}"/>`;
 /** The name at rest, and the light that runs along its split. Same markup as the loading screen's. */
 export const MARK = `<svg ${BOX}>${use('back')}<g class="face">${use('face')}</g></svg><div class="run"><div><svg ${BOX}>${use('lit')}</svg></div></div>`;
@@ -39,7 +39,7 @@ export function createTitle(kit) {
           if (!stage?.active) return; const W = view.w, H = view.h, tall = W < H || el.classList.contains('typing'), m = rect(mark), at = (x, y) => [x / W, y / H];
           if (page === 'menu' && pick) {
             const p = rect(pick), top = m.bottom / H, b = p.top / H;
-            if (tall) { const feet = b - 0.034, size = clamp((b - top) * 0.5, 0.16, 0.34); stage.place({ menu: { x: 0.33, feet, head: feet - size, tower: 0.645, tip: top + 0.014, mate: 0.5, wind: 1, step: -0.55, air: [-0.18, 1.18, top + 0.085], from: at(m.left + m.width * 0.625, m.bottom) } }); }
+            if (tall) { const feet = b - 0.034, size = clamp((b - top) * 0.5, 0.16, 0.34); stage.place({ menu: { x: 0.33, feet, head: feet - size, tower: 0.645, tip: top + 0.014, mate: 0.5, wind: 1, step: -1.1, air: [-0.18, 1.18, top + 0.085], from: at(m.left + m.width * 0.625, m.bottom) } }); }
             else { const x0 = Math.max(m.right, p.right) / W, w = 1 - x0, low = H <= 480; stage.place({ menu: { x: x0 + w * 0.66, feet: low ? 0.965 : 0.95, head: low ? 0.47 : 0.53, tower: x0 + w * 0.23, tip: low ? 0.1 : 0.15, mate: x0 + w * 0.45, wind: -1, step: 0.8, air: [x0 - 0.06, 1.12, low ? 0.3 : 0.27], from: at(m.left + m.width * 0.985, m.top + m.height * 0.44) } }); }
           } else if (page === 'join' && form) {
             const s = rect(form.sign), t = rect(form.terms), g = rect(form.tag);

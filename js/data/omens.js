@@ -543,6 +543,9 @@ export function gainXp(mon, amount) {
   return out;
 }
 
+/** Which body to show for it: its id, with a star behind it if it is stormlit (js/creatures/rare.js). */
+export const lookOf = (mon, id = mon.id) => (mon.rare ? id + '*' : id);
+
 /** The id it would become now, or null. */
 export const canEvolve = (mon) => { const e = OMENS[mon.id].evolve; return e && mon.level >= e.level ? e.to : null; };
 

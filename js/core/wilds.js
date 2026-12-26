@@ -1,6 +1,6 @@
 // Omens roaming the land: spawn around the player, wander, notice, charge or bolt.
 import * as THREE from 'three';
-import { OMENS } from '../data/omens.js';
+import { OMENS, lookOf } from '../data/omens.js';
 import { wildLevel } from '../data/foes.js';
 import { regionOf } from '../region.js';
 const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: 'calm', sulkie: 'curious', gorselope: 'shy', cairnling: 'calm', nettlewick: 'shy', tollkin: 'curious', stokit: 'curious',
@@ -23,6 +23,11 @@ export function createWilds(G, makeMon, pool) {
     const ok = z.spawns.filter((s) => OMENS[s.omen] && (!s.when || (s.when === 'night') === night())); let r = Math.random() * ok.reduce((a, s) => a + s.weight, 0);
     return ok.find((s) => (r -= s.weight) <= 0) || ok[0];
   };
+  /** Stormlit (js/creatures/rare.js): it glitters, so that you see it from afar, and the first time you come near there is a sound and a word about it. */
+  function glitter(w, d, dt) {
+    if (d > 38 || G.busy) return; if (!w.told && d < 30) { w.told = true; G.audio?.sfx('shard', { vol: 0.8 }); G.ui?.toast?.(`Look, a stormlit ${OMENS[w.id].name}! You hardly ever see one.`, { icon: 'star', secs: 3.5 }); }
+    if ((w.gleam = (w.gleam ?? 0) - dt) > 0) return; w.gleam = 2.2; const q = w.model.root.position; G.vfx?.burst(tmp.set(q.x, q.y + w.model.height * 0.7, q.z), 'dawn');
+  }
   function drop(w) { if (w.made) pool.give(w.model, w.made); else w.model.dispose(); const i = list.indexOf(w); if (i >= 0) list.splice(i, 1); }
   /** Going too fast on the slipboard to meet anybody: they hear it coming and jump clear. */
   const rushing = (p) => !!p.board?.on && !p.gliding && Math.hypot(p.vel.x, p.vel.z) > 5.5;
@@ -34,9 +39,9 @@ export function createWilds(G, makeMon, pool) {
       const h = G.world.heightAt(x, z); if (h < 0.25 || Math.abs(h - p.y) > 9) continue;
       const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
       let s = pick(zone); for (let k = 0; s && k < 5 && !pool.count(s.omen); k++) s = pick(zone); if (!s) return;      // somebody whose body is ready, if there is one: making a new one stops the game for a moment
-      const level = wildLevel(s, regionOf(G.state) !== 'isle' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), model = pool.take(s.omen);
+      const level = wildLevel(s, regionOf(G.state) !== 'isle' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), mon = makeMon(s.omen, level); if (Math.random() < api.odds) mon.rare = true; const model = pool.take(lookOf(mon));
       model.root.position.set(x, y, z); model.root.rotation.y = Math.random() * 6.283; G.scene.add(model.root); model.play('appear');
-      list.push({ id: s.omen, mon: makeMon(s.omen, level), model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
+      list.push({ id: s.omen, mon, model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
     }
   }
   /** Lie with the ground: nose up on the way uphill, all four feet on it. The contact shadow has already felt which way it leans. */
@@ -45,8 +50,9 @@ export function createWilds(G, makeMon, pool) {
     r.x += (-Math.max(-0.42, Math.min(0.42, m.up)) * f - r.x) * k; r.z += (Math.max(-0.42, Math.min(0.42, m.side)) * f - r.z) * k;
   }
   const turn = (w, dt) => { const r = w.model.root.rotation; r.y += Math.atan2(Math.sin(w.dir - r.y), Math.cos(w.dir - r.y)) * Math.min(1, dt * 8); };
-  return {
-    list, drop, clear() { while (list.length) drop(list[0]); },
+  const api = {
+    list, drop, /** How many are stormlit. Anybody who only runs about meets 1500 omens an hour (400 in ordinary play), so this is about one an hour. */ odds: 1 / 400,
+    /** kept: a stormlit one stays where it is. */ clear(kept) { for (const w of [...list]) if (!(kept && w.mon.rare)) drop(w); },
     /** The water has moved: whoever it has caught slips away. */ drown() { for (const w of [...list]) { const q = w.model.root.position, g = G.world.resolve(tmp.set(q.x, q.y, q.z), 0.1, -1); if (g.water || g.ground - q.y > 0.6) drop(w); } },
     /** Returns the omen that touched the player this frame, or null. */
     update(dt, p, active) {
@@ -55,8 +61,8 @@ export function createWilds(G, makeMon, pool) {
       for (let i = list.length - 1; i >= 0; i--) {
         const w = list[i];
         const q = w.model.root.position, dx = p.pos.x - q.x, dz = p.pos.z - q.z, d = Math.hypot(dx, dz);
-        if (d > 46) { drop(w); continue; }
-        w.t -= dt; w.model.update(dt);
+        if (d > (w.mon.rare ? 90 : 46)) { drop(w); continue; }
+        w.t -= dt; w.model.update(dt); if (w.mon.rare) glitter(w, d, dt);
         const near = active && d < (w.mood === 'shy' ? 7 : 8) && Math.abs(p.pos.y - q.y) < 2.5; w.alert = near ? Math.min(1, w.alert + dt * 2) : Math.max(0, w.alert - dt);
         let sp = 0; const over = rush && active && d < 6.5 && (p.vel.x * -dx + p.vel.z * -dz) > 0;
         if (over) { const side = p.vel.x * -dz + p.vel.z * dx > 0 ? 1 : -1; w.dir = Math.atan2(-p.vel.z * side, p.vel.x * side); w.alert = 1; w.shut = 0; sp = 5.2; }      // straight out of the way, whichever side is nearer
@@ -75,10 +81,11 @@ export function createWilds(G, makeMon, pool) {
         }
         lean(w, 1 - Math.exp(-10 * dt));
         const a = sp > 2 ? 'run' : sp > 0 ? 'walk' : 'idle'; if (w.anim !== a) { w.anim = a; w.model.play(a); }
-        w.model.root.visible = d < 42; const full = d < (w.full ? 17 : 14); if (full !== w.full) { w.full = full; w.model.setDetail?.(full); }
+        w.model.root.visible = d < (w.mon.rare ? 70 : 42); const full = d < (w.full ? 17 : 14); if (full !== w.full) { w.full = full; w.model.setDetail?.(full); }
         if (active && !rush && d < 0.7 + w.model.radius && Math.abs(p.pos.y - q.y) < 1.6) touch = w;
       }
       return touch;
     },
   };
+  return api;
 }

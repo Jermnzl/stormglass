@@ -110,8 +110,8 @@ async function boot() {
   const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
 
   /* ---- hooks the story calls ---- */
-  const markCaught = (id) => { G.state.seen[id] = G.state.caught[id] = true; };
-  const addMon = (m) => { markCaught(m.id); if (G.state.party.length < 6) G.state.party.push(m); else { data.restMon(m); G.state.box.push(m); G.ui.toast(`Your party is full, so ${data.displayName(m)} is resting with ${G.region.home.name.split(' ')[0]}.`, { icon: 'party', secs: 6 }); } G.ui.hud.setParty(G.state.party); };
+  const markCaught = ({ id, rare }) => { G.state.seen[id] = G.state.caught[id] = true; if (rare) (G.state.rare ||= {})[id] = true; };
+  const addMon = (m) => { markCaught(m); if (G.state.party.length < 6) G.state.party.push(m); else { data.restMon(m); G.state.box.push(m); G.ui.toast(`Your party is full, so ${data.displayName(m)} is resting with ${G.region.home.name.split(' ')[0]}.`, { icon: 'party', secs: 6 }); } G.ui.hud.setParty(G.state.party); };
   G.giveOmen = (id, level) => addMon(data.makeMon(id, level));
   G.giveItem = (id, n = 1) => { G.state.bag[id] = (G.state.bag[id] || 0) + n; };
   G.giveSalt = (n) => { G.state.salt += n; };
@@ -197,7 +197,7 @@ async function boot() {
     await G.ui.fade(1, 0.35); player.place(back, yaw); carryOn(); cam.snap(player);
     const st = battles.last?.state; if (st?.caught) { const m = st.caught; if (m.hpScale) { const k = m.hp / m.stats.vigor; delete m.hpScale; delete m.ace; m.stats = data.statsOf(m); m.hp = Math.max(1, Math.round(m.stats.vigor * k)); } /* a legend is only that big until it is yours */ addMon(m); }
     if (st?.gain) G.state.salt += st.gain;
-    for (const m of G.state.party) markCaught(m.id);
+    for (const m of G.state.party) markCaught(m);
     G.ui.hud.setParty(G.state.party); G.ui.hud.show(true); G.ui.touch?.show?.(true); player.locked = false; G.input.enabled = true; calm = 0.4;
     G.bus.emit('battle:back', { result }); tune(songNow()); await G.ui.fade(0, 0.4); autosave = 1;      // still dark: the story may move people about
     return result;
@@ -215,7 +215,7 @@ async function boot() {
     G.busy = true; mark(); fighting = true; const foe = foes.makeWild(w.id, w.mon.level); foe.party = [w.mon]; wilds.drop(w);
     const r = await battle({ mine: bagOf(), foe, kind: 'wild', difficulty: G.state.difficulty, weather: { squall: G.region.storm, fog: 'fog', glassfall: 'glassfall', glare: 'glare' }[G.state.weather] || null }, G.world.battleSpot(player.pos.x, player.pos.z), null, 'battle');
     if (r === 'loss') await washedUp();
-    wilds.clear(); G.busy = fighting = false; calm = 0.4; autosave = 0.5;
+    wilds.clear(r !== 'loss'); G.busy = fighting = false; calm = 0.4; autosave = 0.5;
   }
   async function washedUp() {
     const home = G.region.home; await G.ui.fade(1, 0.4); const lost = Math.floor(G.state.salt * 0.1); G.state.salt -= lost; G.healParty(); G.movePlayer(G.world.points[home.point], 0); await G.ui.fade(0, 0.8);

@@ -9,6 +9,7 @@
 //   scene.onStrike = fn()                lightning is about to run through the name: it reaches the tower STRIKE seconds later
 //   scene.leave(), scene.close()         a last push toward the tower; everything given back
 // Another region gives its own SET to createScene (js/ui/title-sands.js): where they stand, which light it is, and what the weather does.
+import { lookOf } from '../data/omens.js';
 import * as THREE from 'three';
 import { toonUniforms } from '../core/toon.js';
 import { Batch } from '../world/util.js';
@@ -61,7 +62,7 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
       lamp: lamp && makeLamp(lamp.colour), calm: SET.calm(flags), rain: !!SET.rain?.(flags), doze: SET.asleep?.(flags) ? 1 : 0, beam: find('beam'), page: 'menu', k: 0, marks: {}, wind: 1, gust: 1, whip: 0, flash: 0, far1: 0, next: 0.35, sheet: 2.4, hits: 0, rings: [], bolt: null, plume: null, spray: null, bird: null, out: -1, charge: -1,
       sky: find('sky')?.material.uniforms, sea: find('sea')?.material.uniforms, sun: w.group.children.find((o) => o.isDirectionalLight), hemi: w.group.children.find((o) => o.isHemisphereLight), hidden: [find('updrafts'), find('shaft')].filter(Boolean) };
     for (const o of S.hidden) o.visible = false; w.props?.setCollectiblesVisible?.(false); S.shard = P.shards.findIndex((q) => Math.hypot(q.x - x, q.z - z) < 3); if (S.shard >= 0) w.props?.setShard?.(S.shard, false);   // one hangs just where they stand
-    if (SET.stones) { S.stones = SET.stones(w, group); S.rock = feel(w, x, z); } person(S.look); const party = (save?.party || []).map((m) => m.id); beside(party.find((id) => !GIANTS.includes(id)) || party[0] || SET.mate);
+    if (SET.stones) { S.stones = SET.stones(w, group); S.rock = feel(w, x, z); } person(S.look); const party = save?.party || [], mate = party.find((m) => !GIANTS.includes(m.id)) || party[0]; beside(mate ? lookOf(mate) : SET.mate);
     S.shade = [0, 1, 2].map(() => { const m = makeShade(); group.add(m); return m; });
     S.bolt = makeBolt(); S.spray = makeSpray(); group.add(S.bolt.mesh, S.spray); if (SET.sea) group.add((S.plume = makePlume())); if (SET.bird) group.add((S.bird = makeBird()).rig.root); if (S.lamp) { group.add(S.lamp); S.lamp.position.set(SET.tower[0], lamp.y, SET.tower[1]); } G.scene.add(group);
     w.setWeather('clear', true); w.setTime(SET.hour); w.setBeacon(!!S.lamp); SET.dress?.(w, flags);

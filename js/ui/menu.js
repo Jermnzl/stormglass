@@ -6,7 +6,7 @@ import { MOVES } from '../data/moves.js';
 import { TRAITS } from '../data/traits.js';
 import { TEMPERS } from '../data/tempers.js';
 import { STATUS } from '../data/conditions.js';
-import { OMENS, MAX_LEVEL, STATS, displayName, xpProgress, swapMove } from '../data/omens.js';
+import { OMENS, MAX_LEVEL, STATS, displayName, lookOf, xpProgress, swapMove } from '../data/omens.js';
 import { CAST } from './lore.js';
 import { nameOf } from './place.js';
 import { regionOf } from '../region.js';
@@ -41,7 +41,8 @@ export function createMenu(kit) {
   const spend = (id, n = 1) => { S().bag[id] = (S().bag[id] || 0) - n; if (S().bag[id] <= 0) delete S().bag[id]; };
   const head = (title, more) => h('header', title && h('h2', title), more);
   const statusMark = (m) => (m.hp <= 0 ? h('span.inkstamp', 'Out') : m.status ? h('span.inkstamp', { style: { '--c': '#7a2b1e' } }, STATUS[m.status].name) : null);
-  const monRow = (m, attrs, extra) => h('button.row.cut', attrs, pics.omen(m.id), h('span.grow', h('span.ln', h('span.nm', displayName(m)), h('span.pl', `Lv ${m.level}`)), h('span.ln', kit.tube(m.hp / m.stats.vigor), statusMark(m))), extra);
+  const star = (m) => m.rare && h('span.lit', { svg: icon('star'), 'aria-label': 'Stormlit' });
+  const monRow = (m, attrs, extra) => h('button.row.cut', attrs, pics.omen(lookOf(m)), h('span.grow', h('span.ln', h('span.nm', displayName(m)), h('span.pl', star(m), `Lv ${m.level}`)), h('span.ln', kit.tube(m.hp / m.stats.vigor), statusMark(m))), extra);
   const face = (id) => { const c = TABS.find((t) => t[0] === id); return c && c[1]; };
 
   /* ================================================================ frame */
@@ -93,7 +94,7 @@ export function createMenu(kit) {
       pick(`A charm for ${displayName(m)}`, [...own.map((id) => itemRow(id, S().bag[id])), m.charm && h('button.row.cut', h('span', { svg: icon('close') }), h('span.grow', h('span.pl', 'Take the charm back')))].filter(Boolean), own.length ? '' : `No spare charms. Chests and ${hunt()[1]} your best chances.`)
         .then((k) => { if (k == null) return; if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = own[k] || null; if (own[k]) spend(own[k]); kit.sfx('ui_ok'); ctx.redraw(); }); };
     return h('div.omen',
-      h('div.headline', pics.omen(m.id), h('h3', displayName(m)), h('p.lv', `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'top level' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
+      h('div.headline', pics.omen(lookOf(m)), h('h3', displayName(m)), h('p.lv', star(m), `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'top level' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
       h('div.acts', i < 0 && h('button.btn.cut.dark.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), party.length < 6 ? 'Bring along' : 'Swap into the party'), i > 0 && h('button.btn.cut.dark', { onclick: () => shift(-1) }, h('span', { svg: icon('up') }), i === 1 ? 'Lead with this one' : 'Move up'), i >= 0 && S().box?.length > 0 && h('button.btn.cut.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), `Swap with ${nurse()}`), i >= 0 && i < party.length - 1 && h('button.btn.cut', { onclick: () => shift(1) }, h('span', { svg: icon('down') }), 'Move down')),
       h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', '+10%') : t.down === s ? h('b.down', '−10%') : ''))))),
       h('dl.facts', h('div', h('dt', 'Trait'), h('dd', h('b', TRAITS[m.trait].name), '. ', TRAITS[m.trait].desc)), h('div', h('dt', 'Temper'), h('dd', h('b', t.name), '. ', t.desc)),

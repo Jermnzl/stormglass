@@ -1,5 +1,6 @@
 // Omen factory: loads each omen's model file on demand.
 import { polish } from '../core/refine.js';
+import { dress } from './rare.js';
 import { either } from '../region.js';
 const FILES = ['drumlin', 'gorrumble', 'tollkin', 'knellhulk', 'stokit', 'hearthgar', 'gullrag', 'sulkie', 'gorselope', 'cairnling', 'fulgrub', 'anchorite', 'nettlewick', 'halcyr',
   'thundermoor', 'steepletide', 'grimforge', 'shroudsail', 'murmaw', 'tesserwing', 'tarryshell', 'aeonstead', 'mirrikin', 'reflectre', 'kitelet', 'kitewyrm', 'harkhare', 'moltumble', 'jackalamp', 'glarion',
@@ -10,10 +11,11 @@ const COMING = {};
 const builders = {}, borrowed = {}, from = (id) => import(`./${id}.js`).then((m) => { builders[id] = m.build; });
 /** Import model files up front (all by default) so makeOmen can stay synchronous. */
 export async function loadOmens(ids = FILES, onProgress) {
-  let n = 0; const all = [...new Set(ids)];
+  let n = 0; const all = [...new Set(ids.map((id) => id.replace('*', '')))];
   await Promise.all(all.map(async (id) => { if (!builders[id] && !borrowed[id]) await (COMING[id] ? either(() => from(id), async () => { const b = COMING[id]; if (!builders[b]) await from(b); borrowed[id] = b; }) : from(id)); onProgress?.(++n / all.length); }));
 }
-export function makeOmen(id, { quality = 'med', lite = false } = {}) {
-  const b = borrowed[id] || id; if (!builders[b]) throw new Error('omen model not loaded: ' + id); const rig = polish(builders[b]({ quality }), b, quality, lite); if (b !== id) { rig.id = id; rig.borrowed = b; } return rig;
+export function makeOmen(look, { quality = 'med', lite = false } = {}) {
+  const id = look.replace('*', '');
+  const b = borrowed[id] || id; if (!builders[b]) throw new Error('omen model not loaded: ' + id); const rig = polish(builders[b]({ quality }), b, quality, lite); if (b !== id) { rig.id = id; rig.borrowed = b; } return id === look ? rig : dress(rig, true);
 }
 export const OMEN_IDS = FILES, LATE_IDS = Object.keys(COMING);

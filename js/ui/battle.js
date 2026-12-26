@@ -34,7 +34,7 @@ export function createBattleUI(kit) {
   function fit(p) { p.nm.style.fontSize = ''; for (let s = parseFloat(getComputedStyle(p.nm).fontSize); s > 13 && p.nm.scrollWidth > p.nm.clientWidth; s--) p.nm.style.fontSize = s + 'px'; }
   function refresh(side, mon, aspects) {
     const p = plates[side]; if (!mon) return void (p.el.hidden = true); const max = mon.stats?.vigor ?? mon.max; p.el.hidden = false; p.hp = mon.hp; p.max = max;
-    { const name = mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name; if (side === 'foe' && p.id === mon.id && parts(side) > 1) rename(p, name); else { p.id = mon.id; p.part = 1; p.name = name; p.el.classList.remove('risen'); clear(p.nm, name); } } clear(p.lv, `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
+    { const name = mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name; if (side === 'foe' && p.id === mon.id && parts(side) > 1) rename(p, name); else { p.id = mon.id; p.part = 1; p.name = name; p.el.classList.remove('risen'); clear(p.nm, name); } } clear(p.lv, mon.rare && h('span.lit', { svg: icon('star') }), `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
     clear(p.asp, (aspects || OMENS[mon.id].aspects).map((a) => kit.aspect(a))); status(side, mon.status); if (p.xp) p.xp.set(typeof mon.xp === 'number' && mon.stats ? xpProgress(mon) : mon.xp || 0); lineup(side);
   }
   function status(side, id) { const s = STATUS[id]; clear(plates[side].st, s ? h('span.inkstamp', s.name) : ''); }

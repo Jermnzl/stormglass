@@ -66,7 +66,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   // some traits act every turn: say so once per visit to the field, then let the numbers speak
   const traitOnce = (side) => { if (!side.vol.shown) { side.vol.shown = true; traitActs(side); } };
   const traitActs = (side) => { const mon = active(side); emit('trait', { side: side.id, trait: mon.trait, text: cap(fill(TRAITS[mon.trait].text, side)) }); };
-  const snap = (mon) => ({ id: mon.id, name: displayName(mon), level: mon.level, hp: mon.hp, max: mon.stats.vigor, status: mon.status, xp: xpProgress(mon) });
+  const snap = (mon) => ({ id: mon.id, name: displayName(mon), level: mon.level, hp: mon.hp, max: mon.stats.vigor, status: mon.status, xp: xpProgress(mon), ...(mon.rare && { rare: true }) });
   const up = (side) => active(side).hp > 0;
   const bench = (side) => side.party.map((m, i) => i).filter((i) => i !== side.active && side.party[i].hp > 0);
   const once = (side, key) => { const k = `${active(side).uid}:${key}`; if (side.once[k]) return false; side.once[k] = true; return true; };
@@ -191,6 +191,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       : kind === 'wild' ? `${nameAt(side)} turns to face you.`
         : great(mon) ? fill(great(mon).enter, side) : `${side.name || 'The far side'} calls ${displayName(mon)}!`);
     emit('send', { side: side.id, index, omen: mon.id, mon: snap(mon), ...(great(mon) && { boss: true }), ...(great(mon)?.rise && { part: 1 }) });
+    if (mon.rare && kind === 'wild' && side.id === 'foe') say('Look at its colours! It’s stormlit.');
     side.here = true;
     if (hasTrait(mon, 'crownofrods')) { traitActs(side); setWeather('squall'); }
     if (side.hazard && !charmN(side, 'kitestring')) {

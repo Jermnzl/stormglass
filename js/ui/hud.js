@@ -48,8 +48,8 @@ export function createHud(kit) {
   function tag() {
     const p = G.player?.pos, list = p && !G.busy ? G.wilds?.list || [] : []; for (const [w, t] of tags) if (!list.includes(w)) { t.remove(); tags.delete(w); }
     for (const w of list) {
-      const o = w.model.root.position, d = Math.hypot(o.x - p.x, o.z - p.z); let t = tags.get(w); if (!t) { if (d > NEAR) continue; tags.set(w, (t = h('div.asps', OMENS[w.id].aspects.map((a) => kit.aspect(a))))); tagbox.append(t); }
-      vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(G.camera); const on = d < NEAR && vc.z < 1; t.classList.toggle('on', on); if (on) t.style.transform = `translate(${((vc.x + 1) * view.w / 2).toFixed(1)}px,${((1 - vc.y) * view.h / 2).toFixed(1)}px) translate(-50%,-100%)`;
+      const o = w.model.root.position, d = Math.hypot(o.x - p.x, o.z - p.z); let t = tags.get(w); const near = w.mon.rare ? 40 : NEAR; if (!t) { if (d > near) continue; tags.set(w, (t = h('div.asps', w.mon.rare && h('span.lit', { svg: icon('star') }), OMENS[w.id].aspects.map((a) => kit.aspect(a))))); tagbox.append(t); }
+      vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(G.camera); const on = d < near && vc.z < 1; t.classList.toggle('on', on); if (on) t.style.transform = `translate(${((vc.x + 1) * view.w / 2).toFixed(1)}px,${((1 - vc.y) * view.h / 2).toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
   let obj = '', ask = null, woke = null, zone = '', last = 0, away = null;

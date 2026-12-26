@@ -1,7 +1,7 @@
 // An omen that reached its level in a battle you lost, or ran from, never got the chance to change shape there. It does so here instead:
 // out walking, the first quiet moment that it is on its feet.
 import * as THREE from 'three';
-import { OMENS, canEvolve, displayName, evolveMon } from '../data/omens.js';
+import { OMENS, canEvolve, displayName, evolveMon, lookOf } from '../data/omens.js';
 import { MOVES } from '../data/moves.js';
 import { floorAt } from './ground.js';
 
@@ -28,10 +28,10 @@ export function createGrow(G, { bodies, loadOmens }) {
   const leave = () => { if (body) bodies.give(body, made); body = null; };
   async function change(mon) {
     const from = mon.id, to = canEvolve(mon), name = displayName(mon), kind = OMENS[to].name; await loadOmens([from, to]); const h = OMENS[to].height; find(Math.min(1.3, 0.45 + h * 0.4)); const s = lens(h), yaw = Math.atan2(s.from.x - at.x, s.from.z - at.z) - 0.35;
-    body = stand(from, yaw); body.play('appear'); G.player.face(at); G.audio.cry(from); await G.cutscene({ ...s, secs: 0.7, exact: true });
+    body = stand(lookOf(mon), yaw); body.play('appear'); G.player.face(at); G.audio.cry(from); await G.cutscene({ ...s, secs: 0.7, exact: true });
     await lines(`${name} is changing. The old story isn’t big enough for it any more.`);
-    G.audio.sfx('evolve'); await G.vfx.evolve(body, () => { leave(); body = stand(to, yaw); body.play('appear'); G.audio.cry(to); });
-    const done = evolveMon(mon); if (!done) return; G.state.seen[to] = G.state.caught[to] = true; body.play('happy'); G.audio.sfx('level'); G.ui.hud.setParty(G.state.party); const now = displayName(mon);
+    G.audio.sfx('evolve'); await G.vfx.evolve(body, () => { leave(); body = stand(lookOf(mon, to), yaw); body.play('appear'); G.audio.cry(to); });
+    const done = evolveMon(mon); if (!done) return; G.state.seen[to] = G.state.caught[to] = true; if (mon.rare) (G.state.rare ||= {})[to] = true; body.play('happy'); G.audio.sfx('level'); G.ui.hud.setParty(G.state.party); const now = displayName(mon);
     await lines(`${name} has become ${mon.name ? 'a ' + kind : kind}!`, ...done.learned.map((x) => (x.replaced ? `${now} learns ${MOVES[x.move].name}, and sets ${MOVES[x.replaced].name} aside.` : x.slot < 0 ? `${now} learns ${MOVES[x.move].name}. It is written in the Ledger for later.` : `${now} learns ${MOVES[x.move].name}!`)));
     await G.vfx.depart(body);
   }

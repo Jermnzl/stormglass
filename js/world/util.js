@@ -76,6 +76,12 @@ export function thin(s, inst, more = 0) {
   if (inst) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBig;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBig = step(1., length(instanceMatrix[0].xyz));');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (inst ? 'varying float vBig;' : '')).replace('#include <color_fragment>', '#include <color_fragment>\n' + (inst ? nearFade(`${(3 + more).toFixed(1)} + 3.4 * vBig`, `${(1.6 + more).toFixed(1)} + 1.8 * vBig`) : nearFade((3 + more).toFixed(1), (1.6 + more).toFixed(1))));
 }
+const landInks = new Map();
+/** The ink line for whatever stands in a land. It leaves off a step before the lens: a lens that has got inside a thing then looks out through it, for faces that turn away are not drawn, instead of at the dark lining of its outline. */
+function landInk(width) {
+  if (landInks.has(width)) return landInks.get(width); const base = outlineMaterial(width), m = base.clone(); m.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (gl_FragCoord.w > .8) discard;'); };
+  m.customProgramCacheKey = () => 'ink-land'; landInks.set(width, m); return m;
+}
 /** The same ink line, fading a good step before what it surrounds: its far side lies deeper, and would show through the weave as black dots. */
 export function fadingInk(mat, inst) { const m = mat.clone(), k = mat.customProgramCacheKey; m.onBeforeCompile = (s, r) => { mat.onBeforeCompile(s, r); thin(s, inst, 1.6); }; m.customProgramCacheKey = () => k.call(mat) + '-near' + (inst ? 'i' : ''); return m; }
 
@@ -223,7 +229,7 @@ export class Batch {
       if (b.hi.length && ink) {
         const h = new THREE.BufferGeometry(), I = b.hp.length / 3 > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute;
         h.setAttribute('position', new THREE.Float32BufferAttribute(b.hp, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(b.hn, 3)); h.setIndex(new I(b.hi, 1)); h.boundingSphere = g.boundingSphere;
-        hull = new THREE.Mesh(h, outlineMaterial(ink)); hull.name = 'ink_' + k; hull.matrixAutoUpdate = false; hull.userData.isOutline = true;
+        hull = new THREE.Mesh(h, landInk(ink)); hull.name = 'ink_' + k; hull.matrixAutoUpdate = false; hull.userData.isOutline = true;
       }
       this.tris += n / 3; b.made = [g.attributes.position, hull?.geometry.attributes.position]; const sieve = this.sieved ? new Sieve(b, g, hull) : null; if (sieve) { mesh.onBeforeShadow = () => g.setDrawRange(...sieve.shade); mesh.onAfterShadow = () => g.setDrawRange(0, sieve.seen); }
       out.push({ mesh, hull, sieve, layer: b.layer, center: g.boundingSphere.center, radius: g.boundingSphere.radius });

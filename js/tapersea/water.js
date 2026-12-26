@@ -26,7 +26,7 @@ export function createWater(G, U, solids, terrain) {
       void main(){
         vec2 p = vP.xz; float t = uTime, fen = step(p.y, ${DYKE.z.toFixed(1)}), vd = length(cameraPosition - vP), near = 1. - smoothstep(30., 110., vd); float h = textureLod(uField, clamp((p - uRect.xy) * uRect.zw, 0., 1.), 0.).r, dp = vP.y - h;
         vec4 a = texture2D(uNoise, p * vec2(.045, .070) + t * vec2(.010, .004)), b = texture2D(uNoise, p * vec2(.16, .24) - t * vec2(.017, .012)); vec3 rg = vd < 34. ? rings(p, t, uRain) * (1. - smoothstep(14., 34., vd)) : vec3(0.);
-        float chop = mix(.075, .13, uRain) * (.7 + .3 * uGust) * mix(1., .75, fen); vec3 V = (cameraPosition - vP) / vd, n = normalize(vec3((a.r - .5) * chop * 1.4 + (b.r - .5) * chop + rg.x * .22, 1., (a.g - .5) * chop * 1.4 + (b.g - .5) * chop + rg.y * .22)), R = reflect(-V, n); R.y = abs(R.y);
+        float chop = mix(.075, .13, uRain) * (.7 + .3 * uGust) * mix(1., .75, fen) * mix(1., .28, smoothstep(30., 130., vd)); /* far waves lie flat: seen from a roof, the same few of them stood there in rows */ vec3 V = (cameraPosition - vP) / vd, n = normalize(vec3((a.r - .5) * chop * 1.4 + (b.r - .5) * chop + rg.x * .22, 1., (a.g - .5) * chop * 1.4 + (b.g - .5) * chop + rg.y * .22)), R = reflect(-V, n); R.y = abs(R.y);
         float F = .16 + .84 * pow(1. - max(dot(V, n), 0.), 2.4);
         vec3 sky = mix(mix(uFogColor, uSkyTint, smoothstep(.0, .30, R.y)), uZenith, smoothstep(.25, .85, R.y));
         // the bank opposite: walk along the reflected ray over the map of heights

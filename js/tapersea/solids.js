@@ -19,7 +19,7 @@ export function buildSolids(phys) {
   for (const b of BRIDGES) { const n = 8, at = (t) => [lerp(b.a[0], b.b[0], t), lerp(b.a[1], b.b[1], t)]; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, y0 = hump(b, t0), y1 = hump(b, t1); ramp(at(t0), at(t1), y0, y1, b.w, { y0: 1.2, over: 0.02 }); if (i > 0 && i < n - 1) for (const s of [-1, 1]) rail(at(t0), at(t1), y0, y1, s * (b.w / 2 - 0.12), 0.9); } }
   // ---- Eelgate Stairs and the boat beside them
   phys.box({ x: LANDING.x, z: LANDING.z, hx: LANDING.w / 2, hz: LANDING.d / 2, y0: -7, y1: LANDING.y }); { const s = LANDING.stair; ramp([s.x, s.z0], [s.x, s.z1], STREET, LANDING.y, s.w, { y0: -7 }); }
-  phys.box({ x: ANNE.x, z: ANNE.z, hx: 1.9, hz: 6, ry: ANNE.ry, y0: -3, y1: 1.5, surface: 'wood' });
+  phys.box({ x: ANNE.x, z: ANNE.z, hx: 2.7, hz: 8.6, ry: ANNE.ry, y0: -4, y1: 1.7, cam: true, surface: 'wood' });
   phys.cyl({ x: SQUARE.clock.x, z: SQUARE.clock.z, r: SQUARE.clock.r, y1: STREET + SQUARE.clock.h, cam: true });
   // ---- houses
   for (const p of PLOTS) { const turn = p.ridge === 'z'; phys.box({ x: p.x, z: p.z, hx: (turn ? p.d : p.w) / 2, hz: (turn ? p.w : p.d) / 2, ry: turn ? Math.PI / 2 : 0, y0: -7, y1: p.eave, roof: p.roof, cam: true }); phys.box({ x: p.x, z: p.z, hx: p.w / 2 + 0.6, hz: p.d / 2 + 0.6, y0: STREET + 2.7, y1: p.eave - 0.4, ghost: true, cam: true }); /* bays and eaves: the lens keeps out of them, you walk under */ }

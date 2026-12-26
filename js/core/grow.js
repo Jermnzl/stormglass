@@ -18,10 +18,12 @@ export function createGrow(G, { bodies, loadOmens }) {
     }
     return at.set(p.x + Math.sin(y) * 2.4, p.y, p.z + Math.cos(y) * 2.4);
   }
+  /** Nothing thin about the lens or on the way to it: posts, fences and bent trees do not stop a lens, but close to it they hide everything. */
+  const bare = (mid, k) => [[0.04, 1.1], [0.24, 0.7], [0.48, 0.4], [0.65, 0.3]].every(([t, r]) => { try_.copy(mid).lerp(eye, k - t); const x = try_.x, z = try_.z; try_.y = G.world.heightAt(x, z) + 0.05; G.world.resolve(try_, r, -1); return Math.hypot(try_.x - x, try_.z - z) < 0.05; });
   /** A lens with a clear view of the place. */
   function lens(h) {
     const back = Math.max(4.6, h * 2.9) * ((G.camera.aspect || 1.6) < 1 ? 1.3 : 1), away = Math.atan2(at.x - G.player.pos.x, at.z - G.player.pos.z), mid = new THREE.Vector3(at.x, at.y + h * 0.62, at.z); let best = null, room = 0;
-    for (const a of [2.3, -2.3, 1.7, -1.7, 2.8, -2.8, 1.1, -1.1]) { eye.set(at.x + Math.sin(away + a) * back, at.y + h * 0.62 + 0.9, at.z + Math.cos(away + a) * back); const k = G.world.raycastCamera ? Math.min(1, G.world.raycastCamera(mid, eye) / mid.distanceTo(eye)) : 1; if (k > room + 0.05) { room = k; best = eye.clone(); } if (k > 0.97) break; }
+    for (const a of [2.3, -2.3, 1.7, -1.7, 2.8, -2.8, 1.1, -1.1]) { eye.set(at.x + Math.sin(away + a) * back, at.y + h * 0.62 + 0.9, at.z + Math.cos(away + a) * back); let k = G.world.raycastCamera ? Math.min(1, G.world.raycastCamera(mid, eye) / mid.distanceTo(eye)) : 1; if (!bare(mid, k)) k *= 0.8; if (k > room + 0.05) { room = k; best = eye.clone(); } if (k > 0.97) break; }
     return { from: mid.clone().lerp(best || eye, Math.max(0.35, room - 0.04)), look: mid };
   }
   const stand = (id, yaw) => { const o = bodies.take(id); made = G.quality; o.root.position.copy(at); o.root.rotation.y = yaw; G.scene.add(o.root); return o; };

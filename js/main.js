@@ -8,6 +8,7 @@ import { toCode } from './core/code.js';
 import { about } from './ui/journey.js';
 import { REGIONS, MEANWHILE, regionOf, hereOf, abroad, portsOf, newPort, reachOf, lastChapter } from './region.js';
 import { createPlayer, createFollowCam } from './core/player.js';
+import { lensNear } from './core/toon.js';
 import { createWarm, roamers } from './core/warm.js';
 import { createPace } from './core/pace.js';
 import { createPool } from './core/pool.js';
@@ -308,7 +309,7 @@ async function boot() {
   function step(dt) {
     G.time += dt; G.input.poll(dt); if (afloat) { G.input.zoom = 0; G.audio.update?.(dt); G.ui.update?.(dt); G.input.endFrame(); return; }   // between two lands there is nothing to stand on
     if (playing) {
-      const frozen = G.busy || story.busy || !!going; player.locked = frozen || inBattle; G.input.enabled = !frozen && !inBattle; if (player.locked) G.input.zoom = 0;   // a wheel turned during a talk or a battle is not saved up for afterwards
+      if (inBattle) lensNear.value = 0; const frozen = G.busy || story.busy || !!going; player.locked = frozen || inBattle; G.input.enabled = !frozen && !inBattle; if (player.locked) G.input.zoom = 0;   // a wheel turned during a talk or a battle is not saved up for afterwards
       if ((yonT += dt) > 15) { yonT = -1e9; const next = Math.min(lastChapter(), reachOf(G.state) + 1); if (fetchedTo() < next) yonder(next).then(() => { yonT = 0; }, () => { yonT = 0; }); else yonT = -45; }        // what the next chapter shares, once the game is well under way
       if (!inBattle) {
         G.state.playSecs += dt; if (!frozen) { G.state.time = (G.state.time + dt / 55) % 24; G.world.setTime(G.state.time); }

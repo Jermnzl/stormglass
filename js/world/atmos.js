@@ -73,9 +73,9 @@ export function createAtmos(G, U, group) {
         vec3 mr = normalize(cross(vec3(0.,1.,0.), uMoon)), mu = cross(uMoon, mr); vec2 mp = vec2(dot(d, mr), dot(d, mu)) / .062;
         if (md > 0.) { float ml = length(mp); float body = smoothstep(1.02, .98, ml), dark = smoothstep(1.0, .95, length(mp - vec2(.42, .2)));
           vec3 mc = mix(vec3(.96,.97,.88), vec3(.80,.86,.84), step(.56, N(mp * .16).g)); c = mix(c, mix(mc, mix(uMid, vec3(.3,.42,.6), .5), dark * .88), body * uStars * (1. - uCover * .9)); c += vec3(.35,.5,.75) * (.20 * smoothstep(3.4, 1., ml) + .10 * smoothstep(2.02, 1.98, ml)) * uStars * (1. - uCover); }
-        // high cloud: broad flat shapes overhead, thin brushed streaks lower down
+        // high cloud: broad flat shapes overhead, thin brushed streaks lower down. Whatever az is multiplied by must be a whole number, or the noise does not meet itself in the west
         if (h > .05) {
-          float st = N(vec2(az * 3. + uTime * .0006, h * 5.2 + az * 1.4)).r * .62 + N(vec2(az * 8. + uTime * .0011, h * 9. + az * 2.)).g * .38; c = mix(c, mix(uLit, uMid, .25), smoothstep(.52, .66, st) * smoothstep(.05, .17, h) * smoothstep(.62, .30, h) * .62 * (1. - uCover));
+          float st = N(vec2(az * 3. + uTime * .0006, h * 5.2 + az)).r * .62 + N(vec2(az * 8. + uTime * .0011, h * 9. + az * 2.)).g * .38; c = mix(c, mix(uLit, uMid, .25), smoothstep(.52, .66, st) * smoothstep(.05, .17, h) * smoothstep(.62, .30, h) * .62 * (1. - uCover));
           if (h > .22) { vec2 uv = d.xz / (h + .26) * .125 + vec2(uTime * .0011, uTime * .0005); vec4 a = N(uv), b = N(uv * 2.9 + 7.3); float dens = a.r * .66 + b.r * .20 + b.b * .14, th = mix(.548, .33, uCover), m = smoothstep(th, th + .022, dens) * smoothstep(.22, .42, h);
             vec2 toL = normalize(uSun.xz + 1e-4) * .022; float lit = dens - (N(uv + toL).r * .66 + b.r * .20 + b.b * .14); vec3 cc = mix(mix(uShade, uLit, .72), mix(uShade, uMid, .25), smoothstep(th + .06, th + .15, dens)); cc = mix(cc, uLit, max(smoothstep(.004, .022, lit), smoothstep(th + .045, th + .02, dens) * .7)); c = mix(c, cc, m * mix(.92, .85, uCover)); }
         }

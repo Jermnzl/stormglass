@@ -63,7 +63,7 @@ const MAKE = {
   },
   /** The stern of a galleon, lamps and all: the tallest house in Hush, and nobody wants to say whose. */
   stern(kit, f, H) {
-    const { w, d, h } = H, X = w / 2, Z = d / 2, body = 0x7a5a6e, o = { paint: HULL }, gold = 0xd8ac50; f.box(body, w - 0.5, h + 0.8, d - 0.2, 0, h / 2 - 0.4, -0.1, 0, 0, 0, o); f.box(STONE, w - 0.1, 0.9, d, 0, -0.1, 0, 0, 0, 0, { paint: COURSED });
+    const { w, d, h } = H, X = w / 2, Z = d / 2, body = 0x7a5a6e, o = { paint: HULL }, gold = 0xd8ac50; f.box(body, w - 0.5, h + 0.8, d - 0.24, 0, h / 2 - 0.4, -0.08, 0, 0, 0, o); f.box(STONE, w - 0.1, 0.9, d, 0, -0.1, 0, 0, 0, 0, { paint: COURSED });
     for (const [y, dz, t] of [[2.45, 0.32, 0.34], [4.55, 0.42, 0.3], [h + 0.05, 0.5, 0.26]]) { f.box(gold, w + 0.1, t, 0.5, 0, y, Z - 0.05 + dz * 0.5, 0, 0, 0, o); f.box(dark(body), w - 0.2, 0.16, 0.42, 0, y - t / 2 - 0.08, Z - 0.02, 0, 0, 0, NO); } // two rows of great windows, each with somebody up late
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 1.24; win(kit, f, x, 3.5, Z + 0.06, 1.0, 1.55, { kind: 1, seed: 0.1 + i * 0.17, sill: false }); if (i < 4) f.box(gold, 0.13, 1.8, 0.2, x + 0.62, 3.5, Z + 0.06, 0, 0, 0, o); if (i > 0 && i < 4) win(kit, f, x, 5.38, Z + 0.06, 0.9, 1.15, { kind: 0, seed: 0.23 + i * 0.21, sill: false }); } for (const s of [-1, 1]) f.box(gold, 0.18, 4.0, 0.24, s * (X - 0.24), 4.4, Z + 0.04, 0, 0, 0, o);
     // the gallery: a balcony with little turned posts

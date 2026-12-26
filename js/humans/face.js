@@ -1,6 +1,6 @@
 // Anime faces: a painted atlas (eyes, brows, mouths) on a decal that hugs the head, swapped by UV for blinks, talk and moods.
 import * as THREE from 'three';
-import { toon } from '../core/toon.js';
+import { toon, veil } from '../core/toon.js';
 import { V, table } from './kit.js';
 
 const HEAD = table([ // y (chin 0, crown 1): half width, front z, back z
@@ -141,7 +141,7 @@ export class Face {
     patch(E, 14, 4, 0.0022); patch(B, 12, 2, 0.003); patch(M, 4, 3, 0.0022);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', this.uv = new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const mat = toon(0xffffff, { map: tex, transparent: true, depthWrite: false, rim: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.08 });
-    mat.customProgramCacheKey = () => 'toon-face';
+    mat.customProgramCacheKey = () => 'toon-face'; veil(mat, 0);
     this.mesh = new THREE.Mesh(g, mat); this.mesh.renderOrder = 1; rig.bones.head.add(this.mesh); this._apply();
   }
   /** near: how much of the cell is shown; less than 1 brings the picture closer (a yawn is a wide open "o"). */

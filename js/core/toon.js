@@ -103,6 +103,19 @@ export function castMaterial(m) {
   m.customProgramCacheKey = () => key() + '-cast'; m.needsUpdate = true; return m;
 }
 
+/** 1 while the lens follows you about. Then a person whose head it comes up against thins away in the same even weave as everything else that swings before it, instead of filling the picture. */
+export const lensNear = { value: 0 };
+/** Lets a person's material do that. head: how high over the mesh's own middle the head sits. */
+export function veil(m, head = 1.35) {
+  const base = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r); s.uniforms.uLensNear = lensNear;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLensNear; varying float vGone;').replace('#include <begin_vertex>', `#include <begin_vertex>\n vGone = uLensNear * (1. - smoothstep(.75, 1.25, distance(cameraPosition, modelMatrix[3].xyz + vec3(0., ${head.toFixed(2)}, 0.))));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGone;').replace('#include <color_fragment>', '#include <color_fragment>\n if (vGone > 0.) { vec2 nc = mod(floor(gl_FragCoord.xy), 4.), nh = floor(nc * .5); if (vGone > fract(nc.x * .5 + nc.y * nc.y * .75) + .25 * fract(nh.x * .5 + nh.y * nh.y * .75) + .03) discard; }');
+  };
+  m.customProgramCacheKey = () => key.call(m) + '-veil'; return m;
+}
+
 /** Unlit bright material for eyes, runes, embers, lightning. */
 export function glow(color, opts = {}) {
   return new THREE.MeshBasicMaterial({ color, toneMapped: false, ...opts });

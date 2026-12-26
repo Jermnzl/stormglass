@@ -1,5 +1,6 @@
 // Third-person movement: run, coyote jumps, storm-cloak glide, updrafts, splash rescue, the slipboard (js/core/board.js) and the wire-hook (js/core/wires.js). Plus the follow camera.
 import * as THREE from 'three';
+import { lensNear } from './toon.js';
 import { createBoard } from './board.js';
 import { createWires, HANG } from './wires.js';
 import { createKite } from './kite.js';
@@ -198,7 +199,7 @@ export function createFollowCam(G) {
     /** Hand the view back: it glides home behind the hero rather than jumping there. */
     release() { if (c.shot) { const p = G.player, x = look.x, y = look.y, z = look.z; back.p.copy(cam.position); back.q.copy(cam.quaternion); back.t = 0; if (p) { c.yaw = roomy(p, c.yaw); look.set(x, y, z); } } c.shot = null; },
     update(dt, p) {
-      const s = c.shot;
+      const s = c.shot; lensNear.value = 0;
       if (s) {
         s.t += dt; const k = Math.min(1, s.t / (s.secs || 1.5)), e = k * k * (3 - 2 * k);
         cam.position.lerpVectors(s.a, s.to || s.a, e); look.lerpVectors(s.l0, s.look, Math.min(1, e * 1.5)); cam.lookAt(look);
@@ -229,7 +230,7 @@ export function createFollowCam(G) {
       if (G.world.raycastCamera) { side = -side; edge.set(want.x + Math.cos(c.yaw) * 0.8 * side, want.y, want.z - Math.sin(c.yaw) * 0.8 * side); const d = G.world.raycastCamera(look, edge); room[side > 0 ? 1 : 0] = d < Math.sqrt(full * full + 0.64) - 0.1 ? Math.max(1.8, d) : 99; }
       const slim = Math.min(hit, room[0], room[1]);
       cur = hit < cur ? hit : cur + (slim - cur) * (1 - Math.exp(-(slim < cur ? 9 : 4) * dt));
-      cam.position.copy(look).addScaledVector(dir, Math.max(0.5, cur)); cam.lookAt(look);
+      cam.position.copy(look).addScaledVector(dir, Math.max(0.2, cur)); cam.lookAt(look); lensNear.value = 1; // with a wall right behind you the lens is where your head is, and your head makes way: js/core/toon.js, veil
       if (back.t < 1) { back.t = back.p.distanceToSquared(cam.position) > 200 ? 1 : Math.min(1, back.t + dt / 0.55); const k = 1 - back.t * back.t * (3 - 2 * back.t); cam.position.lerp(back.p, k); cam.quaternion.slerp(back.q, k); }
       const f = flies ? 60 + 12 * rush : p.gliding ? 62 : 52 + 13 * rush; fov += (f - fov) * (1 - Math.exp(-4 * dt)); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
     },

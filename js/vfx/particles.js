@@ -16,7 +16,7 @@ void main(){ float t = uT - aP.w - aQ.z, k = t / aV.w; if (t < 0. || k >= 1. || 
   vC = vec4(mix(aC.rgb, aD.rgb, smoothstep(.1, .9, k)), aC.a); vX = vec4(k, aD.a, aS.w, step(1.5, aQ.w)); gl_Position = projectionMatrix * mv; }`;
 const FRAG = `
 precision highp float; uniform sampler2D uMap; varying vec2 vA, vQ; varying vec4 vC; varying vec4 vX;
-void main(){ vec4 m = texture2D(uMap, vA); float a = m.r; vec3 col = mix(vC.rgb, mix(vC.rgb, vec3(1.), .78), m.g); col = mix(col, vC.rgb * .16 + vec3(.004, .006, .012), m.b * vX.y);
+void main(){ vec4 m = texture2D(uMap, vA); float a = m.r; vec3 col = mix(vC.rgb, mix(vC.rgb, vec3(1.), .78), m.g * step(0., vX.y)); col = mix(col, vC.rgb * .16 + vec3(.004, .006, .012), m.b * vX.y);
   if (vX.w > .5) { float k = smoothstep(.3, 1., vX.x); vec2 o = vQ - vec2(cos(vX.z * 6.3), sin(vX.z * 6.3)) * .34; float e = length(o) - k * .92; a *= smoothstep(-.02, .02, e); col = mix(col, vC.rgb * .16, (1. - smoothstep(.02, .05, e)) * step(.02, k) * vX.y); }
   else a *= 1. - smoothstep(.78, 1., vX.x); if (a < .01) discard; gl_FragColor = vec4(col, 1.);
   #include <colorspace_fragment>
@@ -37,7 +37,7 @@ export class Particles {
   }
   /**
    * n particles around (x,y,z). o: s shape or [shapes] | r spawn radius | flat (disc spawn) | d [x,y,z] direction, cone 0..1 spread | v speed | sz size, grow end-size factor | life | c, c2 colours |
-   * add 0..1 additive | ink 0..1 | g gravity | drag | str velocity stretch | rot, rv | flut (petal flip) | bite (smoke dissolve) | delay | to [x,y,z] fly to a point over life | orbit {r0,r1,w,h,vy}
+   * add 0..1 additive | ink 0..1, below 0 no bright heart either | g gravity | drag | str velocity stretch | rot, rv | flut (petal flip) | bite (smoke dissolve) | delay | to [x,y,z] fly to a point over life | orbit {r0,r1,w,h,vy}
    */
   emit(n, x, y, z, o, k = 1) {
     n *= this.scale; n = Math.floor(n) + (this.rnd() < n % 1 ? 1 : 0); const R = this.rnd, A = this.data;

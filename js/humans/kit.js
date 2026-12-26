@@ -1,6 +1,6 @@
 // Modelling kit for people: lofts, shells, hair locks and props gathered into ONE skinned cel mesh plus one ink hull.
 import * as THREE from 'three';
-import { toon, glow, outlineMaterial } from '../core/toon.js';
+import { toon, glow, outlineMaterial, veil } from '../core/toon.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -32,7 +32,7 @@ function skinInk(width) {
     s.vertexShader = s.vertexShader.replace('vec3 oN = normal;', '#ifdef USE_SKINNING\n vec3 oN = objectNormal;\n#else\n vec3 oN = normal;\n#endif');
   };
   m.customProgramCacheKey = () => 'ink-skin';
-  inkMats.set(width, m); return m;
+  inkMats.set(width, veil(m)); return m;
 }
 
 export class Sculpt {
@@ -171,11 +171,11 @@ export class Sculpt {
     };
     const T = this.lay.toon, G = this.lay.glow;
     if (T.idx.length) {
-      const mat = toon(0xffffff, { vertexColors: true }); this.rig.mats.push(mat);
+      const mat = veil(toon(0xffffff, { vertexColors: true })); this.rig.mats.push(mat);
       const b = mk(T, T.idx, T.n, mat); b.castShadow = true;
       if (ink && T.ink.length) { const o = mk(T, T.ink, T.h, skinInk(width), b.geometry); o.userData.isOutline = true; o.renderOrder = 0; }
     }
-    if (G.idx.length) mk(G, G.idx, G.n, glow(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
+    if (G.idx.length) mk(G, G.idx, G.n, veil(glow(0xffffff, { vertexColors: true, side: THREE.DoubleSide })));
     this.tris = (T.idx.length + T.ink.length + G.idx.length) / 3;
     this.lay = null; return out;
   }

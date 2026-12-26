@@ -83,9 +83,9 @@ export function createSky(G, U, group) {
         vec3 mr = normalize(cross(vec3(0.,1.,0.), uMoon)), mu = cross(uMoon, mr); vec2 mp = vec2(dot(d, mr), dot(d, mu)) / .062;
         if (md > 0.) { float ml = length(mp); float body = smoothstep(1.02, .98, ml), dark = smoothstep(1.0, .95, length(mp - vec2(.42, .2)));
           vec3 mc = mix(vec3(.96,.97,.88), vec3(.80,.86,.84), step(.56, N(mp * .16).g)); c = mix(c, mix(mc, mix(uMid, vec3(.3,.42,.6), .5), dark * .88), body * uStars * (1. - uCover * .9)); c += vec3(.36,.46,.80) * (.20 * smoothstep(3.4, 1., ml) + .10 * smoothstep(2.02, 1.98, ml)) * uStars * clear; }
-        // high cloud: long combed streaks, a few broad ones overhead
+        // high cloud: long combed streaks, a few broad ones overhead. Whatever az is multiplied by must be a whole number, or the noise does not meet itself in the west
         if (h > .05) {
-          float st = N(vec2(az * 2.1 + uTime * .0005, h * 6.4 + az * 1.1)).r * .60 + N(vec2(az * 7. + uTime * .0009, h * 13. + az * 1.6)).g * .40; c = mix(c, mix(uLit, uMid, .20), smoothstep(.545, .655, st) * smoothstep(.05, .15, h) * smoothstep(.60, .30, h) * mix(.60, .82, uLow) * clear * (1. - .6 * uGlare) * (1. - .72 * uStars));
+          float st = N(vec2(az * 2. + uTime * .0005, h * 6.4 + az)).r * .60 + N(vec2(az * 7. + uTime * .0009, h * 13. + az * 2.)).g * .40; c = mix(c, mix(uLit, uMid, .20), smoothstep(.545, .655, st) * smoothstep(.05, .15, h) * smoothstep(.60, .30, h) * mix(.60, .82, uLow) * clear * (1. - .6 * uGlare) * (1. - .72 * uStars));
           if (h > .24) { vec2 uv = vec2(d.x * .8 + d.z * .6, (d.z * .8 - d.x * .6) * 2.1) / (h + .3) * .085 + vec2(uTime * .0009, uTime * .0004); vec4 a = N(uv), b = N(uv * vec2(2.3, 3.1) + 7.3); float dens = a.r * .62 + b.r * .24 + b.b * .14, m = smoothstep(.560, .592, dens) * smoothstep(.24, .46, h); c = mix(c, mix(mix(uShade, uLit, .80), uLit, smoothstep(.66, .60, dens)), m * .80 * clear * (1. - .7 * uGlare) * (1. - .78 * uStars)); }
         }
         // the skyline: thunderheads far over the desert, small fair-weather heaps, and out over the sea to the west the Long Storm

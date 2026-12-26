@@ -136,7 +136,7 @@ export function createPhysics(field, place = isle) {
         const A = ux * ux + uz * uz, B = ox * ux + oz * uz, D = B * B - A * (ox * ox + oz * oz - c.r * c.r); if (D <= 0 || A < 1e-6) continue;
         const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A); t1 = Math.min(t1, (-B + q) / A);
       }
-      if (t0 < t1 && t0 > 0.05) best = Math.min(best, Math.max(0.3, t0 - 0.35));
+      if (t0 < t1 && t0 > 0.05) best = Math.min(best, Math.max(0.15, t0 - 0.35));
     }
     return best;
   }

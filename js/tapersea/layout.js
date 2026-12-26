@@ -43,7 +43,7 @@ export const BRIDGES = [
 ];
 export const SQUARE = { x: -12, z: 36, r: 10, clock: { x: -12, z: 36, r: 1.9, h: 8.5 } };    // Candle Square and the wax-covered clock in the middle of it
 export const LANDING = { x: -8, z: 76, w: 10, d: 6.4, y: 0.9, stair: { x: -8, w: 5, z0: 70.6, z1: 73.2 } }; // Eelgate Stairs: a stage at the foot of a wide stone stair
-export const ANNE = { x: -16.6, z: 78, ry: 0 };                                          // the Patient Anne lies here
+export const ANNE = { x: -16.6, z: 81.4, ry: 0 };                                        // the Patient Anne lies here, her stern just clear of the quay
 export const NORTHWALL = { x0: -73, x1: 47, z0: -10, z1: -6.6, y: 7 };                    // you can walk along the top of it
 export const GATEHOUSE = { x: 8, z: -7.6, w: 18, d: 6, y: 9.6, foot: [2.2, 5.8], water: [8.2, 14], arch: 5.2, gap: [11.4, 14] };  // foot: from x to x, the passage you walk through (the Reedgate). water: the lock where Reed Canal ends, its doors are always shut. gap: where the parapet on the fen side is open, for the wire from the Drain
 export const EASTGATE = { x: 46.4, z: 20, w: 5, d: 8, y: 11.6, foot: [18.2, 21.8], arch: 5 };  // foot: from z to z

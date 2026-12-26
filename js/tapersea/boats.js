@@ -4,7 +4,8 @@ import { geo, rng, lerp, Batch } from '../world/util.js';
 import { toon } from '../core/toon.js';
 import { TIMBER, TIMBER2, IRON, BRASS, STONE, WAXES } from './house.js';
 import { COURSED, WAX } from './kit.js';
-import { BOARDWALKS, BARGES, WHEELS, waterAt } from './layout.js';
+import { BOARDWALKS, BARGES, WHEELS, ANNE, waterAt } from './layout.js';
+import { patientAnne } from '../vitrine/harbour.js';
 
 /** Is a boat at (x, z) anywhere the lens is looking? */
 const eye = new THREE.Vector3(), ahead = (cam, x, z) => { cam.getWorldDirection(eye); const dx = x - cam.position.x, dz = z - cam.position.z; return Math.hypot(dx, dz) < 9 || dx * eye.x + dz * eye.z > 0; };
@@ -53,5 +54,10 @@ function wheels(kit) {
 function moored(kit) {
   const r = rng(17); for (const [x, z, a, L, W, c] of [[-31.6, 63.5, 1.6, 5.4, 1.7, 0], [-26.4, 24, 1.42, 6, 1.8, 1], [-28.6, 4, 1.57, 5, 1.6, 2], [13.6, 47, 1.6, 5.6, 1.8, 2], [11.4, 26, 1.68, 5, 1.6, 0], [29.6, 59.6, 0.04, 6.4, 1.8, 1], [-16, 56.6, 0.02, 5.2, 1.6, 2], [26.5, 5.8, 0.05, 5, 1.5, 0], [42.6, 59.4, -0.05, 5.4, 1.7, 2], [2.6, 73.2, 0.03, 6, 1.9, 1], [30, 73.6, -0.04, 7, 2.2, 0], [-22.4, 73.4, 0.06, 0.1, 0, 0]]) { if (L < 1) continue; const f = kit.solid.frame(x, 0.28, z, a); boat(f, L, W, { c: HULL[c], open: true, deep: 0.8, rise: 0.4 }); for (const u of [-0.28, 0.06]) f.box(PLANK[2], 0.34, 0.06, W - 0.22, u * L, 0.02, 0, 0, 0, 0, NO); if (r() < 0.6) { basket(f, L * 0.24, -0.14, 0.1, 0.9, 0.4); } const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const X = -L * 0.38 + i * 0.12, h = 0.16 + r() * 0.24; f.cyl(WAXES[i % 6], 0.05, h, X, 0.06 + h / 2, (r() - 0.5) * 0.4, 0, 0, 0, { n: 6, paint: WAX, ink: false }); } kit.flames.add(f.point(-L * 0.36, 0.44, 0), 0.9); kit.phys.box({ x, z, hx: L / 2, hz: W / 2, ry: a, y0: -1, y1: 0.3, surface: 'wood' }); }
 }
-export function buildBoats(kit) { floating(kit); boardwalks(kit); wheels(kit); moored(kit); }
+/** Captain Finch's ship, beside Eelgate Stairs. */
+function anne(kit) {
+  const A = patientAnne(kit), lamp = { p: kit.v(ANNE.x, A.lamp.y, ANNE.z + 9.4), c: 0xffb45a, s: 2.6 }; A.group.position.set(ANNE.x, 0, ANNE.z); A.group.rotation.y = ANNE.ry; kit.outdoors.add(A.group); kit.lamps.push(lamp.p); kit.halos.push(lamp);
+  kit.tickers.push((dt, t, dark, p, cam) => { const near = Math.hypot(cam.position.x - ANNE.x, cam.position.z - ANNE.z); A.group.visible = near < 150 && ahead(cam, ANNE.x, ANNE.z); if (!A.group.visible) return; for (const o of A.group.children) if (o.isMesh && !o.userData.isOutline && !o.material.transparent) o.castShadow = near < 40; A.update(t, dark); });
+}
+export function buildBoats(kit) { floating(kit); boardwalks(kit); wheels(kit); moored(kit); anne(kit); }
 void COURSED; void lerp;

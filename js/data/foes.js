@@ -12,12 +12,18 @@ export const JUNO_PICK = { drumlin: 'stokit', tollkin: 'drumlin', stokit: 'druml
 const GROWN = { drumlin: 'gorrumble', tollkin: 'knellhulk', stokit: 'hearthgar' };
 const FINAL = { drumlin: 'thundermoor', tollkin: 'steepletide', stokit: 'grimforge' };
 
-/** What the great ones do in a boss battle. every: turns between one signature move and the next, before and after the half-way line. */
+/** What the great ones do in a boss battle. every: turns between one signature move and the next, before and after the half-way line.
+ *  rise: a boss in two parts. The first part goes on to the last of its vigor and not to the half-way line; then it gets up again, whole, with these moves and this name (null: its own). */
 export const BOSSES = {
   halcyr: { signature: 'halcyonfall', every: [5, 4], weather: ['glassfall', 6], enter: '{x} comes down out of the storm.',
     phase: '{x} screams, and the cracks in its wings open like shutters.', fall: '{x} folds its broken wings.' },
   glarion: { signature: 'noonswallow', every: [5, 4], weather: ['glare', 6], enter: '{x} gets up, and its ribs are full of light.',
     phase: '{x} roars, and it is noon. All twelve petals of its mane come loose and turn to look for you.', fall: '{x} lies down, and puts its head on its paws.' },
+  candelhart: { signature: 'threeflames', every: [5, 4], weather: ['glare', 5], enter: '{x} stands up, and wax runs down the walls.',
+    phase: '{x} lowers its head. The wax runs hot, and all three flames burn blue at the root.', fall: '{x} folds its legs, and its flames burn low and quiet.' },
+  saltmother: { signature: 'allthedrowned', every: [5, 4], weather: ['kingtide', 6], enter: 'The wall of the storm leans in. It has a face, and there is nothing on it.',
+    phase: 'The wind stops. Something very old has heard you.', fall: '{x} is quiet. She is listening.',
+    rise: { name: null, moves: ['moongong', 'floodgate', 'namecall', 'allthedrowned'], enter: '{x} stands up out of the cloud. She has eyes now, and they are looking for you.', again: 'She can hear you. You can tell a legend once more.' } },
 };
 /** A move that takes a turn to gather says what is coming, and what to do about it. at: the share of its vigor that spoils it. */
 export const GATHER = {
@@ -25,6 +31,10 @@ export const GATHER = {
     crack: 'A crack runs the length of {x}\'s wing. Half the light goes out!', at: 0.1 },
   noonswallow: { says: ['{x} breathes in, and all the light goes with it. It is getting very dark.', 'Next turn it all comes out. One hard blow now, while the petals are lined up, would send half of it wide.'],
     crack: 'A petal is knocked out of line. Half the light will go wide!', at: 0.14 },
+  threeflames: { says: ['{x} lifts its head, and all three of its flames stand up straight.', 'Next turn they all come down at once. One hard blow now would shake them, and half of it would miss you.'],
+    crack: 'The flames shake! Half of them will miss.', at: 0.12 },
+  allthedrowned: { says: ['{x} lifts both arms. Far below, the whole sea lifts with them.', 'Next turn it all comes down. One hard blow now would make her drop half of it.'],
+    crack: 'Her arms come down too soon. Half the wave falls back!', at: 0.1 },
 };
 
 /** team(ctx) -> [omen, level, opts]. opts as for makeMon, and ace (sent out last), only: {move: n} (it has just n uses left of that, so that nobody mends for ever). ctx = {starter, pick (Juno's omen), grown, final (its later forms), hard, story} */
@@ -186,10 +196,250 @@ export const FOES = {
     ],
     bag: { normal: { strongsalve: 1 }, hard: { cisternmud: 1 } },
   },
+  /* ---- chapter three, Tapersea ---- */
+  wjuno: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 430, par: 27, rise: 3, tempo: [2.35, 1.8, 1.95],
+    intro: 'Juno wipes the rain off her face. At least she says it is rain. "Do not talk. Just fight me."',
+    // the forge has little to fear from any of hers, so against it she has been up since before it got dark
+    team: ({ starter, final }) => [
+      ['shroudsail', starter === 'stokit' ? 29 : 27, { temper: 'spoiling', charm: 'gullfeather', moves: [starter === 'tollkin' ? 'scavenge' : 'longshadow', 'sailcut', 'stringtrap', 'loopdive'] }],
+      ['harkhare', { drumlin: 26, tollkin: 27, stokit: 29 }[starter], { temper: 'bullish', charm: 'coffinnail', moves: ['forkkick', 'scavenge', 'sparkstep', 'drumroll'] }],
+      ['brambleryx', starter === 'stokit' ? 30 : 27, { temper: 'bullish', charm: 'hagstone', moves: ['hedgerow', 'scavenge', 'goldengorse', 'featherfall'] }],
+      [final, { drumlin: 28, tollkin: 28, stokit: 31 }[starter], { ace: true, temper: 'plain', charm: starter === 'stokit' ? 'aspectpin' : null }],
+    ],
+    bag: { hard: { cisternmud: 1 } },
+  },
+  wsilas: {
+    name: 'Silas', human: 'silas', kind: 'duel', telling: null, salt: 290, again: true, par: 28, rise: 3, tempo: [1.2, 2.7, 2.7],
+    intro: 'Silas Rook puts his pole down, and thinks for a bit. "Fight, then," he says.',
+    team: () => [
+      ['sedgeotter', 28, { temper: 'skittish', charm: 'gullfeather', moves: ['thornrush', 'undertow', 'scavenge', 'wickerwall'], only: { wickerwall: 1 } }],
+      ['peatwyrm', 30, { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['rockslip', 'hedgerow', 'bogdown', 'cairntoss'] }],
+    ],
+  },
+  wblott: {
+    name: 'Blott', human: 'blott', kind: 'duel', telling: null, salt: 310, par: 28, rise: 3, tempo: [1.75, 2.6, 2.6],
+    intro: 'Percival Blott finds the page in his handbook. "Page forty. Battle the intruder. Oh dear. Sorry."',
+    team: () => [
+      ['blotwink', 28, { temper: 'brooding', moves: ['inkblot', 'drownedwhisper', 'brinelash', 'sulk'] }],
+      ['douterel', 28, { temper: 'headlong', charm: 'coffinnail', moves: ['snuffout', 'toothygrin', 'strikethrough', 'rivet'] }],
+      ['knockerby', 29, { ace: true, temper: 'plain', charm: 'hagstone', moves: ['knockknock', 'toll', 'aftersound', 'plating'], only: { plating: 1 } }],
+    ],
+    bag: { hard: { cisternmud: 1 } },
+  },
+  wmarnie: {
+    sharp: true, name: 'Marnie', human: 'marnie', kind: 'duel', telling: 'dark', salt: 490, par: 29, rise: 3, tempo: [2.2, 2, 2.15],
+    intro: 'Marnie Sedge, officer of the collectors, straightens her cap. "Stand still. You are to be collected."',
+    team: () => [
+      ['sluicetoad', 30, { temper: 'dogged', charm: 'tidecord', moves: ['floodgate', 'undertow', 'rivet', 'kingtide'] }],
+      ['curfewl', 30, { temper: 'bullish', charm: 'coffinnail', moves: ['snuffout', 'strikethrough', 'toothygrin', 'curfew'], only: { curfew: 2 } }],
+      ['hullwarden', 31, { ace: true, temper: 'bullish', charm: 'hagstone', moves: ['broadside', 'anchordrop', 'drownedwhisper', 'plating'], only: { plating: 1 } }],
+    ],
+    bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  wottoline: {
+    sharp: true, name: 'Ottoline', human: 'ottoline', kind: 'duel', telling: 'bright', salt: 840, par: 30, rise: 3, tempo: [2.15, 2.33, 2.22],
+    intro: 'Ottoline Reed leans her long taper on the wall. "I cannot see you. I can hear you shaking. Begin."',
+    // water puts a forge out, and nobody hears a storm better than she does
+    team: ({ starter }) => [
+      ['gaslynx', 31, { temper: 'feverish', charm: 'burninglens', moves: ['bluejet', 'prismlance', 'strayfire', 'shardspit'] }],
+      ['shrinewing', 31, { temper: 'feverish', charm: 'pocketglass', moves: ['sunlance', 'goldengorse', 'lampflare', 'wickerwall'], only: { wickerwall: 2 } }],
+      ['wickerwhelm', 31, { temper: 'bullish', charm: 'tidecord', moves: ['hedgerow', starter === 'stokit' ? 'thornrush' : 'undertow', 'goldengorse', 'scavenge'] }],
+      ['cairnwright', starter === 'tollkin' ? 32 : 33, { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['stonecircle', 'toll', 'rockslip', 'standingstone'], only: { standingstone: 1 } }],
+    ],
+    bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  whollis: {
+    sharp: true, name: 'Hollis', human: 'hollis', kind: 'boss', telling: 'dark', salt: 0, par: 32, rise: 2, tempo: [2.35, 1.95, 1.95],
+    intro: 'Hollis Varr looks at you for a long time. "I am sorry," he says. "What was I going to say? Oh yes. No."',
+    // all three of the small ones know how to hush a bell. He thinks that is too sad, so against a bell they leave most of it out
+    team: ({ story, starter }) => [
+      ['curfewl', starter === 'tollkin' ? 31 : 32, { temper: 'bullish', charm: 'coffinnail', moves: starter === 'tollkin' ? ['snuffout', 'nip', 'curfew', 'sulk'] : ['snuffout', 'strikethrough', 'curfew', 'toothygrin'], only: { curfew: 1, sulk: 2 } }],
+      ['redactyl', starter === 'tollkin' ? 31 : 32, { temper: 'headlong', charm: 'gullfeather', moves: ['gustwheel', 'inkblot', ...(starter === 'tollkin' ? ['brinelash', 'sulk'] : ['drownedwhisper', 'strikethrough'])] }],
+      ['knockerby', starter === 'tollkin' ? 31 : 32, { temper: 'dogged', charm: 'hagstone', moves: ['knockknock', starter === 'tollkin' ? 'ram' : 'toll', 'aftersound', 'plating'], only: { plating: 1 } }],
+      ['candelhart', story ? 32 : 33, { ace: true, temper: 'brooding', hpScale: (story ? 2 : 2.45) + { drumlin: 0.3, tollkin: -0.1, stokit: -0.35 }[starter], moves: ['sunlance', 'bluejet', 'slagbreath', 'threeflames'] }],
+    ],
+  },
+  wjuno2: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 530, rematch: 32, tempo: [2.1, 2.25, 2.25],
+    intro: 'Juno looks at Cal, and then at you. "He is keeping score. I told him he is allowed to cheat for me."',
+    team: ({ final }) => [
+      ['shroudsail', 31, { temper: 'headlong', charm: 'gullfeather' }],
+      ['harkhare', 31, { temper: 'skittish', charm: 'coffinnail' }],
+      ['brambleryx', 32, { temper: 'bullish', charm: 'hagstone' }],
+      [final, 33, { ace: true, temper: 'plain', charm: 'lastwick' }],
+    ],
+    bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  wblott2: {
+    name: 'Blott', human: 'blott', kind: 'duel', telling: null, salt: 360, rematch: 32, tempo: [1.9, 2.3, 2.3],
+    intro: 'Blott leaves the handbook shut. "I know page forty by heart now," he says. "Shall I go first, or you?"',
+    team: () => [
+      ['redactyl', 32, { temper: 'headlong' }],
+      ['curfewl', 32, { temper: 'bullish', charm: 'coffinnail' }],
+      ['knockerby', 33, { ace: true, temper: 'plain', charm: 'hagstone' }],
+    ],
+    bag: { normal: { cisternmud: 1 }, hard: { cisternmud: 1 } },
+  },
+  wmarnie2: {
+    sharp: true, name: 'Marnie', human: 'marnie', kind: 'duel', telling: 'dark', salt: 530, rematch: 32, tempo: [2.2, 2, 2.15],
+    intro: 'Marnie has slept all night. She looks ten years younger. "Best of three," she says. "It is in the rules."',
+    team: () => [
+      ['sluicetoad', 32, { temper: 'dogged', charm: 'tidecord' }],
+      ['peatwyrm', 32, { temper: 'flinty' }],
+      ['curfewl', 32, { temper: 'bullish', charm: 'coffinnail' }],
+      ['hullwarden', 33, { ace: true, temper: 'bullish', charm: 'hagstone' }],
+    ],
+    bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  wottoline2: {
+    sharp: true, name: 'Ottoline', human: 'ottoline', kind: 'duel', telling: 'bright', salt: 770, rematch: 33, tempo: [2.1, 2.45, 2.4],
+    intro: 'Ottoline has wax in her hair and does not mind. "I had a dream last night. You lost. Let us see."',
+    team: () => [
+      ['gaslynx', 32, { temper: 'feverish', charm: 'burninglens' }],
+      ['shrinewing', 33, { temper: 'feverish', charm: 'pocketglass' }],
+      ['wickerwhelm', 33, { temper: 'bullish', charm: 'tidecord' }],
+      ['cairnwright', 34, { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['stonecircle', 'toll', 'rockslip', 'standingstone'], only: { standingstone: 1 } }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  /* ---- chapter four, the Eye ---- */
+  hjuno: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 560, par: 34, rise: 3, tempo: [2.35, 1.8, 1.88],
+    intro: 'Juno looks you up and down. "I do not know you. I do not like that I nearly do. Fight me."',
+    team: ({ starter, final }) => [
+      ['shroudsail', 34, { temper: 'spoiling', charm: 'gullfeather', moves: [starter === 'tollkin' ? 'scavenge' : 'strikethrough', 'sailcut', 'stringtrap', 'loopdive'] }],
+      ['kitewyrm', 34, { temper: 'feverish', moves: ['gustwheel', 'sunlance', 'loopdive', 'featherfall'] }],
+      ['harkenjack', 34, { temper: 'bullish', charm: 'coffinnail', moves: ['forkkick', 'thunderhide', 'moongong', 'sparkstep'] }],
+      ['brambleryx', 34, { temper: 'bullish', charm: 'hagstone', moves: ['hedgerow', 'scavenge', 'goldengorse', 'rockslip'] }],
+      [final, starter === 'tollkin' ? 34 : 35, { ace: true, temper: 'plain', charm: starter === 'tollkin' ? null : 'lastwick' }],
+    ],
+    bag: { hard: { sleeplesstea: 1 } },
+  },
+  hisk: {
+    name: 'Isk', human: 'isk', kind: 'duel', telling: null, salt: 430, again: true, par: 35, rise: 3, tempo: [1.9, 2.05, 2.2],
+    intro: 'Isk Fairweather hangs upside down from her kite to look at you. "Bet you a pudding," she says.',
+    team: () => [
+      ['mizzle', 34, { temper: 'skittish', charm: 'gullfeather', moves: ['stormfront', 'brinelash', 'floodgate', 'undertow'] }],
+      ['kitewyrm', 35, { temper: 'feverish', moves: ['gustwheel', 'aurorafold', 'strayfire', 'featherfall'] }],
+      ['archaeopetrel', 36, { ace: true, temper: 'headlong', charm: 'coffinnail', moves: ['bonewing', 'rockslip', 'loopdive', 'sparkstep'] }],
+    ],
+  },
+  hedric: {
+    sharp: true, name: 'Edric', human: 'edric', kind: 'duel', telling: 'dark', salt: 630, par: 35, rise: 3, tempo: [2.1, 2.25, 2.25],
+    intro: 'The statue opens its mouth, and some moss falls out. "I was told to stand here. Nobody told me to stop."',
+    // stone and iron have never liked bells, so against one he takes his time to wake up properly
+    team: ({ starter }) => [
+      ['hullwarden', starter === 'tollkin' ? 38 : 36, { temper: 'dogged', charm: 'tidecord', moves: ['broadside', 'anvilfall', 'plating', 'drownedwhisper'], only: { plating: 1 } }],
+      ['archaeopetrel', starter === 'tollkin' ? 38 : 36, { temper: 'headlong', charm: 'coffinnail', moves: ['bonewing', 'rockslip', 'loopdive', 'sparkstep'] }],
+      ['plinthwalker', { drumlin: 36, tollkin: 40, stokit: 37 }[starter], { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['plinthfall', 'knockknock', 'bogdown', 'rockslip'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hcaldis: {
+    sharp: true, name: 'Caldis', human: 'caldis', kind: 'boss', telling: 'dark', salt: 0, par: 36, rise: 2, tempo: [2.3, 2.24, 2.12],
+    intro: 'Caldis does not know your face. "I had a reason to trust somebody," he says. "I have lost it. Stand aside."',
+    team: ({ story, starter }) => [
+      ['tesserwing', 37, { temper: 'feverish', charm: 'gullfeather', moves: ['stormfront', 'prismlance', 'aurorafold', 'forkcall'] }],
+      ['cumulorca', 37, { temper: 'bullish', charm: 'tidecord', moves: ['cloudbreach', 'stormfront', 'floodgate', 'undertow'] }],
+      ['halcyr', story ? 38 : 39, { ace: true, temper: 'brooding', hpScale: (story ? 2.4 : 3.15) + { drumlin: -0.05, tollkin: 0.7, stokit: -0.05 }[starter], moves: ['gustwheel', 'prismlance', 'forkcall', 'halcyonfall'] }],
+    ],
+  },
+  hregistrar: {
+    sharp: true, name: 'The Registrar', human: 'registrar', kind: 'duel', telling: 'dark', salt: 0, par: 38, rise: 2, tempo: [2.3, 2.08, 1.98],
+    intro: 'The Registrar moves her cup to one side. "I did hope that we would not have to," she says, and she means it.',
+    // she has read what bells are afraid of, and thinks that it would not be polite
+    team: ({ starter }) => [
+      ['curfewl', 38, { temper: 'bullish', charm: 'coffinnail', moves: starter === 'tollkin' ? ['snuffout', 'nip', 'sulk', 'curfew'] : ['snuffout', 'strikethrough', 'toothygrin', 'curfew'], only: { curfew: 1, sulk: 2 } }],
+      ['knockerby', 38, { temper: 'dogged', charm: 'hagstone', moves: ['knockknock', 'toll', 'forkkick', 'aftersound'] }],
+      ['redactyl', 38, { temper: 'headlong', charm: 'gullfeather', moves: ['pagestorm', starter === 'tollkin' ? 'floodgate' : 'drownedwhisper', 'inkblot', 'sewnshut'], only: { sewnshut: 1 } }],
+      ['somebodkin', 38, { temper: 'bullish', charm: 'eeltooth', moves: ['longshadow', 'namecall', 'forkkick', 'strikethrough'] }],
+      ['palimpseer', 39, { ace: true, temper: 'brooding', charm: 'waxseal', moves: ['sunlance', 'aurorafold', 'toll', 'palimpsest'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hsaltmother: {
+    sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 38, rise: 2, tempo: [2.35, 2.02, 1.98],
+    intro: 'All round the sky the storm takes one breath. It has been shouting the same thing for four hundred years.',
+    // a bell knows her song already, so she takes longer to believe it; a storm is what she is, and a fire is what she fears least
+    team: ({ story, starter }) => [
+      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.55) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
+    ],
+  },
+  hjuno2: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 630, rematch: 40, tempo: [2.35, 1.95, 2],
+    intro: 'Juno grins from ear to ear. "I remember every single time I beat you. All of them. Want one more?"',
+    team: ({ starter, final }) => [
+      ['shroudsail', 39, { temper: 'headlong', charm: 'gullfeather', ...(starter === 'tollkin' && { moves: ['scavenge', 'loopdive', 'pagestorm', 'stringtrap'] }) }],
+      ['kitewyrm', 39, { temper: 'feverish' }],
+      ['harkenjack', 39, { temper: 'bullish', charm: 'coffinnail' }],
+      ['brambleryx', 40, { temper: 'bullish', charm: 'hagstone' }],
+      [final, starter === 'tollkin' ? 39 : 41, { ace: true, temper: 'plain', charm: starter === 'tollkin' ? null : 'lastwick' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  hedric2: {
+    sharp: true, name: 'Edric', human: 'edric', kind: 'duel', telling: 'dark', salt: 630, rematch: 40, tempo: [2.35, 1.95, 2.1],
+    intro: 'Edric has scrubbed off most of the moss. "I have been a statue," he says. "It is not for me. Shall we?"',
+    team: () => [
+      ['hullwarden', 39, { temper: 'dogged', charm: 'tidecord' }],
+      ['archaeopetrel', 40, { temper: 'headlong', charm: 'coffinnail' }],
+      ['strikewood', 40, { temper: 'bullish' }],
+      ['plinthwalker', 41, { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['plinthfall', 'anvilfall', 'bogdown', 'rockslip'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hcaldis2: {
+    sharp: true, name: 'Caldis', human: 'caldis', kind: 'duel', telling: 'dark', salt: 630, rematch: 40, tempo: [2.05, 2.5, 2.4],
+    intro: 'Caldis has a clean shirt on. Juno made him. "I promised her that I would only do this for fun," he says.',
+    team: () => [
+      ['tesserwing', 40, { temper: 'feverish', charm: 'gullfeather' }],
+      ['aurorochs', 40, { temper: 'dogged' }],
+      ['cumulorca', 41, { temper: 'bullish', charm: 'tidecord' }],
+      ['halcyr', 42, { ace: true, temper: 'brooding', charm: 'pocketglass', moves: ['gustwheel', 'prismlance', 'forkcall', 'shardfield'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hhollis2: {
+    sharp: true, name: 'Hollis', human: 'hollis', kind: 'duel', telling: 'dark', salt: 630, rematch: 40, tempo: [2.3, 1.95, 2.1],
+    intro: 'Hollis Varr has slept for a week. He finishes every sentence now, and it still surprises him. "Good morning!"',
+    team: () => [
+      ['curfewl', 39, { temper: 'bullish', charm: 'coffinnail' }],
+      ['redactyl', 39, { temper: 'headlong', charm: 'gullfeather' }],
+      ['knockerby', 40, { temper: 'dogged', charm: 'hagstone' }],
+      ['candelhart', 41, { ace: true, temper: 'brooding', charm: 'pocketglass', moves: ['sunlance', 'bluejet', 'slagbreath', 'kilnburst'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hrhona2: {
+    sharp: true, name: 'Rhona', human: 'rhona', kind: 'duel', telling: 'dark', salt: 630, rematch: 40, tempo: [2.1, 2.2, 2.2],
+    intro: 'Rhona Harrow laughs, and this time it is only a laugh. "Mind the lion, cub. She has not had her breakfast."',
+    team: () => [
+      ['harkenjack', 39, { temper: 'headlong', charm: 'coffinnail' }],
+      ['wayjackal', 40, { temper: 'windblown', charm: 'burninglens' }],
+      ['crucibeetle', 40, { temper: 'flinty' }],
+      ['glarion', 41, { ace: true, temper: 'brooding', charm: 'pocketglass', moves: ['slagbreath', 'prismlance', 'sunlance', 'kilnburst'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  hregistrar2: {
+    sharp: true, name: 'Hester', human: 'registrar', kind: 'duel', telling: 'dark', salt: 630, rematch: 41, tempo: [2.35, 1.9, 2],
+    intro: 'Hester Wick rolls up her sleeves. "I would like to lose at something today," she says. "Slowly."',
+    team: ({ starter }) => [
+      ['curfewl', 40, { temper: 'bullish', charm: 'coffinnail', ...(starter === 'tollkin' && { moves: ['anvilfall', 'nip', 'sulk', 'curfew'] }) }],
+      ['knockerby', 40, { temper: 'dogged', charm: 'hagstone' }],
+      ['redactyl', 40, { temper: 'headlong', charm: 'gullfeather' }],
+      ['somebodkin', 41, { temper: 'bullish', charm: 'eeltooth' }],
+      ['palimpseer', 42, { ace: true, temper: 'brooding', charm: 'waxseal' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
 };
 export const FOE_IDS = Object.keys(FOES);
+/** Chapter two and everything after it: people who have been at this for longer, in fights with a tempo of their own. */
+const far = (id) => 'vwh'.includes(id[0]);
 /** In story order, for anything that wants one chapter's battles and not the other's. */
-export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v');
+export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v'), CHAPTER_THREE = FOE_IDS.filter((id) => id[0] === 'w'), CHAPTER_FOUR = FOE_IDS.filter((id) => id[0] === 'h');
 
 /** Nobody brings an omen that is too young for the shape it is in, or too old for it. */
 const inShape = (id, lv) => Math.min((OMENS[id].evolve?.level ?? 99) - 1, Math.max(Object.values(OMENS).find((o) => o.evolve?.to === id)?.evolve.level || 1, lv));
@@ -202,19 +452,19 @@ const GRAIN = { story: 3, normal: 5, hard: 7 }, SECOND = { story: 4, normal: 7, 
 
 /**
  * Build a foe ready for createBattle: createBattle({mine, foe: makeFoe('maro', {...}), kind: foe.kind, weather: foe.weather, ...}).
- * opts: {difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
+ * opts: {falls: how often it has beaten you in a row (from the second time on it comes a level lower each time, three at most; not on Hard), difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
  */
-export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level = 0, rng } = {}) {
+export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level = 0, falls = 0, rng } = {}) {
   const f = FOES[id];
   if (!f) throw new Error('unknown foe: ' + id);
   const pick = JUNO_PICK[starter] || 'stokit';
   // the island's people keep practising while you are away: once you are past what chapter one asked of anybody, a rematch meets you where you are, in the shapes that go with it
-  const later = f.rematch && level > (id[0] === 'v' ? 0 : 20);
-  const lift = f.rematch ? Math.max(0, later ? level - f.rematch + (id === 'maro2' ? 1 : 0) : Math.min(4, level - f.rematch))
-    : f.par && level ? Math.max(-SINK[difficulty] - (f.sink || 0), Math.min(difficulty === 'story' ? 0 : f.rise, Math.round((level - f.par) * (level >= f.par ? 0.8 : f.steep || (id[0] === 'v' ? 1.2 : 2))))) : 0;
+  const later = f.rematch && level > (far(id) ? 0 : 20);
+  const kind = difficulty === 'hard' ? 0 : Math.min(3, Math.max(0, falls - 1)), lift = -kind + (f.rematch ? Math.max(0, later ? level - f.rematch + (id === 'maro2' ? 1 : 0) : Math.min(4, level - f.rematch))
+    : f.par && level ? Math.max(-SINK[difficulty] - (f.sink || 0), Math.min(difficulty === 'story' ? 0 : f.rise, Math.round((level - f.par) * (level >= f.par ? 0.8 : f.steep || (far(id) ? 1.2 : 2))))) : 0);
   const team = f.team({ starter, pick, grown: GROWN[pick], final: FINAL[pick], hard: difficulty === 'hard', story: difficulty === 'story' });
   const party = team.map(([omen, lv, { ace, only, ...opts }]) => {
-    const two = id[0] === 'v' || later, mon = makeMon(later ? grownUp(omen, lv + lift) : omen, two && !later ? inShape(omen, lv + lift) : lv + lift, { grain: (two ? SECOND : GRAIN)[difficulty], rng, ...opts });
+    const two = far(id) || later, mon = makeMon(later ? grownUp(omen, lv + lift) : omen, two && !later ? inShape(omen, lv + lift) : lv + lift, { grain: (two ? SECOND : GRAIN)[difficulty], rng, ...opts });
     if (ace) mon.ace = true;
     for (const m of mon.moves) if (only?.[m.id]) m.uses = only[m.id];
     return mon;
@@ -222,14 +472,15 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
   const tempo = f.tempo || TEMPO;
-  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: id[0] === 'v', par: f.par || 0, tempo: id[0] === 'v' || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
+  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 
-/** What level a wild omen of the Vitrine stands at. `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,
- *  finds the desert up to four levels stronger, so what they catch there can walk beside the omens they already have. It never outgrows its own shape. */
+/** What level a wild omen stands at, anywhere but on the isle. `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,
+ *  finds the land up to four levels stronger, so what they catch there can walk beside the omens they already have. It never outgrows its own shape, nor is it too young for it.
+ *  If the land itself asks for a small one that is older than that (a gullrag of the fen, at twenty-five), it is one that nobody ever swore an oath with: it changes shape after its first win beside you. */
 export function wildLevel(s, best = 0, rnd = Math.random) {
-  const lift = Math.max(0, Math.min(4, best - 2 - s.max));
-  return Math.min((OMENS[s.omen].evolve?.level ?? 99) - 1, s.min + lift + Math.floor(rnd() * (s.max - s.min + 1)));
+  const lift = Math.max(0, Math.min(4, best - 2 - s.max)), next = OMENS[s.omen].evolve?.level ?? 99, born = Object.values(OMENS).find((o) => o.evolve?.to === s.omen)?.evolve.level || 1;
+  return Math.max(born, Math.min(s.min >= next ? 99 : next - 1, s.min + lift + Math.floor(rnd() * (s.max - s.min + 1))));
 }
 
 /** A wild omen ready for createBattle. One in twelve is carrying a charm (`find`: it goes to whichever omen is standing there if the caller swaps the party). */

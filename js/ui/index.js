@@ -5,7 +5,7 @@
 //   menu.open(tab?) -> resolves when closed    strike({said})    shop(stockIds,{who})
 //   battle.*  see battle.js        touch.show(bool)        title.show({hasSave, savedAt?, scene?}) -> {action,name,look,difficulty}
 //   toast(text,{icon})   fade(to,secs)   card({title,sub})   pickOmen(ids) -> id
-//   travel('isle'|'vitrine') -> true to sail   sail({from,to,title,sub}) -> { progress(k,line), done() }   see voyage.js        survey() -> resolves when the chart of the land that stands is ready
+//   travel() -> id of the place chosen, or null   travel('isle') -> true to sail   sail({from,to,title,sub}) -> { progress(k,line), done() }   see voyage.js        survey() -> resolves when the chart of the land that stands is ready
 //   hud.race(run|null)   see run.js       hud.prompt('Turn the mirror') beside a mirror shows which way the glass stands       menu.retell()  the Lull's page comes back       menu.turnTo(leaf) before menu.open('ledger')
 //   busy: true while any panel that needs the player's attention is open (main.js: G.input.enabled = !G.ui.busy)
 //
@@ -23,6 +23,7 @@ import { createTouch } from './touch.js';
 import { createTitle } from './title.js';
 import { createHints } from './hints.js';
 import { beyond } from '../core/yonder.js';
+import { ports } from './place.js';
 import { createDrag } from './drag.js';
 import { ASPECTS } from '../data/aspects.js';
 import { OMENS } from '../data/omens.js';
@@ -98,5 +99,5 @@ export function createUI(G, { mount = document.body } = {}) {
 
   /** The slow part of a new land's chart, for whoever holds the loading page up meanwhile. */
   const survey = () => hud.maps.ready();
-  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, ask, notice, hints, pickOmen, travel: async (to) => voyage()?.travel(to) ?? true, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
+  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
 }

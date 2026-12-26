@@ -1,9 +1,13 @@
 // The regions of the coast, and everything that changes with them: which land is built, who lives there, what is heard, where you wake after a lost battle.
 // The rest of the game never asks "which chapter is this?". It asks
 //   G.region   the row of this table for where you are          G.here   what you have found, charted and opened where you are
-//   G.travel('isle' | 'vitrine')   to sail to the other one (js/main.js)
+//   G.travel('isle' | 'vitrine' | 'tapersea' | 'eye')   to sail to another one (js/main.js)          portsOf(state)   where the boat goes from here, as far as the story is
 //
 // A row:
+//   chapter   1 to 4: which chapter is told there. js/core/yonder.js fetches what the later ones share (charts, moves, people) no earlier than it has to
+//   store     where what you find there is written down: null = in the journey itself (the isle, as in every old save), otherwise G.state[store]: 'two' | 'three' | 'four'
+//   beats     the chapter's flags in order          after, sailed   the flag after which Captain Finch may speak of the place, and the one that says you have agreed to go
+//   held      (flags) => true while no boat leaves from there          shut   true: the land does not exist yet. Nobody sails there, and a save that says so goes on on the isle
 //   world()   -> { createWorld(G) }     the land. Same interface as js/world/index.js (CONTRACT.md section 6, CONTRACT2.md section G); world.layout is its plan
 //   story()   -> { createStory(G) }     the story told there. Same interface as js/story/index.js; may add dispose() and safe (a Set of flags after which
 //                                       a save in the middle of a scene is a fair place to wake up)
@@ -19,9 +23,13 @@
 //   song(zone, hour, flag), fight(foe), ambience, still    music while walking, music for a battle, the sound of the air, the sound of it under the title
 //   storm     what a squall over the land is called once a battle starts in it: rain and thunder, or a wall of dust
 //   hail      four short lines for the loading page, in the order the work is done          card  { title, sub } for the page you see on the way there
+
+/** What other teams are still making: the real file if it is here, a plain one until then. tests/region.test.mjs says when a line no longer needs its second half; none may be left when the game goes out. */
+export const either = (real, plain) => real().catch((e) => { if (!/failed to fetch|error loading|importing a module|imported from \S*(region|yonder|(creatures|humans)\/index)\.js/i.test(e.message)) console.error('a file is here but does not work:', e); return plain(); });
+
 export const REGIONS = {
   isle: {
-    id: 'isle', name: 'Gannet’s Rest',
+    id: 'isle', name: 'Gannet’s Rest', chapter: 1, store: null, beats: ['start', 'oath', 'juno1', 'cloak', 'sable', 'maro', 'forgot', 'caldis', 'end'], after: null, sailed: null,
     world: () => import('./world/index.js'),
     story: () => import('./story/index.js'),
     title: () => import('./ui/title-scene.js'), zones: () => import('./world/layout.js').then((m) => m.ZONES),
@@ -36,7 +44,7 @@ export const REGIONS = {
     hail: ['Waking the legends', 'Raising the lighthouse', 'Reading the tide tables', 'Trimming the wicks'], card: { title: 'Gannet’s Rest', sub: 'The Patient Anne, bound for Lowbell' },
   },
   vitrine: {
-    id: 'vitrine', name: 'The Vitrine',
+    id: 'vitrine', name: 'The Vitrine', chapter: 2, store: 'two', beats: ['vsail', 'vland', 'vtown', 'vboard', 'vjuno', 'vposy', 'vkiln', 'vkeeper', 'vharrow', 'vtell', 'vend'], after: 'end', sailed: 'vsail',
     world: () => import('./vitrine/index.js'),
     story: () => import('./story/two.js'),
     title: () => import('./ui/title-sands.js'), zones: () => import('./vitrine/layout.js').then((m) => m.ZONES),
@@ -50,14 +58,55 @@ export const REGIONS = {
     stranded: 'No way up from here. Settings has a button that carries you back.',
     hail: ['Waking the legends', 'Digging the road out of the sand', 'Asking where the sea went', 'Polishing the glass'], card: { title: 'The Vitrine', sub: 'The Patient Anne, bound for Far Landing' },
   },
+  tapersea: {
+    id: 'tapersea', name: 'Tapersea', chapter: 3, store: 'three', beats: ['wsail', 'wland', 'wcity', 'whook', 'wjuno', 'woffice', 'wfen', 'wcal', 'wkeeper', 'wboss', 'wtell', 'wend'], after: 'vend', sailed: 'wsail',
+    world: () => import('./tapersea/index.js'),
+    story: () => import('./story/three.js'),
+    title: () => import('./ui/title-tapersea.js'), zones: () => import('./tapersea/layout.js').then((m) => m.ZONES),
+    omens: ['blotwink', 'douterel', 'gaslynx', 'nobodkin', 'knockerby', 'sedgeotter', 'sluicetoad', 'peatwyrm', 'wickerwhelm', 'shrinewing', 'gullrag', 'sulkie', 'gorselope', 'cairnling', 'nettlewick', 'shroudsail', 'harkhare', 'brambleryx', 'hullwarden', 'curfewl', 'cairnwright', 'redactyl', 'candelhart', 'thundermoor', 'steepletide', 'grimforge'],
+    people: ['hero', 'juno', 'finch', 'biscuit', 'dorrit', 'jory', 'blott', 'silas', 'marnie', 'sable', 'caldis', 'ottoline', 'hollis', 'registrar', 'clerk'], visitors: () => [], looks: { juno: 'C', caldis: 'B' },
+    landing: 'landing', firm: ['spawn', 'square', 'loft', 'officeWindow', 'eelrow', 'southQuay', 'reedLane', 'punt', 'wheel1', 'wheel3', 'drainYard', 'stairFoot', 'arena'],
+    mends: { who: 'dorrit', from: 'wland', say: 'Your omens are hurt. Dorrit mends them for free, at the Sleepless Arms on Candle Square.' },
+    home: { point: 'inn', who: 'dorrit', name: 'Dorrit Finn', lines: (lost) => ['Two clerks carried you in out of the rain. We have no beds, so you had the table.', lost ? `Your omens are mended. You dropped ${lost} salt on the way.` : 'Your omens are mended. Mind the wet steps.'] },
+    song: (zone, hour, flag) => (zone === 'roofs' ? 'wroof' : zone === 'office' ? 'woffice' : zone === 'drain' ? 'wdrain' : ['reeds', 'marsh', 'chapel'].includes(zone) ? 'wfen' : 'wtown'),
+    fight: (foe) => (foe.kind === 'boss' ? 'wboss' : foe.human === 'ottoline' ? 'wkeeper' : 'battle'), ambience: 'tapersea', still: 'tapersea', storm: 'squall',
+    stranded: 'No way on from here. Step into the water and it carries you back.',
+    hail: ['Waking the legends', 'Counting the chimneys', 'Hanging out the lanterns', 'Taking a number'], card: { title: 'Tapersea', sub: 'The Patient Anne, bound for Eelgate Stairs' },
+  },
+  eye: {
+    id: 'eye', name: 'The Eye', chapter: 4, store: 'four', beats: ['hsail', 'hland', 'hhush', 'hkite', 'hjuno', 'hpages', 'hcal', 'hname', 'hstorm', 'htell', 'hend'], after: 'wend', sailed: 'hsail', held: (f) => !f.hname, shut: true,          // shut until js/eye/index.js and js/story/four.js are in
+    world: () => import('./eye/index.js'),
+    story: () => import('./story/four.js'),
+    title: () => either(() => import('./ui/title-eye.js'), () => ({ createTitleScene: () => null })), zones: () => import('./eye/layout.js').then((m) => m.ZONES),
+    omens: ['harkenjack', 'crucibeetle', 'wayjackal', 'somebodkin', 'petrelic', 'archaeopetrel', 'hailfellow', 'errata', 'palimpseer', 'mizzle', 'cumulorca', 'strikewood', 'forgetmeknot', 'plinthwalker', 'aurorochs', 'shroudsail', 'brambleryx', 'kitewyrm', 'hullwarden', 'tesserwing', 'halcyr', 'curfewl', 'redactyl', 'knockerby', 'saltmother', 'thundermoor', 'steepletide', 'grimforge'],
+    people: ['hero', 'juno', 'finch', 'biscuit', 'nan', 'peggy', 'tam', 'isk', 'edric', 'caldis', 'registrar'], visitors: (f) => (f.hcal ? ['posy', 'rhona', 'maro', 'oda', 'ottoline', 'hollis', 'tully', 'blott'] : []), looks: { juno: 'D', registrar: 'B' },          // Caldis wears his coat again
+    landing: 'landing', firm: ['landing', 'hush', 'perch', 'fleet', 'strikes', 'paperwood', 'bridge', 'arena'],
+    mends: { who: 'nan', from: 'hhush', say: 'Your omens are hurt. Nan Hollow mends them for free, in the middle of Hush.' },
+    home: { point: 'hush', who: 'nan', name: 'Nan Hollow', lines: (lost) => ['The wind set you down on my step. It does that, with people it likes.', lost ? `Your omens are mended. ${lost} salt fell out of your pocket. It is still falling.` : 'Your omens are mended. Sit a while, if you want to.'] },
+    song: (zone) => (zone === 'hush' ? 'htown' : zone === 'air' ? 'hfly' : 'hisle'),
+    fight: (foe) => (foe.id === 'saltmother2' ? 'hboss2' : foe.kind === 'boss' ? 'hboss' : foe.human === 'registrar' ? 'hkeeper' : 'battle'), ambience: 'eye', still: 'eye', storm: 'squall',
+    stranded: 'No way on from here. Step off the edge, and the wind carries you back.',
+    hail: ['Waking the legends', 'Asking the storm to wait', 'Hanging the islands up', 'Finding your feet'], card: { title: 'The Eye', sub: 'The Patient Anne, bound for the Long Storm' },
+  },
 };
 
-/** Tunes the sound team has not delivered yet, and what plays meanwhile. Empty: they all have their own now. Unknown ids that are not here are simply silent. */
-export const MEANWHILE = {};
+/** Tunes the sound team has not delivered yet, and what plays meanwhile. Only ids the sound engine does not know are looked up here. */
+export const MEANWHILE = { wtown: 'vtown', wroof: 'vroute', wfen: 'night', woffice: 'vkiln', wdrain: 'vkiln', wkeeper: 'keeper', wboss: 'boss', wtell: 'vtell', hsail: 'title', htown: 'vtown', hfly: 'vroute', hisle: 'vnight', hkeeper: 'keeper', hboss: 'boss', hboss2: 'boss', htell: 'vtell', hend: 'title' };
 
-/** 'isle' | 'vitrine' for a save or a running state. Every save from chapter one says nothing, and means the isle. */
-export const regionOf = (s) => (s && Object.hasOwn(REGIONS, s.region) ? s.region : 'isle');
-/** The Vitrine's own counters on a new journey. charted, mirrors and race turn up when there is something to write in them. */
-export const freshTwo = () => ({ shards: [], chests: [], stones: [], pos: null });
-/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two in the Vitrine. */
-export const hereOf = (s) => (regionOf(s) === 'isle' ? s : (s.two ||= freshTwo()));
+const ALL = Object.values(REGIONS);
+/** The id of the region a save or a running state is in. Every save from chapter one says nothing, and means the isle. */
+export const regionOf = (s) => (s && Object.hasOwn(REGIONS, s.region) && !REGIONS[s.region].shut ? s.region : 'isle');
+/** A region's own counters on a new journey. charted, mirrors, race, splits, water and sung turn up when there is something to write in them. */
+export const freshHere = () => ({ shards: [], chests: [], stones: [], pos: null });
+/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two, three or four elsewhere. */
+export const hereOf = (s, id = regionOf(s)) => (REGIONS[id].store ? (s[REGIONS[id].store] ||= freshHere()) : s);
+/** Has this journey ever been anywhere but the isle? */
+export const abroad = (s) => ALL.some((R) => R.store && s?.[R.store]);
+/** Where the boat goes from here, in the order of the chapters: every place you have sailed to before. The first voyage to each belongs to the story. Empty: no boat (nowhere to go yet, or it cannot leave). */
+export const portsOf = (s) => { const f = s?.flags || {}, at = regionOf(s); return REGIONS[at].held?.(f) ? [] : ALL.filter((R) => R.id !== at && !R.shut && (R.sailed ? f[R.sailed] : ALL.some((q) => q.sailed && f[q.sailed]))).map((R) => R.id); };
+/** The place Captain Finch has news of: you may go there, and never have. null: none. */
+export const newPort = (s) => { const f = s?.flags || {}; return ALL.find((R) => R.after && !R.shut && f[R.after] && !f[R.sailed])?.id || null; };
+/** The last chapter this journey can get to without coming back to the title page. */
+export const reachOf = (s) => Math.max(REGIONS[regionOf(s)].chapter, ...ALL.filter((R) => R.after && !R.shut && s?.flags?.[R.after]).map((R) => R.chapter));
+/** The last chapter there is. */
+export const lastChapter = () => Math.max(...ALL.filter((R) => !R.shut).map((R) => R.chapter));

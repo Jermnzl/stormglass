@@ -1,26 +1,27 @@
 // Who does what, on which line, and where the lens looks meanwhile. The words are in script2.js, the comings and goings in two.js; this is what makes a scene out of the two.
 //
-//   const act = createActing(t, places)      t: createTeller's; places: what two.js has worked out for itself
+//   const act = createActing(t, places, lines?)      t: createTeller's; places: what two.js has worked out for itself; lines(tools): another chapter's own list instead of the one below (acting3.js)
+//                              places.rest(id)  what somebody goes back to when a scene lets go of them, if not to standing about: asleep, say
 //   act.onLine(text, who)      called the moment a line is said, before it is written out. The first entry of LINES whose pattern fits is played; true = the lens stays where that put it
 //   act.mark(id, place|null)   somebody stands there now, whatever two.js says       act.at(id, place)  -> where they stand
 //   act.pose(id, clip|null)    sitting, kneeling, asleep: held until taken back, also while they talk
-//   act.walk(id, [places], { v, clip })      on foot, there and then       act.look(id|[ids], place|null)   eyes (and feet) to a thing rather than to whoever talks
+//   act.walk(id, [places], { v, clip })      on foot, there and then       act.enter(id, from, [places], { v, clip })      the same, from somewhere else       act.look(id|[ids], place|null)   eyes (and feet) to a thing rather than to whoever talks
 //   act.clear()                everybody back to themselves: at the end of every scene, and behind a black screen when a scene moves on
 // tests/stage2.mjs says so when a pattern fits no line of the script any more.
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SIZE = { glarion: [4.4, 1.7], aeonstead: [2.5, 1.2], reflectre: [1.9, 0.6], kitelet: [0.7, 0.35], harkhare: [1.1, 0.4], brack: [1.74, 0.4], tully: [1.45, 0.3], posy: [1.6, 0.3], rhona: [1.86, 0.34] };
 
-export function createActing(t, places) {
-  const { G, P, v3, off, sfx, shot, hold, two, frame, flag } = t, marks = {}, poses = {}, moods = new Set(), eyes = new Set(); let fresh = new Set(), before = null, to = null, aimed = '';
+export function createActing(t, places, make) {
+  const { G, P, v3, off, sfx, shot, hold, two, frame, flag } = t, marks = {}, poses = {}, goals = {}, moods = new Set(), eyes = new Set(); let fresh = new Set(), before = null, to = null, aimed = '';
   const live = (id) => G.props?.get?.(id), rig = (id) => (id === 'hero' ? G.player?.human : live(id)?.actor), each = (ids, f) => (Array.isArray(ids) ? ids : [ids]).forEach(f);
   const pt = (x, z, up = 0) => ({ x, y: (G.world?.heightAt?.(x, z) ?? 0) + up, z }), up = (p, y) => (p ? { x: p.x, y: p.y + y, z: p.z } : null);
   /** Where somebody is, feet on the floor, or will be once they have got there. */
-  const where = (id) => { if (id === 'hero') return G.player?.pos; const n = live(id); if (n?.bound || marks[id]) return n?.bound || marks[id]; return n?.at?.y !== undefined && n.at.x < 1e8 ? n.at : t.entities.find((e) => e.id === id && e.kind !== 'trigger')?.pos; };
+  const where = (id) => { if (id === 'hero') return G.player?.pos; if (goals[id]) return goals[id]; const n = live(id); if (n?.bound || marks[id]) return n?.bound || marks[id]; return n?.at?.y !== undefined && n.at.x < 1e8 ? n.at : t.entities.find((e) => e.id === id && e.kind !== 'trigger')?.pos; };
 
   const mark = (id, p) => { if (p) marks[id] = p; else delete marks[id]; t.moved(); };
   const mood = (id, m) => { rig(id)?.setExpression?.(m || null); if (m) moods.add(id); else moods.delete(id); };
   const play = (id, clip) => rig(id)?.play?.(clip);
-  const pose = (id, clip) => { if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || 'idle'); };
+  const pose = (id, clip) => { if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || places.rest?.(id) || 'idle'); };
   const look = (ids, p) => each(ids, (id) => {
     if (id === 'hero') { if (G.player) { G.player.gaze = p || null; if (p && G.player.human?.cur?.name !== 'sit') G.player.face?.(p); } } else { const n = live(id); if (n) n.gaze = p || null; }
     if (p) { eyes.add(id); fresh.add(id); } else eyes.delete(id);
@@ -30,13 +31,17 @@ export function createActing(t, places) {
     let i = 0; n.bound = end; n.sx = n.sz = 0; n.step = n.round = false; n.actor.play(clip);
     n.drive = (dt) => {
       const q = way[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz), s = v * dt, r = n.root.rotation; n.actor.pace = v; if (n.actor.cur?.name !== clip) n.actor.play(clip); if (d > 0.05) r.y += wrap(Math.atan2(dx, dz) - r.y) * Math.min(1, dt * 6);
-      if (d > s) { n.at.x += dx / d * s; n.at.z += dz / d * s; } else { n.at.x = q.x; n.at.z = q.z; if (++i >= way.length) { n.drive = n.bound = null; mark(id, { x: q.x, y: n.at.y, z: q.z, ry: end.ry || r.y }); n.actor.play('idle'); then?.(); return; } }
+      if (d > s) { n.at.x += dx / d * s; n.at.z += dz / d * s; } else { n.at.x = q.x; n.at.z = q.z; if (++i >= way.length) { n.drive = n.bound = null; mark(id, { x: q.x, y: n.at.y, z: q.z, ry: end.ry || r.y }); n.actor.play(poses[id] || 'idle'); then?.(); return; } }
       if (G.THREE) { const p = new G.THREE.Vector3(n.at.x, n.at.y + 0.3, n.at.z), g = G.world.resolve(p, 0.05, -1).ground; if (Math.abs(g - n.at.y) < 2) n.at.y += (g - n.at.y) * Math.min(1, dt * 12); }
     };
   }
+  /** Somebody comes in from over there: put there first, and on their way once they really stand there (their body may still have to be made). */
+  function enter(id, from, way, o) {
+    mark(id, from); goals[id] = v3(way.at(-1)); const go = (k) => { if (marks[id] !== from) return void delete goals[id]; const n = live(id); if (n?.actor && n.at && Math.hypot(n.at.x - from.x, n.at.z - from.z) < 2.5) { delete goals[id]; walk(id, way, o); } else if (k < 24 && G.ui?.wait) G.ui.wait(0.05)?.then(() => go(k + 1)); else { delete goals[id]; mark(id, v3(way.at(-1))); o?.then?.(); } }; go(0);
+  }
   function clear() {
     for (const n of G.props?.live?.values?.() || []) { n.drive = n.bound = null; n.gaze = null; } if (G.player) G.player.gaze = null; eyes.clear();
-    again = null; for (const id of [...moods]) mood(id, null); for (const id in poses) pose(id, null); for (const id in marks) delete marks[id]; t.moved();
+    again = null; for (const id of [...moods]) mood(id, null); for (const id in poses) pose(id, null); for (const id in marks) delete marks[id]; for (const id in goals) delete goals[id]; t.moved();
   }
 
   /* ---------------------------------------------------------------- pictures */
@@ -48,10 +53,15 @@ export function createActing(t, places) {
     const key = id + '>' + (to || 'hero'); if (t.held(id) && (!aimed || aimed === key)) return true; const p = where(id); if (!p) return false;
     if (!to || !where(to)) { again = null; two(p, secs); } else group([id], where(to), { secs, low: 0.55, near: 1.3 }); aimed = key; return true;
   };
+  /** Is somebody's back, yours or anybody else's, between the lens and whoever is speaking, or so near that only a coat without a head can be seen? */
+  const behind = ({ from: l, look: to }, ids) => ['hero', ...Object.keys(marks)].some((id) => {
+    const m = !ids.includes(id) && (id === 'hero' ? G.player?.pos : where(id)); if (!m) return false; const dx = to.x - l.x, dz = to.z - l.z, d = Math.hypot(dx, dz) || 1, f = ((m.x - l.x) * dx + (m.z - l.z) * dz) / d, off = Math.abs((m.x - l.x) * dz - (m.z - l.z) * dx) / d;
+    return f > 0.1 && f < d - 0.5 && Math.abs(m.y + 1 - l.y) < 2.2 && off < (f < d * 0.6 ? 0.35 + f * (G.camera?.aspect > 1 ? 0.55 : 0.2) : 0.35 + f * 0.05);
+  });
   /** These people together, from about there. low: how much of each, from the top down. */
   const group = (ids, from, { secs = 1, low = 0.5, over = 0, pitch, near, turn } = {}) => {
     const who = ids.map((id) => { const p = where(id), [h, r] = SIZE[id] || [1.66, 0.3], sit = id !== 'brack' && ['sit', 'defeat'].includes(poses[id] || rig(id)?.cur?.name); return p && { x: p.x, y: p.y, z: p.z, h: poses[id] === 'sleep' ? h * 0.66 : sit ? (poses[id] === 'defeat' ? 1.5 : 1.05) : h, r, low, over }; }).filter(Boolean);
-    if (!who.length || !from) return false; aimed = ''; const s = frame.group(who, from, { pitch, near, turn }); shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn }); aimed = was; }; return hold(...ids);
+    if (!who.length || !from) return false; aimed = ''; let s = frame.group(who, from, { pitch, near, turn }); if (!turn && behind(s, ids)) { const q = frame.group(who, from, { pitch, near, turn: [36, -36, 48, -48, 64, -64, 84, -84] }); if (!behind(q, ids)) s = q; } shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn }); aimed = was; }; return hold(...ids);
   };
 
   /* ---------------------------------------------------------------- what happens on which line */
@@ -130,6 +140,7 @@ export function createActing(t, places) {
     [/^Twenty-two children, who have never/, () => places.children()], [/^The old boat creaks/, () => places.afloat()], [/^Then the water slides away/, () => view(...places.harbour(), 1.4)],
   ];
   LINES.splice(-1, 0, ...AFTER);
+  const lines = make ? make({ t, places, mark, mood, play, pose, look, walk, enter, view, group, close, hold, later, front, where, pt, up, live, rig, SIZE, poses }) : LINES;
 
   /** A few steps in front of somebody, a little to one side. They turn your way for it and bow their head over what they hold, so that the lens knows where their front will be. */
   function front(id, side = 0, cut = false) { const p = where(id), me = where('hero'); if (!p || !me) return p; const a = Math.atan2(me.x - p.x, me.z - p.z), b = a + side; look(id, { x: p.x + Math.sin(a) * 1.4, y: p.y + 0.9, z: p.z + Math.cos(a) * 1.4 }); const n = live(id); if (cut && n?.root) { n.root.rotation.y = a; n.turn = 0; n.round = false; } return { x: p.x + Math.sin(b) * 3, z: p.z + Math.cos(b) * 3 }; }
@@ -146,12 +157,12 @@ export function createActing(t, places) {
   }
 
   return {
-    LINES, marks, poses, mark, pose, mood, play, look, walk, clear, view, group, where, pt, stage, up, live, rig,
+    LINES: lines, marks, poses, mark, pose, mood, play, look, walk, enter, clear, view, group, close, later, where, pt, stage, up, live, rig,
     at: (id, p) => marks[id] || p,
     async onLine(text, w) {
       if (w) mood(w, null); const was = [...eyes]; fresh = new Set();      // a look lasts as long as the line it goes with
       for (const id in poses) { const a = rig(id); if (a && a.cur?.name !== poses[id] && !live(id)?.drive) a.play(poses[id]); }
-      const m = LINES.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; for (const id of was) if (!fresh.has(id)) look(id, null);
+      const m = lines.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; for (const id of was) if (!fresh.has(id)) look(id, null);
       if (kept || !w || w === 'hero') return kept; return close(w);
     },
   };

@@ -1,10 +1,13 @@
-// On the board: the race clock, the count of hoops, three-two-one, and the wind going past at the edges of the picture. It follows G.race (js/core/race.js) by itself.
-//   run.set({ kind: 'race', t, gates, of, best?, par?, count?, note?, mood? })      t seconds so far; gates: what became of each one so far, 'done' | 'missed'; best: your own best time; par: the time to beat;
-//   run.set({ kind: 'hoops', gates, of, ... })      run.set(null)                   count: 3, 2, 1, 0 (go) before the start; note: instead of the time to beat, mood 'good' | 'bad' its colour
+// On the board and along the wires: the race clock, the count of hoops or rings, three-two-one, and the wind going past at the edges of the picture. It follows G.race (js/core/race.js) by itself.
+//   run.set({ kind: 'race' | 'jory', t, gates, of, best?, par?, count?, note?, mood? })      t seconds so far; gates: what became of each one so far, 'done' | 'missed'; best: your own best time; par: the time to beat;
+//   run.set({ kind: 'practice' | 'whook', gates, of, ... })      run.set(null)                   count: 3, 2, 1, 0 (go) before the start; note: instead of the time to beat, mood 'good' | 'bad' its colour
 //   run.frame(dt) every frame
 import { h, clear, clamp, calm } from './dom.js';
 import { icon } from './icons.js';
 
+/** What each line of rings or gates is: against the clock or only counted, what is counted, whose time there is to beat. */
+const KINDS = { race: { timed: true, what: 'gates', faster: 'faster than Tully!' }, practice: { what: 'hoops' }, whook: { what: 'rings', round: true }, jory: { timed: true, what: 'rings', round: true, faster: 'faster than Jory!' } };
+export const kindOf = (id) => KINDS[id] || KINDS.practice;
 /** 23.42 -> '23.4', 83.42 -> '1:23.4' */
 export const lap = (s) => { const t = Math.floor(Math.max(0, s) * 10 + 1e-6), m = Math.floor(t / 600), r = (t % 600) / 10; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
 // Strokes of wind, thin at the inner end, in three takes that follow each other like drawings on twos. None of them comes nearer to the middle than the outer sixth.
@@ -16,11 +19,11 @@ export function createRun(kit) {
   let now = null, was = '', num = null, wind = 0, at = 0, passed = 0;
   function set(r) {
     now = r || null; el.hidden = !now; kit.root.classList.toggle('racing', !!now); if (!now) { was = ''; num = null; passed = 0; count.hidden = true; return; }
-    const timed = r.kind === 'race', got = r.gates || [], hit = got.filter((g) => g === 'done').length, key = [r.kind, r.of, r.best, r.par, r.note, r.mood, got].join(); if (key !== was) {
-      if (!was || !was.startsWith(r.kind)) { clear(sign, h('span', { svg: icon(timed ? 'clock' : 'hoop') })); marks.className = 'marks ' + (timed ? 'gates' : 'hoops'); } was = key;
+    const { timed, what, round = !timed } = kindOf(r.kind), got = r.gates || [], hit = got.filter((g) => g === 'done').length, key = [r.kind, r.of, r.best, r.par, r.note, r.mood, got].join(); if (key !== was) {
+      if (!was || !was.startsWith(r.kind)) { clear(sign, h('span', { svg: icon(timed ? 'clock' : 'hoop') })); marks.className = 'marks ' + (round ? 'hoops' : 'gates') + (round && r.of > 6 ? ' many' : ''); } was = key;
       clear(marks, Array.from({ length: r.of }, (_, i) => h('i' + (got[i] ? '.' + got[i] : i === got.length ? '.next' : ''))));
-      clear(note, r.note ?? (timed ? (r.best && (!r.par || r.best < r.par) ? `best ${lap(r.best)}` : r.par ? `to beat ${lap(r.par)}` : '') : 'hoops')); note.className = 'note' + (r.mood ? ' ' + r.mood : '');
-      if (!timed) time.textContent = `${hit} of ${r.of}`; el.setAttribute('aria-label', `${hit} of ${r.of} ${timed ? 'gates' : 'hoops'}`);
+      clear(note, r.note ?? (timed ? (r.best && (!r.par || r.best < r.par) ? `best ${lap(r.best)}` : r.par ? `to beat ${lap(r.par)}` : '') : what)); note.className = 'note' + (r.mood ? ' ' + r.mood : '');
+      if (!timed) time.textContent = `${hit} of ${r.of}`; el.setAttribute('aria-label', `${hit} of ${r.of} ${what}`);
       if (got.length > passed && got.at(-1) === 'done') { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } passed = got.length;
     }
     if (timed) { const t = lap(r.t || 0); if (time.textContent !== t) time.textContent = t; }
@@ -33,13 +36,13 @@ export function createRun(kit) {
   bus?.on('race:gate', ({ i, ok, split }) => { for (let j = gates.length; j < i; j++) gates[j] = 'missed'; gates[i] = ok ? 'done' : 'missed'; word = !ok ? ['missed!', 'bad'] : Number.isFinite(split) ? [(split < 0 ? '−' : '+') + lap(Math.abs(split)), split <= 0 ? 'good' : 'bad'] : null; told = word ? 1.7 : 0; });
   /** What stands beside the time: how far behind your own best you are, for a moment after each gate; and at the end, how it went. */
   function words(r) {
-    if (end && !end.quit) { const left = end.of - end.hit; if (r.on !== 'race') return left ? ['hoops'] : ['all of them!', 'good']; return left ? [`${left} missed`, 'bad'] : end.record ? ['your best yet!', 'good'] : r.par && end.secs < r.par ? ['faster than Tully!', 'good'] : [`to beat ${lap(r.par)}`]; }
-    return told > 0 && word && (r.on === 'race' || word[1] === 'bad') ? word : [];
+    if (end && !end.quit) { const left = end.of - end.hit, K = kindOf(r.on); if (!K.timed) return left ? [K.what] : ['all of them!', 'good']; return left ? [`${left} missed`, 'bad'] : end.record ? ['your best yet!', 'good'] : r.par && end.secs < r.par ? [K.faster, 'good'] : [`to beat ${lap(r.par)}`]; }
+    return told > 0 && word && (kindOf(r.on).timed || word[1] === 'bad') ? word : [];
   }
   /** Cheap: a class, a number and a clock's text. */
   function frame(dt = 0) {
-    const r = G.race; if (r && 'on' in r) { go -= dt; told -= dt; if (r.on) { const [text, mood] = words(r); set({ kind: r.on === 'race' ? 'race' : 'hoops', t: r.secs, gates, of: r.of, best: r.best, par: r.par, count: r.phase === 'count' ? r.count : go > 0 ? 0 : null, note: text, mood }); } else if (now) set(null); }
-    const p = G.player, on = !!p?.board?.on, v = on && p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0, want = on && !calm() && !kit.setting('reduceFlash', false) ? clamp((v - 8.5) / 5, 0, 1) : 0; wind += (want - wind) * 0.08; const q = Math.round(wind * 20) / 20; if (q !== at) { at = q; rush.style.opacity = q * 0.5; rush.classList.toggle('on', q > 0); }
+    const r = G.race; if (r && 'on' in r) { go -= dt; told -= dt; if (r.on) { const [text, mood] = words(r); set({ kind: r.on, t: r.secs, gates, of: r.of, best: r.best, par: r.par, count: r.phase === 'count' ? r.count : go > 0 ? 0 : null, note: text, mood }); } else if (now) set(null); }
+    const p = G.player, on = !!(p?.board?.on || p?.wire?.on), v = on && p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0, want = on && !calm() && !kit.setting('reduceFlash', false) ? clamp((v - 8.5) / 5, 0, 1) : 0; wind += (want - wind) * 0.08; const q = Math.round(wind * 20) / 20; if (q !== at) { at = q; rush.style.opacity = q * 0.5; rush.classList.toggle('on', q > 0); }
   }
   return { el, count, rush, set, frame, get on() { return !!now; } };
 }

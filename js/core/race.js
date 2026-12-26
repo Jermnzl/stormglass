@@ -1,23 +1,27 @@
 // Tully's hoops and Tully's race: a line of rings or gates down a dune, in order, against the clock.
 //   const r = await G.race.run('practice' | 'race')  -> { id, hit, of, secs, quit, best, record }
 //     Call it with no scene running. It takes you to the top, lends you a board if you have none, counts you in, and answers when you are through the last one, or have given up.
+//   Any other id is a line of rings through the air, along wires or on the wind: the land gives it as world.courses[id] = { kind: 'wire' | 'kite', start: { x, y, z, ry }, line: [{ x, y, z, ry, r, set(state) }], par? }. 'whook' are Jory's five rings, 'jory'
+//   the race over the roofs, 'hkite' and 'isk' the same on the wind. You are lent what you need, and only a long while without passing anything ends it.
 //   The land gives the lines: world.hoops [{ x, y, z, ry, r, set(state) }] and world.race [{ x, y, z, ry, w, set(state) }], in order, ry the way you ride through. States: 'idle' 'next' 'done' 'missed'
 // For the interface, all of it live:
 //   on (id | null), phase 'count' | 'ride' | 'over', count 3..1, secs, hit, missed, next (index), of, best (your fastest whole run, or null), par (Tully's own time), split (seconds behind your best at the last gate, or null)
 //   bus: 'race:start' { id, of }  'race:count' { n }  'race:go'  'race:gate' { i, ok, hit, of, secs, split }  'race:end' { ...result }
-// Your best times are kept in G.here.race = { practice, race }, the times at each gate of the best race in G.here.splits.
+// Your best times are kept in G.here.race = { [id]: seconds }, the times at each gate of the best race in G.here.splits (each region has one race against the clock: 'race', 'jory', 'isk').
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const TIMED = ['race', 'jory', 'isk'];
 const PACE = 7.4;                               // Tully's average, metres a second: he is thirteen and talks all the way down. One slip and you can still beat him
 const PATIENCE = 45, ASTRAY = 5;                // seconds without passing anything, and seconds off the board, before it is taken as given up
 
-/** hooks: { place(point, yaw) puts you there, on the board and standing still; free() lets you go; ease(quit) slows you down at the end; back(result) takes back what was lent; onBoard() } */
+/** hooks: { place(point, yaw, kind) puts you there, on the board (kind undefined) or on your feet, and standing still; free() lets you go; ease(quit) slows you down at the end; back(result) takes back what was lent; onBoard() } */
 export function createRace(G, hooks) {
   let run = null, done = null;
   /** Rings and gates as the land draws them; on a land that has not drawn them yet, only where they will stand. */
-  const course = (id) => { const W = G.world, l = id === 'practice' ? W?.hoops : W?.race; return l?.length ? l : ((id === 'practice' ? W?.points.hoops : W?.points.gates) || []).map((p) => (id === 'practice' ? { x: p.x, y: p.y + 1.2, z: p.z, ry: p.ry, r: 1.7 } : { x: p.x, y: p.y, z: p.z, ry: p.ry, w: 5 })); }, book = () => (G.here.race ||= {});
+  const course = (id) => { const W = G.world; if (W?.courses?.[id]) return W.courses[id].line; const l = id === 'practice' ? W?.hoops : W?.race; return l?.length ? l : ((id === 'practice' ? W?.points.hoops : W?.points.gates) || []).map((p) => (id === 'practice' ? { x: p.x, y: p.y + 1.2, z: p.z, ry: p.ry, r: 1.7 } : { x: p.x, y: p.y, z: p.z, ry: p.ry, w: 5 })); }, book = () => (G.here.race ||= {});
   const length = (l) => { let n = 3; for (let i = 1; i < l.length; i++) n += Math.hypot(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z); return n; };
   /** The spot to start from: just above the first one, looking through it. */
   function start(id, l) {
+    const c = G.world.courses?.[id]; if (c?.start) return { x: c.start.x, y: c.start.y, z: c.start.z, yaw: Math.atan2(l[0].x - c.start.x, l[0].z - c.start.z) };      // looking at the first one
     const a = l[0], P = G.world.points, top = id === 'practice' && P.practiceTop; if (top && Math.hypot(top.x - a.x, top.z - a.z) < 9) return { x: top.x, z: top.z, yaw: Math.atan2(a.x - top.x, a.z - top.z) };
     return { x: a.x - Math.sin(a.ry) * 2.6, z: a.z - Math.cos(a.ry) * 2.6, yaw: a.ry };
   }
@@ -26,12 +30,12 @@ export function createRace(G, hooks) {
 
   const api = {
     get on() { return run?.id || null; }, get phase() { return run?.phase || null; }, get count() { return run?.phase === 'count' ? Math.ceil(run.wait / 0.75) : 0; }, get secs() { return run ? run.secs : 0; }, get hit() { return run ? run.hit : 0; }, get missed() { return run ? run.missed : 0; }, get next() { return run ? run.next : 0; }, get of() { return run ? run.line.length : 0; },
-    get best() { return G.here.race?.[run?.id || 'race'] ?? null; }, get split() { return run?.split ?? null; }, get par() { const l = course(run?.id || 'race'); return l.length ? Math.round(length(l) / PACE) : 40; },
-    /** Standing at the top, waiting for the count. */ get held() { return run?.phase === 'count'; },
+    get best() { return G.here.race?.[run?.id || 'race'] ?? null; }, get split() { return run?.split ?? null; }, get par() { const id = run?.id || TIMED.find((k) => G.world?.courses?.[k]) || 'race', own = G.world?.courses?.[id]?.par; if (own) return own; const l = course(id); return l.length ? Math.round(length(l) / PACE) : 40; },
+    /** Is there still a gate to come within `r` metres of what near(gate) measures? For the wires: which of them this course uses. */ ahead: (near, r = 1.7) => !run || run.phase === 'over' || run.line.some((g, i) => i >= run.next && near(g) < r), /** undefined on the board, 'wire' or 'kite' */ get kind() { return run?.kind; }, /** Standing at the top, waiting for the count. */ get held() { return run?.phase === 'count'; },
     async run(id = 'race') {
       const line = course(id); if (run || line.length < 2) return { id, hit: 0, of: line.length, secs: 0, quit: true };
-      const s = start(id, line); run = { id, line, phase: 'count', wait: 3 * 0.75, secs: 0, hit: 0, missed: 0, next: 0, idle: 0, off: 0, split: null, times: [], state: [], prev: null, still: true };
-      await G.ui.fade(1, 0.35); hooks.place({ x: s.x, y: G.world.heightAt(s.x, s.z) + 0.02, z: s.z }, s.yaw); paint(); say('start', { id, of: line.length }); await G.ui.fade(0, 0.4); if (run) run.still = false;
+      const s = start(id, line); run = { id, line, kind: G.world.courses?.[id]?.kind, phase: 'count', wait: 3 * 0.75, secs: 0, hit: 0, missed: 0, next: 0, idle: 0, off: 0, split: null, times: [], state: [], prev: null, still: true };
+      await G.ui.fade(1, 0.35); hooks.place({ x: s.x, y: s.y ?? G.world.heightAt(s.x, s.z) + 0.02, z: s.z }, s.yaw, run.kind); paint(); say('start', { id, of: line.length }); await G.ui.fade(0, 0.4); if (run) run.still = false;
       return new Promise((ok) => { done = ok; });
     },
     /** Walk away from it. */ quit() { if (run && run.phase !== 'over') end(true); else if (run) shut(); },
@@ -40,10 +44,10 @@ export function createRace(G, hooks) {
   /** Through the last one, or given up. The result stands on the screen for a moment while you slow down; then whoever started it hears. */
   function end(quit) {
     const q = run, r = (q.result = { id: q.id, hit: q.hit, of: q.line.length, secs: Math.round(q.secs * 100) / 100, quit, best: book()[q.id] ?? null, record: false }); q.phase = 'over'; q.wait = quit ? 0 : 1.1;
-    if (!quit && r.hit === r.of && (!r.best || r.secs < r.best)) { r.record = !!r.best; book()[q.id] = r.best = r.secs; if (q.id === 'race') G.here.splits = q.times.map((t) => Math.round(t * 100) / 100); }
-    if (!quit) sfx(r.hit === r.of ? 'race_end' : 'bell', { vol: 0.8 }); hooks.ease(quit); paint(); say('end', r); if (quit) shut();
+    if (!quit && r.hit === r.of && (!r.best || r.secs < r.best)) { r.record = !!r.best; book()[q.id] = r.best = r.secs; if (TIMED.includes(q.id)) G.here.splits = q.times.map((t) => Math.round(t * 100) / 100); }
+    if (!quit) sfx(r.hit === r.of ? 'race_end' : 'bell', { vol: 0.8 }); hooks.ease(quit, q.kind); paint(); say('end', r); if (quit) shut();
   }
-  function shut() { const r = run.result, f = done; for (const g of run.line) g.set?.('idle'); run = done = null; hooks.back(r); f?.(r); }
+  function shut() { const r = run.result, f = done, kind = run.kind; for (const g of run.line) g.set?.('idle'); run = done = null; hooks.back(r, kind); f?.(r); }
   /** Once a frame while nothing else is going on. p: where the rider is. */
   function update(dt, p) {
     if (!run) return; const q = run; if (q.phase === 'over') { if ((q.wait -= dt) <= 0) shut(); return; }
@@ -51,14 +55,14 @@ export function createRace(G, hooks) {
       if (q.still) return; const was = Math.ceil(q.wait / 0.75); q.wait -= dt; const n = Math.ceil(q.wait / 0.75); if (n !== was || !q.told) { q.told = true; if (n > 0) { sfx('race_tick', { pitch: 1 }); say('count', { n }); } }
       if (q.wait <= 0) { q.phase = 'ride'; q.prev = { x: p.x, z: p.z }; hooks.free(); sfx('race_go'); say('go', {}); } return;
     }
-    q.secs += dt; q.idle += dt; q.off = hooks.onBoard() ? 0 : q.off + dt; if (q.idle > PATIENCE || q.off > ASTRAY) return end(true);
+    q.secs += dt; q.idle += dt; q.off = q.kind || hooks.onBoard() ? 0 : q.off + dt; if (q.idle > PATIENCE || q.off > ASTRAY) return end(true);
     // which one did this step take us through? Usually the next; whoever cuts a corner picks up again at a later one, and those in between are missed
     const n = q.line.length; for (let i = q.next; i < Math.min(n, q.next + 4); i++) {
       const g = q.line[i], s = Math.sin(g.ry), c = Math.cos(g.ry), a = (q.prev.x - g.x) * s + (q.prev.z - g.z) * c, b = (p.x - g.x) * s + (p.z - g.z) * c; if (!(a < 0 && b >= 0)) continue;
       const k = a / (a - b), x = q.prev.x + (p.x - q.prev.x) * k - g.x, z = q.prev.z + (p.z - q.prev.z) * k - g.z, side = Math.abs(x * c - z * s), wide = g.r !== undefined ? g.r + 0.45 : g.w / 2 + 0.5, high = g.r !== undefined ? Math.abs(p.y + 0.9 - g.y) < g.r + 1.1 : Math.abs(p.y - g.y) < 9;
       const ok = side < wide && high; if (!ok && (i > q.next || side > 13)) continue;      // far off to the side, or only level with a later one: that is not missing it
       for (let j = q.next; j < i; j++) { q.state[j] = 'missed'; q.missed++; } q.state[i] = ok ? 'done' : 'missed'; if (ok) q.hit++; else q.missed++; q.next = i + 1; q.idle = 0; q.times[i] = q.secs;
-      const old = q.id === 'race' && G.here.splits?.length === n ? G.here.splits[i] : null; q.split = Number.isFinite(old) ? q.secs - old : null; sfx(ok ? 'hoop' : 'hoop_miss', { pitch: ok ? 1 + 0.07 * clamp(q.hit - 1, 0, 9) : 1 }); say('gate', { i, ok, hit: q.hit, of: n, secs: q.secs, split: q.split }); break;
+      const old = TIMED.includes(q.id) && G.here.splits?.length === n ? G.here.splits[i] : null; q.split = Number.isFinite(old) ? q.secs - old : null; sfx(ok ? 'hoop' : 'hoop_miss', { pitch: ok ? 1 + 0.07 * clamp(q.hit - 1, 0, 9) : 1 }); say('gate', { i, ok, hit: q.hit, of: n, secs: q.secs, split: q.split }); break;
     }
     q.prev.x = p.x; q.prev.z = p.z; paint(); if (q.next >= n) end(false);
   }

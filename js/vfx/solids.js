@@ -4,7 +4,7 @@ import { toon, glow, addOutline, mergeColored, outline, xf } from '../core/toon.
 import { makeRng } from './textures.js';
 
 const V3 = THREE.Vector3;
-const solid = (parts, { ink = 2.4, inkColor, ...o } = {}) => { const m = new THREE.Mesh(mergeColored(parts), toon(0xffffff, { vertexColors: true, ...o })); if (ink) addOutline(m, ink, inkColor); m.frustumCulled = false; return m; };
+export const solid = (parts, { ink = 2.4, inkColor, ...o } = {}) => { const m = new THREE.Mesh(mergeColored(parts), toon(0xffffff, { vertexColors: true, ...o })); if (ink) addOutline(m, ink, inkColor); m.frustumCulled = false; return m; };
 /** Instanced toon mesh with a shared outline; hide an instance by scaling it to 0. */
 export function swarm(geo, mat, n, ink = 2, inkColor) {
   const im = new THREE.InstancedMesh(geo, mat, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false;
@@ -18,21 +18,21 @@ export function put(im, i, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) { _m.compo
 /** Write one instance pointing its +y along a direction. */
 export function aim(im, i, x, y, z, dir, sx, sy = sx, sz = sx) { _m.compose(_p.set(x, y, z), _q.setFromUnitVectors(UP, dir), _s.set(sx, sy, sz)); im.setMatrixAt(i, _m); im.instanceMatrix.needsUpdate = true; }
 
-const jag = (geo, amt, seed) => { const r = makeRng(seed), p = geo.attributes.position, seen = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!seen.has(k)) seen.set(k, [r() - .5, r() - .5, r() - .5]); const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0] * amt, p.getY(i) + d[1] * amt, p.getZ(i) + d[2] * amt); } geo.computeVertexNormals(); return geo; };
+export const jag = (geo, amt, seed) => { const r = makeRng(seed), p = geo.attributes.position, seen = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!seen.has(k)) seen.set(k, [r() - .5, r() - .5, r() - .5]); const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0] * amt, p.getY(i) + d[1] * amt, p.getZ(i) + d[2] * amt); } geo.computeVertexNormals(); return geo; };
 /** Crystal: six-sided shard standing on y = 0, height 1, leaning tip. */
 export function crystalGeo() { const g = new THREE.CylinderGeometry(.13, .19, .68, 6, 1).translate(0, .34, 0), t = new THREE.ConeGeometry(.13, .32, 6, 1).translate(0, .84, 0); const p = t.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .95) p.setX(i, p.getX(i) + .05); return flatUv(mergeColored([{ geo: g, color: 0xffffff }, { geo: t, color: 0xffffff }])); }
-function flatUv(g) { g.computeVertexNormals(); const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) + .5; uv[i * 2 + 1] = p.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
+export function flatUv(g) { g.computeVertexNormals(); const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) + .5; uv[i * 2 + 1] = p.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
 export function splinterGeo() { return flatUv(new THREE.OctahedronGeometry(.5, 0).scale(.34, 1, .2)); }
 export function prismGeo() { return flatUv(new THREE.CylinderGeometry(.5, .5, 1, 3, 1).toNonIndexed()); }
 export function facetGeo() { return flatUv(new THREE.IcosahedronGeometry(1, 1)); }
 
-const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+export const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
 /** Bell profile with a flared lip and crown, mouth at y = 0, height 1. */
 export const bellGeo = (seg = 28) => lathe([[.62, 0], [.6, .04], [.5, .14], [.44, .3], [.41, .5], [.36, .7], [.24, .86], [.1, .93], [.001, .95]], seg);
 
-const flipped = (g) => { const h = g.index ? g : g.clone(), ix = h.index?.array; if (ix) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } h.computeVertexNormals(); return h; };
+export const flipped = (g) => { const h = g.index ? g : g.clone(), ix = h.index?.array; if (ix) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } h.computeVertexNormals(); return h; };
 /** Paint a merged body from its feet up: stops = [[y, colour], ...]. */
-const washed = (g, stops) => { const p = g.attributes.position, a = g.attributes.color, c = new THREE.Color(), d = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i); let j = 0; while (j < stops.length - 2 && y > stops[j + 1][0]) j++; const [y0, c0] = stops[j], [y1, c1] = stops[j + 1], k = Math.min(1, Math.max(0, (y - y0) / (y1 - y0))); c.set(c0).lerp(d.set(c1), k); a.setXYZ(i, c.r, c.g, c.b); } return g; };
+export const washed = (g, stops) => { const p = g.attributes.position, a = g.attributes.color, c = new THREE.Color(), d = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i); let j = 0; while (j < stops.length - 2 && y > stops[j + 1][0]) j++; const [y0, c0] = stops[j], [y1, c1] = stops[j + 1], k = Math.min(1, Math.max(0, (y - y0) / (y1 - y0))); c.set(c0).lerp(d.set(c1), k); a.setXYZ(i, c.r, c.g, c.b); } return g; };
 /** Smith's anvil: sole at y = 0, face at y = 1, horn toward +x. */
 export function anvilGeo() {
   const horn = new THREE.ConeGeometry(.21, .74, 10, 3).rotateZ(-Math.PI / 2).translate(.98, .84, 0), p = horn.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) - .61) / .74; p.setY(i, p.getY(i) + u * u * .13); }

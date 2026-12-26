@@ -88,7 +88,7 @@ const HSV = (r, g, b) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b
 const SHINE = { // which colours on which model are polished
   brass: ([h, s, v]) => (h > 28 && h < 54 && s > .55 && v > .5 ? .8 : 0), iron: ([, s, v]) => (s < .45 && v > .18 && v < .72 ? .6 : 0), glass: ([h, , v]) => (h > 150 && h < 210 && v > .3 ? 1 : 0), shell: ([h, s]) => ((h < 22 || h > 345) && s > .45 ? .45 : 0),
 };
-const POLISHED = { drumlin: ['brass'], gorrumble: ['brass'], tollkin: ['brass', 'shell', 'glass'], knellhulk: ['brass', 'shell'], stokit: ['iron', 'brass'], hearthgar: ['iron', 'brass'], anchorite: ['iron', 'brass'], fulgrub: ['glass', 'brass'], halcyr: ['glass', 'brass'], cairnling: ['iron'], maro: ['brass'], hero: ['brass'], juno: ['brass'], caldis: ['brass', 'glass'], sable: ['brass'], salvor: ['brass'], oda: ['brass'] };
+const POLISHED = { drumlin: ['brass'], gorrumble: ['brass'], tollkin: ['brass', 'shell', 'glass'], knellhulk: ['brass', 'shell'], stokit: ['iron', 'brass'], hearthgar: ['iron', 'brass'], anchorite: ['iron', 'brass'], fulgrub: ['glass', 'brass'], halcyr: ['glass', 'brass'], cairnling: ['iron'], douterel: ['brass'], curfewl: ['brass'], blotwink: ['brass'], redactyl: ['brass'], sedgeotter: ['brass'], wickerwhelm: ['brass'], sluicetoad: ['iron', 'brass'], peatwyrm: ['iron', 'brass'], maro: ['brass'], hero: ['brass'], juno: ['brass'], caldis: ['brass', 'glass'], sable: ['brass'], salvor: ['brass'], oda: ['brass'] };
 
 /** Little boxes of space, ticked where there is something. */
 function crowd(list, cell) {

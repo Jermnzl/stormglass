@@ -1,12 +1,7 @@
-// Thirty voices and a dog. Each omen speaks with its material first and its throat second; one that has grown says what it always said, only lower and with more of itself behind it.
-const R = (a, b) => a + Math.random() * (b - a);
-/** Throat: glide contour through a few vowel formants. pts [[sec,hz]...] */
-function voice(k, d, { pts, type = 'sawtooth', dur, vol = 0.3, form = [700, 1200], q = 5, trem, fm, breath = 0, a = 0.02, body = 0.25 }) {
-  const c = k.e.ctx, bus = c.createGain(), end = k.t + d + dur; bus.gain.value = 1; k.till(d + dur);
-  for (const [i, f] of form.entries()) { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.value = (Array.isArray(f) ? f[0] : f) * k.p; if (Array.isArray(f)) { b.frequency.setValueAtTime(f[0] * k.p, k.t + d); b.frequency.linearRampToValueAtTime(f[1] * k.p, end); } g.gain.value = [1.5, 1, 0.6, 0.4][i] ?? 0.4; bus.connect(b).connect(g).connect(k.o); }
-  if (body) { const l = c.createBiquadFilter(), g = c.createGain(); l.type = 'lowpass'; l.frequency.value = form[0]?.[0] || form[0]; g.gain.value = body; bus.connect(l).connect(g).connect(k.o); }
-  k.e.tone(bus, k.t + d, { pts: pts.map(([x, y]) => [x, y * k.p]), dur, type, vol, a, hold: dur * 0.55, trem, fm }); if (breath) k.e.noise(bus, k.t + d, { dur, f: form[0]?.[0] || form[0], q: 0.5, vol: vol * breath * 2, a, hold: dur * 0.4, trem });
-}
+// Thirty voices and a dog, and the ones of the later regions (tapersea.js). Each omen speaks with its material first and its throat second; one that has grown says what it always said, only lower and with more of itself behind it.
+import { rnd as R, voice } from './synth.js';
+import { CRIES3 } from './tapersea.js';
+import { CRIES4 } from './eye.js';
 export const CRIES = {
   drumlin(k) { [0, 0.11].forEach((d, i) => k.drum(d, 'T', 0.7, 1.5 + i * 0.25)); voice(k, 0.2, { pts: [[0, 470], [0.09, 640], [0.42, 500]], dur: 0.46, form: [900, 1700], trem: [27, 0.75], vol: 0.3 }); },
   gorrumble(k) { [0, 0.09, 0.17, 0.24, 0.3].forEach((d, i) => k.drum(d, 'K', 0.45 + i * 0.12, 1.25 - i * 0.05)); voice(k, 0.34, { pts: [[0, 120], [0.2, 168], [0.9, 78]], dur: 1.05, form: [420, 880, 1500], trem: [19, 0.7], vol: 0.55, breath: 0.5, body: 0.8 }); k.drum(0.4, 'K', 1, 0.7); },
@@ -73,4 +68,5 @@ export const CRIES = {
   biscuit(k) {
     [[0, 1], [0.24, 1.1]].forEach(([d, p]) => { voice(k, d, { pts: [[0, 300 * p], [0.03, 640 * p], [0.075, 520 * p], [0.13, 300 * p]], dur: 0.15, form: [[640, 1150], [1500, 1750], 2700], vol: 0.6, breath: 0.55, q: 3.2, a: 0.005, body: 0.35 }); k.noise(d, { dur: 0.05, f: 1500, vol: 0.16, q: 0.8, a: 0.002 }); }); k.tone(0.46, { pts: [[0, 980], [0.07, 1290], [0.2, 1080]], dur: 0.22, vol: 0.045, a: 0.03 }); },
 };
+Object.assign(CRIES, CRIES3, CRIES4);
 export const CRY_IDS = Object.keys(CRIES);

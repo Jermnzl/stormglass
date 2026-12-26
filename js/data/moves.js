@@ -10,6 +10,20 @@
 //                   wave: n        lands at the end of the nth turn after this one, on whoever is standing there
 //                   snare: n       the foe cannot be switched out for n turns, or until the one that tied it leaves
 //                   ache: k        the user loses this share of its own vigor afterwards
+// chapter three adds: snuff        puts out the foe's telling
+//                   blot: n        the foe aims worse for n turns (blotChance: how often)
+//                   pent: {step,max}   that much harder for every turn the user has been out
+//                   selfChance     how often an attack also does what `self` says
+//                   yawn: n        the foe falls asleep at the end of the nth turn after this one, unless it has left
+//                   both           with snare: nobody can be switched out, on either side
+//                   wall           the next blow on the user does only a fifth
+//                   sew: n         no support moves for the foe for n turns
+// chapter four adds: plainly      whatever the foe has raised goes back to normal
+//                   stand          strikes with the user's guard instead of its might
+//                   clears         ends any weather that somebody called up
+//                   bench: k       everybody waiting on the user's side mends this share
+//                   rewind         back to the vigor of two turns ago, once a battle
+//                   hazard on an attack: it is left behind if there is anybody still to come out onto it
 
 const m = (name, aspect, cls, power, acc, uses, desc, more = {}) => ({
   name, aspect, cls, power, acc, uses, priority: 0, target: cls === 's' ? 'self' : 'foe', contact: false, effects: {}, desc, ...more,
@@ -85,6 +99,35 @@ export const MOVES = {
   forkkick: m('Forkkick', 'echo', 'p', 36, 96, 14, 'Two kicks on the same note, and the air shivers. May daze.', { contact: true, effects: { hits: [2, 2], status: { id: 'daze', chance: 0.15 } } }),
   strayfire: m('Strayfire', 'ember', 'e', 60, null, 14, 'Three lantern lights lead the foe round in circles. Never misses, and may daze.', { effects: { status: { id: 'daze', chance: 0.3 } } }),
   noonswallow: m('Swallow the Noon', 'ember', 'e', 150, null, 5, 'Breathes all the light in. A turn later it comes out again, white, and it hurts them both.', { priority: -3, effects: { charge: 1, ache: 0.05 } }),
+  // chapter three
+  snuffout: m('Snuff Out', 'iron', 'p', 76, 95, 12, 'A brass snuffer as big as a house comes down over the foe. If the foe is in the middle of a telling, that goes out too.', { effects: { snuff: true } }),
+  inkblot: m('Inkblot', 'gloom', 'e', 64, 100, 12, 'A wave of ink. It gets in the foe\'s eyes, and for three turns the foe misses more often.', { effects: { blot: 3 } }),
+  strikethrough: m('Strike Through', 'gloom', 'p', 41, 95, 10, 'Two thick black lines cross the foe out. Raised guard, mirrors and walls do not help.', { effects: { hits: [2, 2], pierce: true } }),
+  curfew: m('Curfew', 'echo', 's', 0, null, 6, 'One slow bell. At the end of the next turn the foe falls asleep, unless it has left the field by then.', { target: 'foe', effects: { yawn: 1 } }),
+  floodgate: m('Floodgate', 'tide', 'e', 70, 95, 8, 'An iron gate goes up and the water comes out. The longer the user has been out there, the more water is waiting.', { effects: { pent: { step: 0.16, max: 3 } } }),
+  bogdown: m('Bog Down', 'stone', 's', 0, null, 8, 'The ground goes soft. The foe\'s pace drops sharply, its might and guard drop, and for three turns nobody can be switched out, on either side.', { target: 'foe', effects: { foe: { pace: -2, might: -1, guard: -1 }, snare: 3, both: true } }),
+  wickerwall: m('Wicker Wall', 'bloom', 's', 0, null, 6, 'A wall weaves itself in front of the user and takes most of the next blow. It also mends a fifth of the user\'s vigour.', { effects: { heal: 0.2, wall: true } }),
+  hedgerow: m('Hedgerow', 'bloom', 'p', 82, 95, 10, 'A whole hedge comes racing over the ground. Some of it may stay and raise the user\'s guard.', { effects: { self: { guard: 1 }, selfChance: 0.3 } }),
+  stonecircle: m('Stone Circle', 'stone', 'e', 84, 94, 10, 'Seven stones rise round the foe and hum one note. May daze.', { effects: { status: { id: 'daze', chance: 0.15 } } }),
+  bluejet: m('Blue Jet', 'ember', 'e', 80, 96, 10, 'A ring of blue gas flames closes and shoots up. Often hits a weak spot.', { effects: { crit: 1 } }),
+  knockknock: m('Knock Knock', 'iron', 'p', 45, 95, 10, 'A front door opens under the foe. Then it opens again. Always two hits.', { effects: { hits: [2, 2] } }),
+  broadside: m('Broadside', 'tide', 'p', 32, 92, 8, 'The side of a ghost ship slides past and fires three guns, one after the other.', { effects: { hits: [3, 3] } }),
+  sewnshut: m('Sewn Shut', 'gloom', 's', 0, 95, 8, 'Black thread, neatly done. The foe can use no support moves for three turns, and its focus and ward drop.', { target: 'foe', effects: { sew: 3, foe: { focus: -1, ward: -1 } } }),
+  threeflames: m('Three Flames', 'dawn', 'e', 50, null, 5, 'Gold, white and violet. The user gathers all three flames, and a turn later they come down one after the other. The wax slows the foe.', { priority: -3, effects: { charge: 1, hits: [3, 3], foe: { pace: -1 } } }),
+  // chapter four
+  namecall: m('Call by Name', 'echo', 'e', 72, null, 10, 'Says the foe\'s name out loud, all of it. Never misses, and anything the foe has raised goes back to normal.', { effects: { plainly: true } }),
+  moongong: m('Moon Gong', 'echo', 'e', 104, 88, 5, 'One stroke on a gong as wide as the moon. May daze.', { effects: { status: { id: 'daze', chance: 0.25 } } }),
+  crucible: m('Pour', 'ember', 'e', 74, 97, 8, 'Tips out a whole pot of glowing glass. What is left over sets hard and sharp, and cuts whatever comes out next.', { effects: { hazard: 'shardfield' } }),
+  seventhlantern: m('The Seventh Lantern', 'gloom', 's', 0, null, 6, 'Holds up the lantern that shows the way home. Sharply raises focus, raises pace, and everybody who is waiting on the user\'s side mends a sixth.', { effects: { self: { focus: 2, pace: 1 }, bench: 1 / 6 } }),
+  bonewing: m('Bonewing', 'storm', 'p', 92, 93, 8, 'Two stone wings come down with the lightning still in them. May jolt.', { contact: true, effects: { status: { id: 'jolt', chance: 0.2 } } }),
+  hailandfarewell: m('Hail and Farewell', 'glass', 'p', 23, 95, 10, 'Hailstones as big as fists, and all of them friendly. Three to five hits.', { effects: { hits: [3, 5] } }),
+  pagestorm: m('Page Storm', 'gale', 'e', 86, 95, 8, 'Every page of a very thick book, all at once. Some of it may stick to the foe\'s eyes, and then it misses more often.', { effects: { blot: 2, blotChance: 0.3 } }),
+  palimpsest: m('Rub Out', 'echo', 's', 0, null, 3, 'Rubs out the last two turns. The user has the vigour back that it had then. It only works once a battle.', { effects: { rewind: true } }),
+  cloudbreach: m('Cloudbreach', 'tide', 'p', 98, 92, 6, 'Something the size of a ship jumps out of the clouds and lands on the foe. The splash ends any weather that somebody called up.', { effects: { clears: true } }),
+  forkroot: m('Forkroot', 'bloom', 'p', 74, 97, 10, 'Roots like lightning run under the ground and come up under the foe. They bring some of its strength home.', { effects: { drain: 0.33 } }),
+  plinthfall: m('Plinthfall', 'stone', 'p', 80, 93, 8, 'The user drops what it was standing on. The better its guard, the harder this lands.', { effects: { stand: true } }),
+  aurorafold: m('Aurora', 'dawn', 'e', 84, 96, 8, 'The northern lights fold up round the foe and shut. Some may stay and raise the user\'s ward.', { effects: { self: { ward: 1 }, selfChance: 0.3 } }),
+  allthedrowned: m('All the Drowned', 'tide', 'e', 150, null, 5, 'She calls everybody the sea ever kept. A turn later they come, all together, like a wave.', { priority: -3, effects: { charge: 1 } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

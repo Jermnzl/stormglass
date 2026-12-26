@@ -2,7 +2,8 @@
 import { ARENA, BOUNDS, CUT, JETTY, KILN, LAMP, MESA, PLACES, POOL, PRACTICE, SLIPWAY, SQUARE, TOPMAST } from '../vitrine/layout.js';
 import { HOUSES } from '../vitrine/plots.js';
 import { survey } from './chart-sands.js';
-import { chartSheet, coinSheet, washes } from './chart-sands-ink.js';
+import { WINDOW, WINDOWLESS, chartSheet, coinSheet, washes } from './chart-sands-ink.js';
+import { CHARTS } from './charts.js';
 
 const mid = CUT[Math.floor(CUT.length / 2)];
 /** Names on the chart: as in chart-isle.js. */
@@ -21,7 +22,8 @@ const LABELS = [
 ];
 const ONE = ['one', 'two', 'three', 'four', 'five'];
 
-export const vitrine = {
+export const vitrine = CHARTS.vitrine = {
+  pics: { window: WINDOW, windowless: WINDOWLESS },
   id: 'vitrine', name: 'The Vitrine', whole: 'Whole desert', bounds: BOUNDS, labels: LABELS, survey, washes, chartSheet, coinSheet, coin: { cx: 0, cz: 0, w: 290, h: 222 },
   /** The two ways of laying it on a page: which way round, and the ground to show (x0, x1, z0, z1). The turned one leaves room over the Burning Glass for its lens. */
   views: [[0, [-143, 131, -96, 96]], [-Math.PI / 2, [-143, 152, -95, 95]]], rose: (turned) => (turned ? [-124, -74] : [-126, -74]),

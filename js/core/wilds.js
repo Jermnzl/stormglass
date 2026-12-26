@@ -2,10 +2,13 @@
 import * as THREE from 'three';
 import { OMENS } from '../data/omens.js';
 import { wildLevel } from '../data/foes.js';
+import { regionOf } from '../region.js';
 const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: 'calm', sulkie: 'curious', gorselope: 'shy', cairnling: 'calm', nettlewick: 'shy', tollkin: 'curious', stokit: 'curious',
-  tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious' };
+  tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious',
+  blotwink: 'curious', douterel: 'shy', gaslynx: 'shy', nobodkin: 'curious', knockerby: 'calm', sedgeotter: 'shy', sluicetoad: 'calm', peatwyrm: 'bold', wickerwhelm: 'calm', shrinewing: 'shy',
+  harkenjack: 'shy', crucibeetle: 'calm', wayjackal: 'curious', petrelic: 'bold', archaeopetrel: 'bold', hailfellow: 'bold', errata: 'shy', palimpseer: 'calm', mizzle: 'curious', cumulorca: 'calm', strikewood: 'calm', forgetmeknot: 'curious', plinthwalker: 'calm', aurorochs: 'shy' };
 const tmp = new THREE.Vector3(), BODY = 0.35;
-export const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
+export const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6, douterel: 0.2, nobodkin: 0, knockerby: 0.2, shrinewing: 0, cairnwright: 0.35, petrelic: 0, archaeopetrel: 0, errata: 0.3, mizzle: 0, cumulorca: 0, hailfellow: 0.2, forgetmeknot: 0.3, plinthwalker: 0.2 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
 export function createWilds(G, makeMon, pool) {
   const list = []; let cool = 2;
   const zoneAt = (x, z) => (G.world.zones || []).find((q) => q.contains(x, z));
@@ -31,7 +34,7 @@ export function createWilds(G, makeMon, pool) {
       const h = G.world.heightAt(x, z); if (h < 0.25 || Math.abs(h - p.y) > 9) continue;
       const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
       let s = pick(zone); for (let k = 0; s && k < 5 && !pool.count(s.omen); k++) s = pick(zone); if (!s) return;      // somebody whose body is ready, if there is one: making a new one stops the game for a moment
-      const level = wildLevel(s, G.state.region === 'vitrine' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), model = pool.take(s.omen);
+      const level = wildLevel(s, regionOf(G.state) !== 'isle' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), model = pool.take(s.omen);
       model.root.position.set(x, y, z); model.root.rotation.y = Math.random() * 6.283; G.scene.add(model.root); model.play('appear');
       list.push({ id: s.omen, mon: makeMon(s.omen, level), model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
     }
@@ -43,6 +46,7 @@ export function createWilds(G, makeMon, pool) {
   }
   return {
     list, drop, clear() { while (list.length) drop(list[0]); },
+    /** The water has moved: whoever it has caught slips away. */ drown() { for (const w of [...list]) { const q = w.model.root.position, g = G.world.resolve(tmp.set(q.x, q.y, q.z), 0.1, -1); if (g.water || g.ground - q.y > 0.6) drop(w); } },
     /** Returns the omen that touched the player this frame, or null. */
     update(dt, p, active) {
       const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p); cool -= dt; let touch = null;

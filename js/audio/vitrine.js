@@ -8,10 +8,10 @@
 // New in the notation: { p: 'pattern', from, to } swells over its section, arc breathes with each four bars.
 
 // the Lull's song: the two strains of the Light Song, now with the last note of each line in its place
-const SONG = 'a4/3 d5/2 c5/1 | b4/2 g4/1 e4/3 | f4/2 g4/1 a4/2 c5/1 | a4/3 d5/3 | a4/3 e5/2 d5/1 | c5/2 a4/1 f4/3 | g4/2 f4/1 e4/2 c4/1 | d4/3 d5/3';
-const SONG2 = 'd5/2 e5/1 f5/3 | e5/2 c5/1 g4/3 | a4/2 b4/1 c5/2 a4/1 | b4/3 g4 | a4/1 c5 e5 d5/3 | c5/2 b4/1 a4/3 | f4/2 a4/1 g4/2 e4/1 | d4/6';
-const BRIGHT = 'a4/3 d5/2 cs5/1 | b4/2 g4/1 e4/3 | b4/2 cs5/1 d5/2 b4/1 | a4/3 d5/3 | a4/3 fs5/2 e5/1 | d5/2 cs5/1 b4/3 | g4/2 b4/1 a4/2 e4/1 | d4/3 d5/3';
-const BRIGHT2 = 'd5/2 e5/1 fs5/3 | e5/2 cs5/1 a4/3 | b4/2 cs5/1 d5/2 b4/1 | a4/3 d5 | b4/1 d5 fs5 e5/3 | d5/2 cs5/1 b4/3 | g4/2 b4/1 a4/2 e4/1 | d4/6';
+export const SONG = 'a4/3 d5/2 c5/1 | b4/2 g4/1 e4/3 | f4/2 g4/1 a4/2 c5/1 | a4/3 d5/3 | a4/3 e5/2 d5/1 | c5/2 a4/1 f4/3 | g4/2 f4/1 e4/2 c4/1 | d4/3 d5/3';
+export const SONG2 = 'd5/2 e5/1 f5/3 | e5/2 c5/1 g4/3 | a4/2 b4/1 c5/2 a4/1 | b4/3 g4 | a4/1 c5 e5 d5/3 | c5/2 b4/1 a4/3 | f4/2 a4/1 g4/2 e4/1 | d4/6';
+export const BRIGHT = 'a4/3 d5/2 cs5/1 | b4/2 g4/1 e4/3 | b4/2 cs5/1 d5/2 b4/1 | a4/3 d5/3 | a4/3 fs5/2 e5/1 | d5/2 cs5/1 b4/3 | g4/2 b4/1 a4/2 e4/1 | d4/3 d5/3';
+export const BRIGHT2 = 'd5/2 e5/1 fs5/3 | e5/2 cs5/1 a4/3 | b4/2 cs5/1 d5/2 b4/1 | a4/3 d5 | b4/1 d5 fs5 e5/3 | d5/2 cs5/1 b4/3 | g4/2 b4/1 a4/2 e4/1 | d4/6';
 
 export const VITRINE = {
   // Drydock: a harbour town that kept its harbour habits

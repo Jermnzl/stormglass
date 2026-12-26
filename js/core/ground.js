@@ -28,6 +28,7 @@ export const lie = () => ({ across: 0, along: 0, edge: [2, 2, 2, 2], rise: [0, 0
 const FEET = {
   drumlin: [0.27, 0.36, -0.05], gorrumble: [0.8, 0.98, -0.06], tollkin: [0.35, 0.31, 0.03], knellhulk: [1.02, 0.86, 0], stokit: [0.29, 0.33, -0.04], hearthgar: [0.78, 0.62, 0], gullrag: [0.42, 0.28, -0.08, 0.75], sulkie: [0.42, 0.43, -0.1],
   gorselope: [0.27, 0.44, -0.03], cairnling: [0.37, 0.31, 0], fulgrub: [0.27, 0.5, -0.13], anchorite: [0.98, 0.8, -0.1], nettlewick: [0.29, 0.25, 0, 0.7], halcyr: [1.9, 2.2, -0.3, 0.7],
+  brambleryx: [0.38, 0.8, -0.05], cairnwright: [0.95, 0.5, 0], shrinewing: [0.5, 0.35, 0, 0.7], hullwarden: [1.25, 1, 0.1], sluicetoad: [0.9, 0.75, 0], sedgeotter: [0.22, 0.28, 0], wickerwhelm: [0.7, 1.25, 0.1], peatwyrm: [0.8, 1.6, -0.1],
 };
 const print = (rig) => {
   const f = FEET[rig.id]; if (f) return f; const h = rig.height || 1.6, r = rig.radius || 0.3;
@@ -66,7 +67,7 @@ export function createGround(G) {
 
   let known = new WeakMap(), n = 0;
   function add(rig, stretch = 0) {
-    const root = rig?.root; if (!root?.visible || !root.parent || n >= MAX) return; const p = root.position, yaw = root.rotation.y, size = root.scale.x, cam = G.camera.position;
+    if (rig?.shadow === false) return; const root = rig?.root; if (!root?.visible || !root.parent || n >= MAX) return; const p = root.position, yaw = root.rotation.y, size = root.scale.x, cam = G.camera.position;
     if ((p.x - cam.x) ** 2 + (p.z - cam.z) ** 2 > FAR * FAR || size < 0.05) return;
     let m = known.get(rig); if (!m) known.set(rig, m = { feet: print(rig), x: 1e9, y: 0, z: 0, yaw: 0, g: 0, up: 0, side: 0, lie: lie() }); const [w, l, mid, press = 1] = m.feet, s = Math.sin(yaw), c = Math.cos(yaw), x = p.x + s * mid * size, z = p.z + c * mid * size;
     // somebody standing still is measured once

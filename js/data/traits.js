@@ -27,4 +27,26 @@ export const TRAITS = {
   moltenball: { name: 'Molten Ball', desc: 'It is pushing a ball of melted glass. Whatever touches it is scorched.', n: { chance: 1 }, text: '{x}\'s glass has not cooled down yet!' },
   falselight: { name: 'False Light', desc: 'Foes go for the lantern and not the jackal. Their moves miss it a little more often.', n: { dodge: 0.88 }, text: 'It went for the lantern. {x} was never under it.' },
   twelvepetals: { name: 'Twelve Petals', desc: 'Its mane turns to face whatever hurt it last: the same aspect twice running does half. It cannot be put to sleep or sealed in glass, and other statuses fade after two turns.', n: { same: 0.5, fade: 2 }, text: 'All twelve petals of {x}\'s mane turn to face that blow!' },
+
+  // chapter three
+  lightsout: { name: 'Lights Out', desc: 'It puts lights out for a living. Ember and dawn moves do a third less to it, and it cannot be scorched.', n: { cut: 0.66 }, text: '{x} puts most of that out before it lands.' },
+  wetink: { name: 'Wet Ink', desc: 'It is never quite dry. Whatever touches it gets ink in its eyes, and misses more often for two turns.', n: { turns: 2 }, text: '{x} is still wet!' },
+  fullbasin: { name: 'Full Basin', desc: 'Somebody left the tap running. Every third blow it takes, it spills over, and the foe loses a sixth of its vigour.', n: { every: 3, cut: 1 / 6 }, text: '{x} is full to the brim, and over it goes!' },
+  deeppockets: { name: 'Deep Pockets', desc: 'There is always something useful in the basket. When a foe falls in front of it, it mends a quarter of its vigour.', n: { heal: 1 / 4 }, text: '{x} finds something useful in its basket.' },
+  pilotlight: { name: 'Pilot Light', desc: 'It never quite goes out. The first time it falls below two fifths of its vigour, its focus rises, and its pace rises sharply.', n: { at: 0.4, up: { focus: 1, pace: 2 } }, text: 'Something small and blue catches again inside {x}!' },
+  sewntoyou: { name: 'Sewn to You', desc: 'It is sewn to somebody\'s heels, and just now they are yours. Whoever hurts it takes a sixth of the harm as well.', n: { back: 1 / 6 }, text: '{x} is sewn to whoever hit it. That hurts them both!' },
+  whoisthere: { name: 'Who Is There', desc: 'What is behind the door is never the same twice. Each time it comes out, one of its stats rises, and nobody knows which.', n: { by: 1 }, text: '{x} opens. This time there is something new behind the door!' },
+  bogkeeps: { name: 'The Bog Keeps', desc: 'Things stick to it. Whatever touches it loses pace, twice at most.', n: { max: 2 }, text: '{x} would like to keep that.' },
+  threewicks: { name: 'Three Wicks', desc: 'It burns with three flames. Each strong hit puts one out, and then it strikes an eighth softer. It lights them all again before Three Flames. It cannot be put to sleep or sealed in glass, and other statuses fade after two turns.', n: { soft: 0.125, max: 3, fade: 2 }, text: 'One of {x}\'s flames goes out!' },
+
+  // chapter four
+  onlybones: { name: 'Only Bones', desc: 'There is not much of it to hit. Weak hits go through its ribs and do half of what little they do.', n: { cut: 0.5 }, text: 'Most of that went straight through {x}\'s ribs.' },
+  firmhandshake: { name: 'Firm Handshake', desc: 'It means well. Each time it comes out it shakes the foe\'s hand, much too hard, and the foe\'s guard drops.', n: { by: -1 }, text: '{x} shakes hands. Something goes crunch.' },
+  secondthoughts: { name: 'Second Thoughts', desc: 'It corrects itself as it goes. When a move of its own misses, it crosses that out and tries again at once.', n: {}, text: '{x} crosses that out, and tries again.' },
+  allweathers: { name: 'All Weathers', desc: 'There is no bad weather, only weather. Whenever there is any on the field, its moves hit a fifth harder.', n: { boost: 0.2 }, text: '{x} is enjoying the weather.' },
+  greentwig: { name: 'One Green Twig', desc: 'It was struck once and went on growing. Below half its vigour it mends a twelfth every turn.', n: { at: 0.5, heal: 1 / 12 }, text: 'The green twig on {x} puts out a leaf.' },
+  onemoreknot: { name: 'One More Knot', desc: 'When it steps back or falls, it leaves a knot behind. The next one out remembers, and its might and focus rise.', n: { up: { might: 1, focus: 1 } }, text: '{x} leaves a blue knot behind for the next one.' },
+  thickplinth: { name: 'Thick Plinth', desc: 'It was built to stay put. No single blow can take more than two fifths of its vigour.', n: { cap: 0.4 }, text: '{x} does not even wobble.' },
+  coatoflights: { name: 'Coat of Lights', desc: 'It wears the northern lights, and light and fire and sound bend round it. Energy moves do a fifth less to it.', n: { cut: 0.8 }, text: 'The lights round {x} bend, and most of it goes past.' },
+  nobodysname: { name: 'Nobody\'s Name', desc: 'Nobody has called her by her name for four hundred years. Once she can hear you, any legend you tell makes her stop and listen, and her guard and ward drop. She cannot be put to sleep or sealed in glass, and other statuses fade after two turns.', n: { fade: 2, down: { guard: -1, ward: -1 } }, text: '{x} stops, and listens.' },
 };

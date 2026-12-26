@@ -1,24 +1,26 @@
 // Which ground is the island proper: all that can be walked to from the town, the shore, the cliff top or the light without getting wet.
 // The sea carries a swimmer back to it, never to a rock in the surf, and a journey saved on such a rock goes on from the nearest firm ground.
-// In every region the sea lies at height 0, and what counts as dry stands at least DRY above it.
+// The sea lies at height 0, and what counts as dry stands at least DRY above it; where the water comes and goes (layout.waterAt, the fen of Tapersea), above its highest.
+// Where you get about by wire or on the wind (world.wires, world.winds), any roof or floor clear of the water will do: there is always a way on from it, if only a jump into the street.
 import * as THREE from 'three';
 import { REGIONS } from '../region.js';
 
 const DRY = 0.25, STEP = 1.1;
 /** firm: names of points that are certainly part of it (js/region.js). */
 export function createLand(world, firm = REGIONS.isle.firm) {
-  const { caveSdf, caveFloor, CAVE_TOP = -1e9 } = world.layout || {};
+  const { caveSdf, caveFloor, CAVE_TOP = -1e9, waterAt } = world.layout || {}, high = waterAt ? (x, z) => Math.max(0, waterAt(x, z, 1)) : () => 0, airy = !!(world.wires || world.winds);
   const { minX, maxX, minZ, maxZ } = world.bounds, nx = Math.floor(maxX - minX) + 1, nz = Math.floor(maxZ - minZ) + 1, h = new Float32Array(nx * nz), on = new Uint8Array(nx * nz), todo = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = world.heightAt(minX + i, minZ + j);
   // a cliff face is level from side to side, so ask how steep the ground is, not only how high the next cell stands
   const flat = (c) => { const i = c % nx, l = h[i > 0 ? c - 1 : c], r = h[i < nx - 1 ? c + 1 : c], u = h[c >= nx ? c - nx : c], d = h[c < h.length - nx ? c + nx : c]; return (l - r) ** 2 + (u - d) ** 2 < 4 * 1.25 * 1.25; };
   const at = (x, z) => { const i = Math.round(x - minX), j = Math.round(z - minZ); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
-  for (const s of firm) { const p = world.points[s], c = p ? at(p.x, p.z) : -1; if (c >= 0 && h[c] > DRY && !on[c]) { on[c] = 1; todo.push(c); } }
-  while (todo.length) { const c = todo.pop(), i = c % nx; for (const d of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx]) if (d >= 0 && d < on.length && !on[d] && h[d] > DRY && Math.abs(h[d] - h[c]) <= STEP && flat(d)) { on[d] = 1; todo.push(d); } }
+  const wet = new Float32Array(nx * nz); if (waterAt) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) wet[j * nx + i] = high(minX + i, minZ + j);
+  for (const s of firm) { const p = world.points[s], c = p ? at(p.x, p.z) : -1; if (c >= 0 && h[c] > wet[c] + DRY && !on[c]) { on[c] = 1; todo.push(c); } }
+  while (todo.length) { const c = todo.pop(), i = c % nx; for (const d of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx]) if (d >= 0 && d < on.length && !on[d] && h[d] > wet[d] + DRY && Math.abs(h[d] - h[c]) <= STEP && flat(d)) { on[d] = 1; todo.push(d); } }
 
   const v = new THREE.Vector3();
   /** On the island proper, with your feet on its earth or on the paving and boards laid over it. */
-  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
+  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ if (airy && y > high(x, z) + 0.4) return true; return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
   return {
     has,
     /** Is there a dry way from here to the island proper, on foot, by hopping or by dropping down onto it? Feels its way out in short steps. */

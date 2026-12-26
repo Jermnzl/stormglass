@@ -8,10 +8,11 @@ import { TEMPERS } from '../data/tempers.js';
 import { STATUS } from '../data/conditions.js';
 import { OMENS, MAX_LEVEL, STATS, displayName, xpProgress, swapMove } from '../data/omens.js';
 import { CAST } from './lore.js';
-import { nameOf, regionOf } from './place.js';
+import { nameOf } from './place.js';
+import { regionOf } from '../region.js';
 import { createLedger } from './ledger.js';
 import { chartPage } from './chart-page.js';
-import { lap } from './run.js';
+import { kindOf, lap } from './run.js';
 
 import { view } from '../core/view.js';
 import { showCode, enterCode } from './journey.js';
@@ -32,7 +33,9 @@ export const useItem = (mon, id) => {                         // what an item do
 export function createMenu(kit) {
   const { G, root, nav, pics } = kit; let open = null;
   /** Whoever mends your omens here also looks after the ones that are resting. */
-  const nurse = () => { const id = G.region?.home?.who || (regionOf(G) === 'vitrine' ? 'noor' : 'oda'); return (CAST[id]?.name || 'Oda').split(' ')[0]; };
+  const nurse = () => (CAST[G.region?.home?.who]?.name || 'Oda').split(' ')[0];
+  /** Where to look for things when the satchel is empty, and who might have a charm. */
+  const HUNT = { isle: ['some sand. Chests along the Wrackline would help.', 'Bett Crake are'], vitrine: ['a great deal of sand. There are chests out on the dunes.', 'Ambrose Crake are'], tapersea: ['rain. There are chests on the roofs and out in the Low Reeds.', 'the market in Eel Row are'] }, hunt = () => HUNT[regionOf(S())] || HUNT.isle;
   const S = () => G.state, narrow = () => view.w <= 640 && !(view.w > view.h && view.h <= 480);   // one column, as css/ui.css has it for an upright phone
   const has = (set, id) => (Array.isArray(set) ? set.includes(id) : !!set?.[id]), ledger = createLedger(kit, { narrow, has });
   const spend = (id, n = 1) => { S().bag[id] = (S().bag[id] || 0) - n; if (S().bag[id] <= 0) delete S().bag[id]; };
@@ -44,7 +47,7 @@ export function createMenu(kit) {
   /* ================================================================ frame */
   /** On the board with the clock running, the menu button stops it first and asks. True: that was all they wanted. */
   async function paused() {
-    const r = G.race, timed = r.on === 'race', k = await kit.ask(timed ? 'The clock has stopped' : 'Taking a break', timed ? `${r.hit} of ${r.of} gates, ${lap(r.secs)} seconds. It starts again when you do.` : `${r.hit} of ${r.of} hoops so far.`, ['Carry on', timed ? 'Give up the race' : 'Give up this ride', 'Open the menu']);
+    const r = G.race, { timed, what } = kindOf(r.on), k = await kit.ask(timed ? 'The clock has stopped' : 'Taking a break', timed ? `${r.hit} of ${r.of} ${what}, ${lap(r.secs)} seconds. It starts again when you do.` : `${r.hit} of ${r.of} ${what} so far.`, ['Carry on', timed ? 'Give up the race' : 'Give up this ride', 'Open the menu']);
     if (k === 1) wait(0.08).then(() => G.race?.quit?.()); return k < 2;            // once main.js has let go of the page
   }
   async function openMenu(tab = 'party') {
@@ -87,7 +90,7 @@ export function createMenu(kit) {
     const teach = (slot) => pick(`Swap out ${MOVES[m.moves[slot].id].name}`, spare.map((id) => moveCard({ id, uses: Math.ceil(MOVES[id].uses / 2) }, () => id, true)), 'Remembered moves come back with half their uses.').then((k) => { if (k != null) { swapMove(m, slot, spare[k]); ctx.redraw(); } });
     const charm = m.charm && ITEMS[m.charm];
     const setCharm = () => { const own = Object.keys(S().bag).filter((id) => ITEMS[id]?.kind === 'charm' && S().bag[id] > 0);
-      pick(`A charm for ${displayName(m)}`, [...own.map((id) => itemRow(id, S().bag[id])), m.charm && h('button.row.cut', h('span', { svg: icon('close') }), h('span.grow', h('span.pl', 'Take the charm back')))].filter(Boolean), own.length ? '' : `No spare charms. Chests and ${regionOf(G) === 'vitrine' ? 'Ambrose' : 'Bett'} Crake are your best chances.`)
+      pick(`A charm for ${displayName(m)}`, [...own.map((id) => itemRow(id, S().bag[id])), m.charm && h('button.row.cut', h('span', { svg: icon('close') }), h('span.grow', h('span.pl', 'Take the charm back')))].filter(Boolean), own.length ? '' : `No spare charms. Chests and ${hunt()[1]} your best chances.`)
         .then((k) => { if (k == null) return; if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = own[k] || null; if (own[k]) spend(own[k]); kit.sfx('ui_ok'); ctx.redraw(); }); };
     return h('div.omen',
       h('div.headline', pics.omen(m.id), h('h3', displayName(m)), h('p.lv', `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'top level' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
@@ -120,7 +123,7 @@ export function createMenu(kit) {
         kit.sfx('heal'); G.ui?.hud.setParty(party); ctx.redraw(); G.ui?.toast(said, { icon: id });
       };
       const group = (name, list) => list.length ? [h('h3.grp', name), list.map(([id, n]) => itemRow(id, n, () => use(id)))] : null;
-      return [head('Satchel', h('p', `${S().salt || 0} salt`)), h('div.body', h('div.stack', bag.length ? [group('Chimes', of('chime')), group('Mending', of('heal', 'cure', 'wake', 'uses')), group('Charms', of('charm'))] : h('p.empty', regionOf(G) === 'vitrine' ? 'Empty, apart from a great deal of sand. There are chests out on the dunes.' : 'Empty, apart from some sand. Chests along the Wrackline would help.'), note))];
+      return [head('Satchel', h('p', `${S().salt || 0} salt`)), h('div.body', h('div.stack', bag.length ? [group('Chimes', of('chime')), group('Mending', of('heal', 'cure', 'wake', 'uses')), group('Charms', of('charm'))] : h('p.empty', `Empty, apart from ${hunt()[0]}`), note))];
     },
     /* ============================================================== ledger */
     ledger: (ctx) => ledger.page(ctx),
@@ -167,8 +170,8 @@ export function createMenu(kit) {
       root.insertBefore(el, root.lastChild); const shut = nav.open({ el, back: () => end(null), first: () => rows[0] });
     });
   }
-  /** Somebody's stock. Resolves to how many things were bought. title: what is written over it; without one it is Bett's, or Ambrose's handcart. */
-  function shop(stock, { who = 'salvor', title = who === 'crispin' ? 'Off the handcart' : 'Off the wrecks' } = {}) {
+  /** Somebody's stock. Resolves to how many things were bought. title: what is written over it; without one it is Bett's, or Ambrose's handcart, or a stall in Eel Row. */
+  function shop(stock, { who = 'salvor', title = { crispin: 'Off the handcart', salvor: 'Off the wrecks', noor: 'Off the wrecks', dorrit: 'Over the counter' }[who] || 'On the stall' } = {}) {
     let sold = 0; return new Promise((ok) => {
       const purse = h('p'), note = h('p', { role: 'status' }), list = h('div.list.stack');
       const draw = () => { clear(purse, `You have ${S().salt || 0} salt.`); clear(list, stock.map((id) => { const it = ITEMS[id], b = itemRow(id, null, () => buy(id)); b.append(h('span.n', `${it.price} salt`)); if ((S().salt || 0) < it.price) b.style.opacity = 0.6; return b; })); };

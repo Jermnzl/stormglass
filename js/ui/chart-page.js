@@ -1,5 +1,5 @@
 // The chart as a page of the menu: fitted to the page (turned a quarter turn on an upright phone, when that shows more of it), to drag, pinch and read.
-// What is on it comes from maps.region(): chart-isle.js or chart-vitrine.js. The land is inked once for the whole page and once more, finer, for wherever a closer look comes to rest; between the two only finished pictures move.
+// What is on it comes from maps.region(): chart-isle.js, chart-vitrine.js or chart-tapersea.js. The land is inked once for the whole page and once more, finer, for wherever a closer look comes to rest; between the two only finished pictures move.
 import { h, clear, every, calm, clamp, quick } from './dom.js';
 import { pt, rect } from '../core/view.js';
 import { CAST } from './lore.js';
@@ -44,7 +44,7 @@ export function chartPage(kit, maps, ctx) {
   }
   const close = () => v.k > home.k * 1.02, meOn = (V) => { const [x, y] = V.at(me().x, me().z); return [clamp(x, 18, w - 18), clamp(y, 18, H - 18)]; };   // you never leave the page, only its edge
   function ink() {
-    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot'].map((q) => !!o[q])].join('|'); if (kept?.key !== key || kept.land !== maps.land()) { if (kept) kept.c.width = kept.c.height = 1; kept = { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; } wide = kept; }   // open the page twice in the same place and it is ready the second time
+    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot', 'fen', 'high', 'wires'].map((q) => (Array.isArray(o[q]) ? o[q].length : !!o[q]))].join('|'); if (kept?.key !== key || kept.land !== maps.land()) { if (kept) kept.c.width = kept.c.height = 1; kept = { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; } wide = kept; }   // open the page twice in the same place and it is ready the second time
     if (fine) fine.c.width = fine.c.height = 1; fine = close() ? { V: sight(v), c: R.chartSheet(sight(v), fineness, maps.land(), options()) } : null;
     shown = letter(sight(v)); dirty = true; still = -1;
   }
@@ -163,7 +163,7 @@ export function chartPage(kit, maps, ctx) {
   const key = (kind, s = 2, y = 40, m = {}) => { const c = make(44, 44), g = c.getContext('2d'); maps.mark(g, { kind, ...m }, 22, y, s); c.className = 'keypic'; c.setAttribute('aria-hidden', 'true'); return c; };
   const count = (kind, n, of, name) => h('li', key(kind, 2.9, 36), h('span', h('b', `${n} of ${of}`), ` ${name}`)), line = (kind, name, s, y) => h('li.sign-' + kind, key(kind, s, y), h('span', name));
   const wants = all.some((m) => m.kind === 'ask'), owed = all.some((m) => m.kind === 'errand'), F = R.finds, tally = (k, list) => count(F[k].kind, list?.length || 0, F[k].of, F[k].many), side = h('div.legend', h('ul.tally', tally('stone', st.stones), tally('shard', st.shards), tally('chest', st.chests)),
-    h('ul.signs', line('you', 'You', 2, 23), goal && line('story', 'Errand', 2.1, 41), all.some((m) => m.kind === 'heal') && line('heal', 'Healer', 2.1, 41), wants && line('ask', 'Someone to ask', 2.1, 41), owed && line('errand', 'A kindness owed', 2.1, 41), all.some((m) => m.kind === 'person') && line('folk', 'Townsfolk', 3.1, 37), line('chestless', 'Not found yet', 2.9, 36), R.options(G, maps.log()).wind && line('wind', 'Wind to ride', 3, 36)));
+    h('ul.signs', line('you', 'You', 2, 23), goal && line('story', 'Errand', 2.1, 41), all.some((m) => m.kind === 'heal') && line('heal', 'Healer', 2.1, 41), wants && line('ask', 'Someone to ask', 2.1, 41), owed && line('errand', 'A kindness owed', 2.1, 41), all.some((m) => m.kind === 'person') && line('folk', 'Townsfolk', 3.1, 37), line('chestless', 'Not found yet', 2.9, 36), R.options(G, maps.log()).wind && line('wind', 'Wind to ride', 3, 36), (R.signs?.(G) || []).map((q) => line(...q))));
   function describe() { return R.about + (maps.walked().canvas ? ' Ground you have not walked is only in pencil.' : ''); }
   const task = !errand.text ? null : goal ? h('button.errand.cut', { 'aria-label': `Your errand: ${errand.text}. Show it on the chart.`, onclick: () => { if (v) { kit.sfx('ui_move'); lookAt(goal); } } }, errand.text) : h('p.errand.cut', errand.text);
   return [h('header.chartat', h('h2', R.name), task), h('div.charting', view, side, tools)];

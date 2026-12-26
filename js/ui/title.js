@@ -6,8 +6,10 @@ import { view, rect } from '../core/view.js';
 import { turnButton } from './turn.js';
 import { enterCode } from './journey.js';
 import { titlePart, titleLine } from './account.js';
+import { hereOf, regionOf } from '../region.js';
+import { landOf, NAMES } from './lore.js';
 
-export const VERSION = 'Chapters one and two, version 7.3';
+export const VERSION = 'Chapters one to three, version 8.0';
 const BOX = 'viewBox="0 0 2400 690" aria-hidden="true" focusable="false"', use = (id) => `<use href="#oos-${id}"/>`;
 /** The name at rest, and the light that runs along its split. Same markup as the loading screen's. */
 export const MARK = `<svg ${BOX}>${use('back')}<g class="face">${use('face')}</g></svg><div class="run"><div><svg ${BOX}>${use('lit')}</svg></div></div>`;
@@ -50,7 +52,7 @@ export function createTitle(kit) {
         function rise() { el.style.setProperty('--in', 0); return calm() ? el.style.setProperty('--in', 1) : tween(0.7, (k) => el.style.setProperty('--in', k.toFixed(3)), (k) => k); }
 
         function menu() {
-          const spot = save?.region === 'vitrine' ? save.two?.pos : save?.pos, home = !!G.world?.layout?.KILN === (save?.region === 'vitrine'), place = hasSave && (home && spot && G.world?.zoneAt?.(spot.x, spot.z)?.name || (save?.region === 'vitrine' && 'The Vitrine')), who = [save?.name, place, save?.playSecs && clock(save.playSecs)].filter(Boolean).join(', ');
+          const at = regionOf(save), spot = save && hereOf(save)?.pos, place = hasSave && ((landOf(G) === at && spot && G.world?.zoneAt?.(spot.x, spot.z, spot.y)?.name) || (at !== 'isle' && NAMES[at])), who = [save?.name, place, save?.playSecs && clock(save.playSecs)].filter(Boolean).join(', ');
           const cont = hasSave && h('button.btn.cut.go.big', { onclick: () => done({ action: 'continue' }) }, 'Continue', who && h('small', who));
           const fresh = h('button.btn.cut' + (hasSave ? '' : '.go.big'), { onclick: hasSave ? warn : join }, 'New game'), sets = h('button.btn.cut.dark', { onclick: settings }, h('span', { svg: icon('settings') }), 'Settings');
           page = 'menu'; el.dataset.page = page; form = null; const bring = h('button.btn.cut' + (hasSave ? '' : '.dark'), { onclick: async () => { const s = await enterCode(kit, hasSave ? save : null); if (s) await G.takeJourney(s); } }, 'Journey code'); pick = h('div.pick', cont, hasSave ? h('div.pair', fresh, bring) : [fresh, bring], G.site && titlePart(kit), h('div.more', sets, turnButton(kit, true)), h('p.ver', VERSION, G.google && titleLine(kit)));

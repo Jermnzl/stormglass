@@ -1,7 +1,9 @@
-// Sixteen pieces as compact note data: nine here, the Vitrine's seven in vitrine.js. One tune, the Light Song (title), is hidden in most of the others; `forgot` is that tune losing its notes.
+// Every piece as compact note data: nine here, the Vitrine's seven in vitrine.js, Tapersea's eight in tapersea.js, the Eye's nine in eye.js. One tune, the Light Song (title), is hidden in most of the others; `forgot` is that tune losing its notes.
 // Melody: "a4/3 d5/2 c5" = pitch/steps (length sticks), "-" rest, "|" ignored. Chord patterns: one character per step, digits are chord
-// tones (0 root, 1 third, 2 fifth, 3+ an octave up), "b" bass root, "f" bass fifth, "." rest or let ring. Drums: K T R S H C A.
+// tones (0 root, 1 third, 2 fifth, 3+ an octave up), "b" bass root, "f" bass fifth, "." rest or let ring. Drums: K T R S H C A. A section may have its own bar and step (the credits do: every town keeps its own time).
 import { VITRINE } from './vitrine.js';
+import { TAPERSEA } from './tapersea.js';
+import { EYE } from './eye.js';
 const N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export function pitch(s) { const m = /^([a-g])(s|b(?=\d))?(\d)$/.exec(s); if (!m) throw new Error('note ' + s); return 12 * (+m[3] + 1) + N[m[1]] + (m[2] === 's' ? 1 : m[2] === 'b' ? -1 : 0); }
 function chord(s) { const m = /^([A-G])(s|b)?(m|5|sus|M7|m7|7|dim)?$/.exec(s); if (!m) throw new Error('chord ' + s); const r = N[m[1].toLowerCase()] + (m[2] === 's' ? 1 : m[2] === 'b' ? -1 : 0), q = { undefined: [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], sus: [0, 5, 7], M7: [0, 4, 11], m7: [0, 3, 10], 7: [0, 4, 10], dim: [0, 3, 6] }[m[3]]; return { r, q }; }
@@ -65,35 +67,35 @@ export const PIECES = {
     D: { ch: 'Dm Dm Dm Dm', tr: [['glass', { n: 'a5/3 -/3 | -/6 | -/3 d6/3 | -/6' }, 0.35], ['pad', 'b', 0.7]] },
   } },
 };
-Object.assign(PIECES, VITRINE);
-const PAN = { reed: 0.05, pluck: -0.28, bell: 0.3, glass: 0.4, whistle: -0.12, stab: 0.24, low: -0.2, pad: 0, bass: 0, drum: 0.06, plank: 0.18, rim: -0.06, hum: 0, air: 0 }, WET = { reed: 0.5, pluck: 0.55, bell: 0.9, glass: 1, whistle: 0.9, stab: 0.35, low: 0.4, pad: 0.5, bass: 0.08, drum: 0.25, plank: 0.4, rim: 0.9, hum: 0.7, air: 0.6 };
+Object.assign(PIECES, VITRINE, TAPERSEA, EYE);
+const PAN = { reed: 0.05, pluck: -0.28, bell: 0.3, glass: 0.4, whistle: -0.12, stab: 0.24, low: -0.2, pad: 0, bass: 0, drum: 0.06, plank: 0.18, rim: -0.06, hum: 0, air: 0, hammer: -0.16, organ: 0.34, wax: 0.12, choir: -0.04, horn: 0.16 }, WET = { reed: 0.5, pluck: 0.55, bell: 0.9, glass: 1, whistle: 0.9, stab: 0.35, low: 0.4, pad: 0.5, bass: 0.08, drum: 0.25, plank: 0.4, rim: 0.9, hum: 0.7, air: 0.6, hammer: 0.45, organ: 1.1, wax: 0.5, choir: 0.85, horn: 0.6 };
 const LOW = { bass: 36, pad: 36, air: 36, low: 48, glass: 72 };
 
 /** Flatten a piece into time-sorted events: { t, inst, m, d, v, o }. Times in seconds. tide: a piece that has lost beats (`dry`) gets them back. */
 export function flatten(id, tide = false) {
-  const p = PIECES[id], dry = tide ? 0 : p.dry || 0, as = p.dry && tide ? 'flatTide' : 'flat'; if (p[as]) return p[as]; const ev = [], marks = []; let bar0 = 0, loopAt = 0;
+  const p = PIECES[id], dry = tide ? 0 : p.dry || 0, as = p.dry && tide ? 'flatTide' : 'flat'; if (p[as]) return p[as]; const ev = [], marks = []; let T = 0, loopAt = 0;
   const left = p.bar - dry, at = (s) => { if (!dry) return s; const b = Math.floor(s / p.bar + 1e-9); return b * left + Math.min(s - b * p.bar, left); };   // where a step falls once the lost beats are out
   p.form.split(' ').forEach((name, si) => {
-    const s = p.sec[name], chords = s.ch.split(' ').map(chord), len = chords.length, base = bar0 * p.bar, all = len * p.bar; if (si === (p.loop || 0)) loopAt = at(base) * p.step; marks.push([name, at(base) * p.step]);
+    const s = p.sec[name], chords = s.ch.split(' ').map(chord), len = chords.length, bar = s.bar || p.bar, step = s.step || p.step, all = len * bar; if (si === (p.loop || 0)) loopAt = T; marks.push([name, T]);
     for (const [inst, src, vol = 1] of s.tr) {
-      const { from, to = 1, arc = 0 } = src, swell = (st, d) => (from === undefined ? 1 : from + (to - from) * Math.min(1, st / all)) * (arc ? 1 - arc + arc * Math.sin(Math.PI * Math.min(1, (st % (4 * p.bar) + d / 2) / (4 * p.bar))) : 1);
-      const push = (st, d, m, v, o) => { const a = at(base + st); if (dry && (base + st) % p.bar >= left) return; ev.push({ t: a * p.step, d: (dry ? at(base + st + d) - a : d) * p.step, inst, m, v: v * vol * swell(st, d), o }); };
-      if (inst === 'drum') { if (src.n) { for (const st of src.at) push(st, 1, src.n, 1); continue; } const f = src.first, q = f || src.p || src; for (let b = 0; b < len; b++) { if (f && b) break; for (let i = 0; i < p.bar; i++) { const k = q[i % q.length]; if (k !== '.') push(b * p.bar + i, 1, k, (i === 0 ? 1 : 0.78) * (0.92 + 0.08 * Math.sin(i * 7 + b * 3))); } } } else if (src.n) {
-        let st = 0, d = 1, was = 0; for (const tok of src.n.split(/\s+/)) { if (tok === '|') continue; const [a, l] = tok.split('/'); if (l) d = +l; if (a !== '-') push(st, d, pitch(a), 0.9 + (st % p.bar === 0 ? 0.1 : 0), inst === 'hum' ? was : src.b); was = a === '-' ? 0 : pitch(a); st += d; }
+      const { from, to = 1, arc = 0 } = src, swell = (st, d) => (from === undefined ? 1 : from + (to - from) * Math.min(1, st / all)) * (arc ? 1 - arc + arc * Math.sin(Math.PI * Math.min(1, (st % (4 * bar) + d / 2) / (4 * bar))) : 1);
+      const push = (st, d, m, v, o) => { const a = at(st); if (dry && st % bar >= left) return; ev.push({ t: T + a * step, d: (dry ? at(st + d) - a : d) * step, inst, m, v: v * vol * swell(st, d), o }); };
+      if (inst === 'drum') { if (src.n) { for (const st of src.at) push(st, 1, src.n, 1); continue; } const f = src.first, q = f || src.p || src; for (let b = 0; b < len; b++) { if (f && b) break; for (let i = 0; i < bar; i++) { const k = q[i % q.length]; if (k !== '.') push(b * bar + i, 1, k, (i === 0 ? 1 : 0.78) * (0.92 + 0.08 * Math.sin(i * 7 + b * 3))); } } } else if (src.n) {
+        let st = 0, d = 1, was = 0; for (const tok of src.n.split(/\s+/)) { if (tok === '|') continue; const [a, l] = tok.split('/'); if (l) d = +l; if (a !== '-') push(st, d, pitch(a), 0.9 + (st % bar === 0 ? 0.1 : 0), inst === 'hum' ? was : src.b); was = a === '-' ? 0 : pitch(a); st += d; }
         if (st > all + 1e-6) throw new Error(`${id}.${name}.${inst}: ${st} steps, expected ${all}`);
       } else for (let b = 0; b < len; b++) {
-        const { r, q } = chords[b], lo = LOW[inst] || 57, root = lo + ((r - lo) % 12 + 12) % 12, line = src.p || src, pat = line.length < p.bar ? line.padEnd(p.bar, '.') : line;
-        for (let i = 0; i < p.bar; i++) {
-          const k = pat[i]; if (k === '.') continue; let e = i + 1; while (e < p.bar && pat[e] === '.') e++; const d = (e - i) * (inst === 'stab' || inst === 'low' ? 0.86 : 1), v = i === 0 ? 1 : 0.8;
-          if (inst === 'pad' || inst === 'air') { push(b * p.bar, p.bar, root, 1); push(b * p.bar, p.bar, root + q[2 % q.length] + 0, 0.7); push(b * p.bar, p.bar, root + 12 + q[1], 0.55); } else if (inst === 'low') for (const x of q) push(b * p.bar + i, d, root + x, v * 0.62); else {
-            const n = k === 'b' ? (inst === 'bass' ? root : root - 12) : k === 'f' ? root + 7 - (inst === 'bass' ? (root > 41 ? 12 : 0) : 12) : root + q[+k % 3] + 12 * Math.floor(+k / 3); push(b * p.bar + i, inst === 'pluck' ? Math.max(d, 2.5) : d, n, v, src.b);
+        const { r, q } = chords[b], lo = LOW[inst] || 57, root = lo + ((r - lo) % 12 + 12) % 12, line = src.p || src, pat = line.length < bar ? line.padEnd(bar, '.') : line;
+        for (let i = 0; i < bar; i++) {
+          const k = pat[i]; if (k === '.') continue; let e = i + 1; while (e < bar && pat[e] === '.') e++; const d = (e - i) * (inst === 'stab' || inst === 'low' ? 0.86 : 1), v = i === 0 ? 1 : 0.8;
+          if (inst === 'pad' || inst === 'air') { push(b * bar, bar, root, 1); push(b * bar, bar, root + q[2 % q.length] + 0, 0.7); push(b * bar, bar, root + 12 + q[1], 0.55); } else if (inst === 'low') for (const x of q) push(b * bar + i, d, root + x, v * 0.62); else {
+            const n = k === 'b' ? (inst === 'bass' ? root : root - 12) : k === 'f' ? root + 7 - (inst === 'bass' ? (root > 41 ? 12 : 0) : 12) : root + q[+k % 3] + 12 * Math.floor(+k / 3); push(b * bar + i, inst === 'pluck' ? Math.max(d, 2.5) : d, n, v, src.b);
           }
         }
       }
     }
-    bar0 += len;
+    T += at(all) * step;
   });
-  ev.sort((a, b) => a.t - b.t); const len = at(bar0 * p.bar) * p.step, first = (t) => { const i = ev.findIndex((q) => q.t >= t - 1e-6); return i < 0 ? ev.length : i; };
+  ev.sort((a, b) => a.t - b.t); const len = T, first = (t) => { const i = ev.findIndex((q) => q.t >= t - 1e-6); return i < 0 ? ev.length : i; };
   // hold: { S: 'V' } means that after S comes V again, and what follows S is only reached by cue()
   const turns = Object.entries(p.hold || {}).map(([a, b]) => { const i = marks.findIndex((m) => m[0] === a), end = marks[i + 1]?.[1] ?? len, back = marks.find((m) => m[0] === b)[1]; return { i: first(end), by: end - back, to: first(back) }; });
   return (p[as] = { ev, len, loopAt, step: p.step, beat: left * p.step, marks, turns });
@@ -135,9 +137,11 @@ export class Player {
       case 'bass': return e.pluck(o, t, q.m, q.v * 0.95, { bright: 0.3, dur: Math.max(q.d * 1.2, 0.3) });
       case 'bell': return e.bell(o, t, q.m, q.v * 0.9);
       case 'glass': return e.bell(o, t, q.m, q.v * 0.72, { kind: 'glass', len: 2.4 });
+      case 'hammer': return e.hammer(o, t, q.m, q.v * 0.8, q.d * 2.2);
+      case 'wax': return e.bell(o, t, q.m, q.v * 1.1, { kind: 'wax', len: 0.9 });
       case 'plank': return e.plank(o, t, q.m, q.v * 0.9);
       case 'hum': return e.hum(o, t, q.m, q.d * 0.97, q.v, this.vib, q.o);
-      default: return e.sus(o, t, q.m, q.d * (q.inst === 'pad' || q.inst === 'air' ? 1.05 : 0.95), q.v, q.inst, q.inst === 'reed' || q.inst === 'whistle' ? this.vib : null);
+      default: return e.sus(o, t, q.m, q.d * (q.inst === 'pad' || q.inst === 'air' ? 1.05 : 0.95), q.v, q.inst, q.inst === 'reed' || q.inst === 'whistle' || q.inst === 'choir' ? this.vib : null);
     }
   }
   stop(fade = 1) {

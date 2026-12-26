@@ -3,14 +3,16 @@ import * as isle from './layout.js';
 import { clamp, lerp } from './util.js';
 
 const STEP = 0.5, TALL = 1.6, STEEP = 1.25, DEEP = -0.8;
-/** place: which land this is, for its bounds and its cave (js/world/layout.js, or the Vitrine's). */
+/** place: which land this is, for its bounds and its cave (js/world/layout.js, or the Vitrine's). place.levelAt(x, z): how high the water stands there, for lands where that is not 0 (Tapersea's fen).
+ *  place.terrainAt(x, z): a land that knows its own ground better than the grid does; place.hollow(x, z, y, top): true where that ground is far overhead and there is nothing under it but air (the islands of the Eye). */
 export function createPhysics(field, place = isle) {
-  const { BOUNDS, caveSdf, caveFloor, caveHead, CAVE_TOP } = place, { x0, z0, cell, nx, nz, W, h, wade } = field, CS = 4, GX = Math.ceil((nx * cell) / CS), GZ = Math.ceil((nz * cell) / CS);
+  const { BOUNDS, caveSdf, caveFloor, caveHead, CAVE_TOP, levelAt = () => 0, terrainAt, hollow } = place, { x0, z0, cell, nx, nz, W, h, wade } = field, CS = 4, GX = Math.ceil((nx * cell) / CS), GZ = Math.ceil((nz * cell) / CS);
   const cells = Array.from({ length: GX * GZ }, () => []), solids = [], cams = [];
   const res = { ground: 0, onGround: false, water: false, depth: 0, steep: false, surface: null };
   let inCave = false, lastY = 0;
 
   function terrain(x, z) {
+    if (terrainAt) return terrainAt(x, z);
     const fx = clamp((x - x0) / cell, 0, nx - 0.001), fz = clamp((z - z0) / cell, 0, nz - 0.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * W + i;
     const a = h[k], b = h[k + 1], c = h[k + W], d = h[k + W + 1];
     // split each quad along its flatter diagonal, exactly as the mesh does
@@ -19,7 +21,7 @@ export function createPhysics(field, place = isle) {
   }
   const wadeAt = (x, z) => { const fx = clamp((x - x0) / cell, 0, nx - 0.001), fz = clamp((z - z0) / cell, 0, nz - 0.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * W + i; return lerp(lerp(wade[k], wade[k + 1], u), lerp(wade[k + W], wade[k + W + 1], u), v); };
   /** Ground as felt at height y: the cave floor when you are underneath the headland. */
-  function layer(x, z, y) { const t = terrain(x, z); if (y < CAVE_TOP && x > 36 && x < 87 && z > -31 && z < 9 && caveSdf(x, z) < 0) return Math.min(t, caveFloor(x, z)); return t; }
+  function layer(x, z, y) { const t = terrain(x, z); if (hollow) return y < t - 0.5 && hollow(x, z, y, t) ? -99 : t; if (y < CAVE_TOP && x > 36 && x < 87 && z > -31 && z < 9 && caveSdf(x, z) < 0) return Math.min(t, caveFloor(x, z)); return t; }
 
   function insert(c, rad) {
     if (c.ghost) { cams.push(c); c.rad = rad; c.on = true; return c; }
@@ -28,9 +30,9 @@ export function createPhysics(field, place = isle) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * GX + i].push(c);
     return c;
   }
-  /** Oriented box. y1b slopes the top along local z; roof adds a gable whose ridge runs along local x. cam blocks the camera; ghost blocks only the camera (overhangs you can walk under). */
-  function box({ x, z, hx, hz, ry = 0, y0 = -20, y1, y1b, roof = 0, cam = false, ghost = false, surface = 'stone' }) {
-    return insert({ box: true, ghost, x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y0, y1, y1b: y1b ?? y1, roof, cam, surface }, Math.hypot(hx, hz));
+  /** Oriented box. y1b slopes the top along local z; roof adds a gable whose ridge runs along local x. cam blocks the camera; ghost blocks only the camera (overhangs you can walk under). sharp: nobody can stand on it (a fence, a row of spikes). */
+  function box({ x, z, hx, hz, ry = 0, y0 = -20, y1, y1b, roof = 0, cam = false, ghost = false, sharp = false, surface = 'stone' }) {
+    return insert({ box: true, ghost, sharp, x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y0, y1, y1b: y1b ?? y1, roof, cam, surface }, Math.hypot(hx, hz));
   }
   function cyl({ x, z, r, y0 = -20, y1, cam = false, surface = 'stone' }) { return insert({ box: false, x, z, r, y0, y1, y1b: y1, roof: 0, cam, surface }, r); }
   const topAt = (c, lz) => (c.y1b === c.y1 ? c.y1 : lerp(c.y1, c.y1b, clamp((lz + c.hz) / (2 * c.hz)))) + (c.roof ? c.roof * (1 - Math.min(1, Math.abs(lz) / c.hz)) : 0);
@@ -61,7 +63,7 @@ export function createPhysics(field, place = isle) {
   function deck(x, z, y, m = 0.18) {
     const list = listAt(x, z); let best = -Infinity; topHit = null;
     for (let i = 0; i < list.length; i++) {
-      const c = list[i]; if (!c.on) continue;
+      const c = list[i]; if (!c.on || c.sharp) continue;
       const dx = x - c.x, dz = z - c.z; let t;
       if (c.box) { const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c; if (Math.abs(lx) > c.hx + m || Math.abs(lz) > c.hz + m) continue; t = topAt(c, lz); } else { if (dx * dx + dz * dz > (c.r + m) ** 2) continue; t = c.y1; }
       if (t <= y + STEP + 0.02 && t > best) { best = t; topHit = c; }
@@ -90,10 +92,10 @@ export function createPhysics(field, place = isle) {
     let floor = layer(pos.x, pos.z, pos.y), dk = deck(pos.x, pos.z, pos.y), slid = 0;
     if (dk < floor || pos.y < dk - 0.02) { slid = pushSlope(pos, r); if (slid) { pushSolids(pos, r, velY); floor = layer(pos.x, pos.z, pos.y); dk = deck(pos.x, pos.z, pos.y); } } else pushSlope(pos, r);
     // wading stops at waist depth; past that the sea takes you
-    let deep = floor < DEEP && dk < DEEP;
+    const sea = levelAt(pos.x, pos.z); let deep = floor < sea + DEEP && dk < sea + DEEP;
     if (deep && pos.y < floor + 0.4) {
       const w = wadeAt(pos.x, pos.z);
-      if (w > 0 && w < 1.2) { const e = 0.6, gx = wadeAt(pos.x + e, pos.z) - wadeAt(pos.x - e, pos.z), gz = wadeAt(pos.x, pos.z + e) - wadeAt(pos.x, pos.z - e), l = Math.hypot(gx, gz) || 1, m = Math.min(w + 0.02, 0.3); pos.x -= (gx / l) * m; pos.z -= (gz / l) * m; floor = layer(pos.x, pos.z, pos.y); deep = floor < DEEP - 0.12; }
+      if (w > 0 && w < 1.2) { const e = 0.6, gx = wadeAt(pos.x + e, pos.z) - wadeAt(pos.x - e, pos.z), gz = wadeAt(pos.x, pos.z + e) - wadeAt(pos.x, pos.z - e), l = Math.hypot(gx, gz) || 1, m = Math.min(w + 0.02, 0.3); pos.x -= (gx / l) * m; pos.z -= (gz / l) * m; floor = layer(pos.x, pos.z, pos.y); deep = floor < sea + DEEP - 0.12; }
     }
     let g = Math.max(floor, dk), steep = false;
     if (dk <= floor) {
@@ -101,12 +103,12 @@ export function createPhysics(field, place = isle) {
       steep = s2 > STEEP * STEEP && slid > 0.02;
       if (steep && pos.y <= g + 0.05 && pos.y + TALL > floor) { const l = Math.sqrt(s2), m = 0.05; pos.x -= (sx / l) * m; pos.z -= (sz / l) * m; g = Math.max(layer(pos.x, pos.z, pos.y), dk); }
     }
-    if (deep) g = Math.max(-0.55, dk);
+    if (deep) g = Math.max(sea - 0.55, dk);
     // hug the ground when walking down slopes and steps, but never cut a real fall short
     const near = velY <= 0 && velY > -1.5 ? 0.34 : 0.02; let on = false;
     if (pos.y <= g + (velY <= 0 ? near : 0)) { pos.y = Math.max(g, velY <= 0 ? g : pos.y); on = !steep; }
     if (pos.y < g) pos.y = g;
-    res.ground = g; res.onGround = on; res.water = deep && pos.y <= -0.5; res.depth = Math.max(0, -floor); res.steep = steep; res.surface = dk > floor && topHit ? topHit.surface : null;
+    res.ground = g; res.onGround = on; res.water = deep && pos.y <= sea - 0.5; res.depth = Math.max(0, sea - floor); res.steep = steep; res.surface = dk > floor && topHit ? topHit.surface : null;
     return res;
   }
 
@@ -117,7 +119,7 @@ export function createPhysics(field, place = isle) {
     const under = from.y < CAVE_TOP && caveSdf(from.x, from.z) < 0 && terrain(from.x, from.z) > from.y;
     for (let t = 0.3; t < len + 0.3; t += 0.35) {
       const d = Math.min(t, len), x = from.x + ux * d, y = from.y + uy * d, z = from.z + uz * d; let bad;
-      if (under) { const s = caveSdf(x, z), t0 = terrain(x, z); if (t0 < y - 0.25) bad = false; else if (s > -0.15) bad = true; else { const f = caveFloor(x, z); bad = y < Math.max(f, 0) + 0.22 || y > f + caveHead(x, z, s) - 0.35; } } else bad = y < Math.max(layer(x, z, y), 0.05) + 0.22;
+      if (under) { const s = caveSdf(x, z), t0 = terrain(x, z); if (t0 < y - 0.25) bad = false; else if (s > -0.15) bad = true; else { const f = caveFloor(x, z); bad = y < Math.max(f, 0) + 0.22 || y > f + caveHead(x, z, s) - 0.35; } } else bad = y < Math.max(layer(x, z, y), levelAt(x, z) + 0.05) + 0.22;
       if (bad) { best = Math.max(0.3, d - 0.4); break; }
     }
     for (let i = 0; i < cams.length; i++) {
@@ -142,7 +144,7 @@ export function createPhysics(field, place = isle) {
   /** True when a circle of radius r at (x,z) is dry, level (within tol of y) and free of solids. */
   function open(x, z, y, r, tol) {
     if (x < BOUNDS.minX + 2 || x > BOUNDS.maxX - 2 || z < BOUNDS.minZ + 2 || z > BOUNDS.maxZ - 2) return false;
-    for (let k = 0; k < 9; k++) { const a = k * 0.7853982, q = k === 8 ? 0 : r, t = layer(x + Math.cos(a) * q, z + Math.sin(a) * q, y + 1); if (Math.abs(t - y) > tol || t < 0.05) return false; }
+    for (let k = 0; k < 9; k++) { const a = k * 0.7853982, q = k === 8 ? 0 : r, t = layer(x + Math.cos(a) * q, z + Math.sin(a) * q, y + 1); if (Math.abs(t - y) > tol || t < levelAt(x, z) + 0.05) return false; }
     for (const c of listAt(x, z)) {
       if (!c.on || c.y0 > y + 5 || Math.max(c.y1, c.y1b) < y + 0.25) continue;
       const dx = x - c.x, dz = z - c.z;

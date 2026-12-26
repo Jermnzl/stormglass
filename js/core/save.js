@@ -5,9 +5,9 @@ import { ITEMS } from '../data/items.js';
 import { TRAITS } from '../data/traits.js';
 import { TEMPERS } from '../data/tempers.js';
 import { STATUS } from '../data/conditions.js';
-import { REGIONS, freshTwo } from '../region.js';
+import { REGIONS, freshHere } from '../region.js';
 
-const KEY = 'oos.save.v1', ISLE = ['start', 'oath', 'juno1', 'cloak', 'sable', 'maro', 'forgot', 'caldis', 'end'], BEATS = [...ISLE, 'vsail', 'vland', 'vtown', 'vboard', 'vjuno', 'vposy', 'vkiln', 'vkeeper', 'vharrow', 'vtell', 'vend'];
+const KEY = 'oos.save.v1', ISLE = REGIONS.isle.beats, BEATS = Object.values(REGIONS).flatMap((R) => R.beats);
 let cloud = null, doc = null, busy = false, queued = null, began = 0, read = false, late = null, hear = null, mine = null, wrong = '', tried = 0;   // began: when the save we play from was made. read: we know what the cloud holds. mine: when the copy in this browser was made, as far as this window knows. wrong: why the last write to the cloud did not go through
 const clean = (o) => JSON.parse(JSON.stringify(o));
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), num = (v, d, lo = -Infinity, hi = Infinity) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d), one = (v, of, d) => (of.includes(v) ? v : d);
@@ -19,13 +19,14 @@ export function mend(s) {
   while (s.party.length > 6) s.box.push(s.party.pop()); if (!s.party.length && s.box.length) s.party.push(s.box.shift());
   if (flags.oath && !s.party.length) s.party.push(makeMon(['drumlin', 'tollkin', 'stokit'].find((k) => flags['took_' + k]) || 'drumlin', 5 + 2 * ISLE.filter((b) => flags[b]).length));   // nobody goes on alone
   const bag = {}; for (const [k, n] of Object.entries(marks('bag'))) if (ITEMS[k] && n >= 1) bag[k] = Math.floor(n); s.bag = bag;
-  Object.assign(s, { salt: Math.floor(num(s.salt, 0, 0)), seen: marks('seen'), caught: marks('caught'), beaten: marks('beaten'), shards: found('shards', 12), chests: found('chests', 8), stones: found('stones', 5), time: num(s.time, 7.5, 0, 24), weather: one(s.weather, ['clear', 'squall', 'fog', 'glassfall', 'glare'], 'clear'), playSecs: num(s.playSecs, 0, 0), savedAt: num(s.savedAt, 0, 0) });
+  Object.assign(s, { salt: Math.floor(num(s.salt, 0, 0)), seen: marks('seen'), caught: marks('caught'), beaten: marks('beaten'), shards: found('shards', 12), chests: found('chests', 8), stones: found('stones', 5), time: num(s.time, 7.5, 0, 24), weather: one(s.weather, ['clear', 'rain', 'squall', 'fog', 'glassfall', 'glare'], 'clear'), playSecs: num(s.playSecs, 0, 0), savedAt: num(s.savedAt, 0, 0) });
   const place = (o) => { if (!obj(o.pos) || ![o.pos.x, o.pos.y, o.pos.z].every(Number.isFinite)) o.pos = null; const c = obj(o.charted); if ('charted' in o && !(Array.isArray(c?.rows) && c.rows.every(Number.isInteger))) delete o.charted; }; place(s);
-  // the second region. A journey that has never left the isle says nothing about it, and goes on saying nothing
-  if ('region' in s && !Object.hasOwn(REGIONS, s.region)) s.region = 'isle';
-  if ('two' in s || s.region === 'vitrine') {
-    const t = (s.two = Object.assign(freshTwo(), obj(s.two))); Object.assign(t, { shards: found('shards', 12, t), chests: found('chests', 8, t), stones: found('stones', 5, t) }); place(t);
-    if ('mirrors' in t) t.mirrors = Object.fromEntries(Object.entries(obj(t.mirrors) || {}).filter(([, v]) => Number.isFinite(v))); if ('race' in t) t.race = Object.fromEntries(Object.entries(obj(t.race) || {}).filter(([, v]) => v > 0 && v < 3600));
+  // the other regions, each with a record of its own. A journey that has never been there says nothing about it, and goes on saying nothing
+  if ('region' in s && !(Object.hasOwn(REGIONS, s.region) && !REGIONS[s.region].shut)) s.region = 'isle';
+  for (const R of Object.values(REGIONS)) {
+    const k = R.store; if (!k || !(k in s || s.region === R.id)) continue; const t = (s[k] = Object.assign(freshHere(), obj(s[k]))); Object.assign(t, { shards: found('shards', 12, t), chests: found('chests', 8, t), stones: found('stones', 5, t) }); place(t);
+    const pairs = (q, ok) => { if (q in t) t[q] = Object.fromEntries(Object.entries(obj(t[q]) || {}).filter(([, v]) => ok(v))); }; pairs('mirrors', Number.isFinite); pairs('race', (v) => v > 0 && v < 3600);
+    if ('water' in t) t.water = t.water ? 1 : 0; if ('sung' in t) t.sung = [...new Set((Array.isArray(t.sung) ? t.sung : []).filter((q) => typeof q === 'string' && q.length < 24))];
   }
   const q = (s.settings = obj(s.settings) || {}), fix = (k, ok) => { if (k in q && !ok(q[k])) delete q[k]; }, within01 = (v) => v >= 0 && v <= 1; fix('quality', (v) => ['low', 'med', 'high'].includes(v)); fix('music', within01); fix('sfx', within01); fix('battleSpeed', (v) => v === 1 || v === 2); fix('textSpeed', (v) => [1, 2, 3].includes(v)); fix('camera', (v) => v >= 0.2 && v <= 3); return s;
 }

@@ -11,50 +11,50 @@ const line = (f, t, e, n) => (a) => { a = Math.abs(a) / D; return a < 40 ? lerp(
 
 // ---------------------------------------------------------------- small things only this cast wears
 /** A bone in the palm of hand q for something held there, and the hand's own directions in the bind pose: u along the fingers, p out of the palm, z toward the thumb. */
-function held(b, q, name) { const s = q === 'L' ? 1 : -1, a = b.d.arm * D, h = b.r.abs['hand' + q], u = b.dir[q], p = V(-s * Math.cos(a), -Math.sin(a), 0), z = V(0, 0, 1), k = b.d.hand, at0 = (du, dp, dz) => V().copy(h).addScaledVector(u, du * k).addScaledVector(p, dp * k).addScaledVector(z, dz * k), o = at0(0.07, 0.02, 0); b.r.joint(name, 'hand' + q, o.x, o.y, o.z); return { u, p, z, at: at0 }; }
+export function held(b, q, name) { const s = q === 'L' ? 1 : -1, a = b.d.arm * D, h = b.r.abs['hand' + q], u = b.dir[q], p = V(-s * Math.cos(a), -Math.sin(a), 0), z = V(0, 0, 1), k = b.d.hand, at0 = (du, dp, dz) => V().copy(h).addScaledVector(u, du * k).addScaledVector(p, dp * k).addScaledVector(z, dz * k), o = at0(0.07, 0.02, 0); b.r.joint(name, 'hand' + q, o.x, o.y, o.z); return { u, p, z, at: at0 }; }
 /** Knitted sock from just under the knee to the shoe. cols(i): colour of each ring. */
-function sock(b, q, { top, r = [0.05, 0.05, 0.042, 0.037], n = 6, rings = 5, col }) {
+export function sock(b, q, { top, r = [0.05, 0.05, 0.042, 0.037], n = 6, rings = 5, col }) {
   const d = b.d, s = q === 'L' ? 1 : -1, W = b.wLeg(q), R = table([[0, r[0]], [0.3, r[1]], [0.7, r[2]], [1, r[3]]]), P = [], S = [];
   for (let i = 0; i <= rings; i++) { const t = i / rings, y = lerp(top, d.ankY - 0.012, t); P.push(V(s * d.hipX * (1 + (1 - y / d.hipY) * 0.05), y, -0.008 - 0.006 * Math.sin(t * Math.PI))); S.push(R(t)[0]); }
   b.s.tube(P, S, { n, col: (i) => col(i), w: W, cap: [0, 0] });
 }
 /** One ringlet: a fat springy coil of hair. a, z: where it starts and ends; r: how wide it winds; k: turns. */
-function curl(b, a, z, { r = 0.02, th = 0.0135, k = 1.2, ph = 0, n = 9, sides = 5, col, hi, w = 'head', grow = 1 }) {
+export function curl(b, a, z, { r = 0.02, th = 0.0135, k = 1.2, ph = 0, n = 9, sides = 5, col, hi, w = 'head', grow = 1 }) {
   const T = V().copy(z).sub(a).normalize(), X = V().crossVectors(T, Math.abs(T.y) > 0.9 ? V(0, 0, 1) : UP).normalize(), Y = V().crossVectors(T, X), P = [], R = [];
   for (let i = 0; i < n; i++) { const t = i / (n - 1), q = ph + t * k * TAU, e = r * (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.8)) * lerp(1, grow, t); P.push(V().copy(a).lerp(z, t).addScaledVector(X, Math.cos(q) * e).addScaledVector(Y, Math.sin(q) * e)); R.push(th * (t < 0.12 ? 0.8 : t > 0.85 ? 0.75 : 1)); }
   b.s.tube(P, R, { n: sides, col: hi ? (i) => (i % 4 === 1 ? hi : col) : col, w, cap: [0.6, 0.9], capLen: 0.8, nrm: (p, m) => m.lerp(V().copy(p).sub(b.head.c).normalize(), 0.35).normalize() });
 }
 
 /** A lock that breaks like a wave: it runs down in the upright plane at azimuth a and rolls over at its end, showing its darker underside. path: [y, off] in head heights, root to tip; drift: degrees it wanders round the head; swirl: degrees the rolling end runs off to one side, so it reads as a curl from in front too. */
-function flick(b, a, path, { w = 0.05, th = 0.022, n = 8, col, hi, hiAt = [0.26, 0.4], dark = shade(col, 0.72), drift = 0, swirl = 0, start = 0.5, peak = 0.5, end = 0.3, up = 0, chain, round = 0.55, skull = 'hair' }) {
+export function flick(b, a, path, { w = 0.05, th = 0.022, n = 8, col, hi, hiAt = [0.26, 0.4], dark = shade(col, 0.72), drift = 0, swirl = 0, start = 0.5, peak = 0.5, end = 0.3, up = 0, chain, round = 0.55, skull = 'hair' }) {
   const m = path.length - 1, cv = new THREE.CatmullRomCurve3(path.map(([y, f], i) => b.head[skull]((a + drift * i / m + swirl * sm(0.4, 1, i / m)) * D, y, f + up)), false, 'centripetal'), ts = Array.from({ length: n }, (_, i) => i / (n - 1)), h = b.head, wrap = 1 / (1.1 * h.hd);
   if (hi) { for (const v of hiAt) { let k = 1; for (let i = 1; i < n - 1; i++) if (Math.abs(ts[i] - v) < Math.abs(ts[k] - v)) k = i; ts[k] = v; } ts.sort((x, y) => x - y); }
   const rows = ts.map((t) => { const c = cv.getPoint(t), T = cv.getTangent(t), q = Math.atan2(c.x, c.z - h.z + 0.02 * h.hd), S = V(Math.cos(q), 0, -Math.sin(q)); S.addScaledVector(T, -S.dot(T)).normalize(); return { c, S, t, N: V().crossVectors(T, S), f: t < peak ? lerp(start, 1, sm(0, peak, t)) : lerp(1, end, Math.pow((t - peak) / (1 - peak), 1.4)) }; });
   b.s.grid(n, 4, (i, j) => { const r = rows[i], x = [-1, -0.5, 0.5, 1][j] * w * r.f, y = [0, 0.95, 0.95, 0][j] * th * Math.min(1, r.f * 1.3); return V().copy(r.c).addScaledVector(r.S, x).addScaledVector(r.N, y - x * x * wrap); }, {
     w: chain ? (p, i) => chain(rows[i].t) : 'head', col: (i, j) => { const t = (rows[i].t + rows[i + 1].t) / 2; return j === 3 ? dark : hi && t > hiAt[0] && t < hiAt[1] ? hi : col; }, out: (i, j) => (j === 1 || j === 2 ? rows[i].N : null), hull: (i, j) => j === 3 && rows[i + 1].t < 0.5, nrm: (p, q) => { q.lerp(V().copy(p).sub(h.c).normalize(), round).normalize(); } });
 }
-/** Something long held in the right hand: it stands upright with its butt on the ground, sliding through the grip as the hand moves; it is carried level at a run. below: how much of it hangs under the palm. */
-function staff(b, { below, tilt = 0, lean = -0.05 }) {
+/** Something long held in the right hand: it stands upright with its butt on the ground, sliding through the grip as the hand moves; it is carried level at a run. below: how much of it hangs under the palm; tilt, lean, walk: numbers or functions of the rig; slide: how far it may run through the hand. */
+export function staff(b, { below, tilt = 0, lean = -0.05, walk = -0.12, slide: far = 0.32 }) {
   const Q = new THREE.Quaternion(), T = new THREE.Quaternion(), now = new THREE.Quaternion(), P = V(), Y = V(), E = new THREE.Euler(); let slide = 0, fresh = true;
   b.r.tick((t, dt, r) => {
     const c = r.bones.cane, n = r.cur.name; Q.identity(); P.set(0, 0, 0).copy(c.position); for (let p = c.parent; p && p !== r.root; p = p.parent) { P.multiply(p.scale).applyQuaternion(p.quaternion).add(p.position); Q.premultiply(p.quaternion); }
-    const go = n === 'run' || n === 'jump' || n === 'fall' || n === 'glide', yaw = r.bones.body.rotation.y; T.setFromEuler(E.set(n === 'walk' && !r.seated ? -0.12 : go ? 0.95 : n === 'cheer' ? -0.25 : lean, yaw, go ? 0.12 : tilt, 'YXZ')); const k = fresh ? 1 : 1 - Math.exp(-6 * dt); fresh = false; now.slerp(T, k);
-    c.quaternion.copy(Q).invert().multiply(now); Y.set(0, 1, 0).applyQuaternion(now); const s = go ? 0 : Math.max(-0.32, Math.min(0.32, below - (P.y - 0.004) / Math.max(0.5, Y.y))); slide += (s - slide) * k; c.position.addScaledVector(Y.set(0, 1, 0).applyQuaternion(T.copy(Q).invert().multiply(now)), slide);
+    const go = n === 'run' || n === 'jump' || n === 'fall' || n === 'glide', yaw = r.bones.body.rotation.y; const of = (v) => (typeof v === 'function' ? v(r) : v); T.setFromEuler(E.set(n === 'walk' && !r.seated ? of(walk) : go ? 0.95 : n === 'cheer' ? -0.25 : of(lean), yaw, go ? 0.12 : of(tilt), 'YXZ')); const k = fresh ? 1 : 1 - Math.exp(-6 * dt); fresh = false; now.slerp(T, k);
+    c.quaternion.copy(Q).invert().multiply(now); Y.set(0, 1, 0).applyQuaternion(now); const s = go ? 0 : Math.max(-far, Math.min(far, below - (P.y - 0.004) / Math.max(0.5, Y.y))); slide += (s - slide) * k; c.position.addScaledVector(Y.set(0, 1, 0).applyQuaternion(T.copy(Q).invert().multiply(now)), slide);
   });
 }
 const sailC = 0xeae0c8, sailD = 0xbdae8c;
 /** A bare foot and shin: heel, arch, ball, and toes as one bent edge with a big toe of its own. */
-function barefoot(b, q, { len = 0.25, wide = 0.046, top = 0.3 } = {}) {
+export function barefoot(b, q, { len = 0.25, wide = 0.046, top = 0.3 } = {}) {
   const d = b.d, s = q === 'L' ? 1 : -1, x = s * d.hipX * 1.045, W = b.wLeg(q), F = 'foot' + q, z0 = -0.062, dk = shade(b.skin, 0.82), PL = table([[0, 0.55], [0.12, 0.72], [0.4, 0.68], [0.7, 1], [0.86, 0.98], [1, 0.74]]), HT = table([[0, 0.036], [0.14, 0.062], [0.34, 0.07], [0.6, 0.043], [0.8, 0.03], [1, 0.018]]), Z = [0, 0.1, 0.3, 0.55, 0.76, 0.9, 1];
   b.s.tube([[x, top, -0.008], [x, lerp(top, d.ankY, 0.5), -0.013], [x, d.ankY + 0.02, -0.01], [x, d.ankY - 0.03, -0.006]], [[0.046, 0.05], [0.043, 0.049], [0.03, 0.035], [0.031, 0.04]], { n: 7, col: b.skin, w: W, cap: [0, 0] });
   b.s.grid(Z.length + 1, 8, (i, j) => { const e = i === Z.length, z = Z[Math.min(i, Z.length - 1)], a = (j / 8) * TAU, w = e ? 0 : PL(z)[0] * wide, h = e ? 0.0 : HT(z)[0], c = Math.cos(a), sn = Math.sin(a), y = c > 0 ? 0.012 + c ** 0.8 * h : 0.012 - 0.012 * (-c) ** 0.4; return V(x + s * 0.008 * z + sn * w - s * 0.012 * z * (j > 4 ? 0 : 0), e ? 0.014 : Math.max(0, y), z0 + (e ? 1.02 : z) * len - (s * sn > 0 ? 0.035 * z * z * Math.abs(sn) : 0)); }, { w: F, col: (i, j) => (j === 3 || j === 4 ? dk : b.skin) });
   for (const t of [0.35, 0.6, 0.82]) { const X = x + s * 0.008 - s * wide * (0.95 - 1.75 * (t - 0.18)), e = z0 + len * (1 - 0.17 * (t - 0.2)); b.s.grid(2, 2, (i, j) => V(X + (j ? 0.0022 : -0.0022), 0.036 - i * 0.012, e - 0.03 + i * 0.03), { closed: false, ink: false, col: dk, w: F, out: () => V(0, 1, 0.3) }); }
 }
 /** A button or stud for cloth, six triangles. q: spot; r: radius; h: how far it stands off. */
-function dot(b, q, r, col, over, { h = r * 0.55, n = 6, lift = 0 } = {}) { const p = b.spot(q, over); if (!p) return; const X = V().crossVectors(UP, p.n).normalize(), Y = V().crossVectors(p.n, X); p.p.addScaledVector(p.n, lift); b.s.grid(2, n, (i, j) => (i ? V().copy(p.p).addScaledVector(p.n, h) : V().copy(p.p).addScaledVector(X, Math.sin(j / n * TAU) * r).addScaledVector(Y, Math.cos(j / n * TAU) * r)), { ink: false, col, out: () => p.n, w: p.w }); }
+export function dot(b, q, r, col, over, { h = r * 0.55, n = 6, lift = 0 } = {}) { const p = b.spot(q, over); if (!p) return; const X = V().crossVectors(UP, p.n).normalize(), Y = V().crossVectors(p.n, X); p.p.addScaledVector(p.n, lift); b.s.grid(2, n, (i, j) => (i ? V().copy(p.p).addScaledVector(p.n, h) : V().copy(p.p).addScaledVector(X, Math.sin(j / n * TAU) * r).addScaledVector(Y, Math.cos(j / n * TAU) * r)), { ink: false, col, out: () => p.n, w: p.w }); }
 const _pq = new THREE.Quaternion(), wv = (t, hz, ph) => Math.sin(t * hz * TAU + ph);
 /** Notes pinned to cloth by their top edge, each on its own little hinge, so they lift and flutter in any wind. list: { at: spot, w, h, col, turn, down, pin, over, lines } */
-function papers(b, list) {
+export function papers(b, list) {
   const N = [], ink = 0x53607c;
   for (const [i, { at: q, w = 0.046, h = 0.058, col = 0xf7efd6, turn = 0, down = V(0, -1, 0), pin = PAL.red, over, lines = 3, curl: cu = 0.012 }] of list.entries()) {
     const p = b.spot(q, over); if (!p) continue; const n = p.n.clone(), Dn = down.clone().addScaledVector(n, -n.dot(down)).normalize().applyAxisAngle(n, turn), X = V().crossVectors(Dn, n).normalize(), top = p.w.reduce((x, y) => (y[1] > x[1] ? y : x))[0], nm = 'note' + i;
@@ -67,6 +67,16 @@ function papers(b, list) {
     if (pin) { const c = p.p.clone().addScaledVector(n, 0.004), Y = Dn.clone(); b.s.grid(2, 4, (r, j) => (r ? c.clone().addScaledVector(n, 0.011) : c.clone().addScaledVector(X, Math.sin((j + 0.5) * Math.PI / 2) * 0.0095).addScaledVector(Y, Math.cos((j + 0.5) * Math.PI / 2) * 0.0095)), { ink: false, col: pin, out: () => n, w: p.w }); }
   }
   b.r.tick((t, _dt, { bones, flow: f }) => { for (const { nm, X, Dn, ph, k } of N) { const gust = 0.5 + 0.5 * wv(t, 0.23 + 0.06 * k + f * 0.5, ph), flap = wv(t, 2.1 + 1.3 * k + f * 2.6, ph * 3), a = 0.03 + (0.16 + 0.75 * f) * gust * gust + (0.05 * gust + 0.2 * f) * (0.55 + 0.45 * flap); bones[nm].quaternion.multiply(_pq.setFromAxisAngle(X, a)).multiply(_pq.setFromAxisAngle(Dn, (0.05 + 0.2 * f) * flap * (0.3 + gust))); } });
+}
+
+/** The curls both the Wick twins have: Posy keeps hers under a visor, Peggy never kept anything. */
+export function wickHair(b) {
+  const hair = 0xe2bd82, hi = 0xfdeec8, hd = 0xa87c48;
+  // a bob of curls that will not lie down, every lock turning up at its end
+  b.cap({ line: line(0.8, 0.68, 0.4, 0.14), off: 0.075, col: hair, dark: hd, ink: false, rows: 5, n: 14 }); const o = { col: hair, dark: shade(hair, 0.86) };
+  for (const [k, a] of [74, 104, 134, 164, 194, 226, 256, 286].entries()) { const y = 0.25 - 0.11 * Math.abs(Math.sin(a * D / 2)) ** 4 + (k % 2) * 0.05, s = k < 4 ? 1 : -1; flick(b, a, [[0.84, 0.05], [0.6, 0.16], [0.36, 0.15], [y, 0.18], [y - 0.05, 0.25], [y - 0.01, 0.33], [y + 0.08, 0.34], [y + 0.12, 0.28]], { ...o, w: 0.056, th: 0.028, n: 8, start: 0.45, peak: 0.34, end: 0.06, drift: s * 5, swirl: s * (k % 3 ? 20 : 12), up: k % 2 ? 0.02 : 0 }); }
+  for (const [k, a] of [60, 98, 138, 180, 222, 262, 300].entries()) { const y = 0.66 + (k % 2) * 0.06, s = k < 3 ? 1 : k > 3 ? -1 : 1; flick(b, a, [[0.99, 0.02], [0.93, 0.13], [y + 0.08, 0.2], [y - 0.02, 0.25], [y - 0.03, 0.33], [y + 0.05, 0.38], [y + 0.12, 0.34]], { ...o, hi, w: 0.052, th: 0.028, n: 7, start: 0.5, peak: 0.34, end: 0.06, drift: s * 4, swirl: s * 26 }); }
+  for (const [k, [a, y, w]] of [[-44, 0.6, 0.034], [-24, 0.655, 0.034], [-3, 0.67, 0.032], [21, 0.655, 0.034], [43, 0.61, 0.034]].entries()) { const s = k < 3 ? -1 : 1; b.lock([[a * 0.7, 0.95, 0.07], [a, 0.82, 0.145], [a - s * 1, y + 0.06, 0.15], [a - s * 5, y, 0.15], [a - s * 13, y - 0.005, 0.15], [a - s * 18, y + 0.05, 0.15], [a - s * 14, y + 0.085, 0.155]], { ...o, hi, w, th: 0.02, n: 7, start: 0.7, peak: 0.35, end: 0.12, up: k % 2 ? 0.014 : 0 }); }
 }
 
 export const CAST2 = {
@@ -108,11 +118,7 @@ export const CAST2 = {
       { const L = held(b, 'L', 'pad'), m = (x, y, z) => L.at(0.072 + x, 0.024 + y, 0.004 + z); for (const [h, e, c] of [[0, 1, lea], [0.006, 0.94, cream]]) b.s.grid(4, 4, (i, j) => { const x = (j === 0 || j === 3 ? -1 : 1) * 0.052 * e, z = (j < 2 ? -1 : 1) * 0.038 * e, y = h + [0, 0, 0.007, 0.007][i], k = i === 0 || i === 3 ? 0 : 1; return m(x * k, y, z * k); }, { col: c, w: 'pad', ink: h === 0 });
         for (let i = 0; i < 4; i++) b.s.grid(2, 2, (r, j) => m(-0.03 + i * 0.018 + r * 0.004, 0.0142, (j ? [0.026, 0.02, 0.028, 0.005][i] : -0.027)), { closed: false, ink: false, col: inky, w: 'pad', out: () => L.p });
         const R = held(b, 'R', 'pencil'), T = R.at(0.112, 0.052, 0.02), E = R.at(0.008, -0.006, 0.062), P = (t) => V().copy(T).lerp(E, t); b.s.tube([P(0), P(0.14), P(0.9), P(1.02)], [0.0012, 0.0062, 0.0062, 0.0064], { n: 5, cap: [0, 0.3], w: 'pencil', col: (i) => (i < 1 ? 0xf0d9b0 : i < 2 ? PAL.red : cream) }); }
-      // hair: a bob of curls that will not lie down, every lock turning up at its end
-      b.cap({ line: line(0.8, 0.68, 0.4, 0.14), off: 0.075, col: hair, dark: hd, ink: false, rows: 5, n: 14 }); const o = { col: hair, dark: shade(hair, 0.86) };
-      for (const [k, a] of [74, 104, 134, 164, 194, 226, 256, 286].entries()) { const y = 0.25 - 0.11 * Math.abs(Math.sin(a * D / 2)) ** 4 + (k % 2) * 0.05, s = k < 4 ? 1 : -1; flick(b, a, [[0.84, 0.05], [0.6, 0.16], [0.36, 0.15], [y, 0.18], [y - 0.05, 0.25], [y - 0.01, 0.33], [y + 0.08, 0.34], [y + 0.12, 0.28]], { ...o, w: 0.056, th: 0.028, n: 8, start: 0.45, peak: 0.34, end: 0.06, drift: s * 5, swirl: s * (k % 3 ? 20 : 12), up: k % 2 ? 0.02 : 0 }); }
-      for (const [k, a] of [60, 98, 138, 180, 222, 262, 300].entries()) { const y = 0.66 + (k % 2) * 0.06, s = k < 3 ? 1 : k > 3 ? -1 : 1; flick(b, a, [[0.99, 0.02], [0.93, 0.13], [y + 0.08, 0.2], [y - 0.02, 0.25], [y - 0.03, 0.33], [y + 0.05, 0.38], [y + 0.12, 0.34]], { ...o, hi, w: 0.052, th: 0.028, n: 7, start: 0.5, peak: 0.34, end: 0.06, drift: s * 4, swirl: s * 26 }); }
-      for (const [k, [a, y, w]] of [[-44, 0.6, 0.034], [-24, 0.655, 0.034], [-3, 0.67, 0.032], [21, 0.655, 0.034], [43, 0.61, 0.034]].entries()) { const s = k < 3 ? -1 : 1; b.lock([[a * 0.7, 0.95, 0.07], [a, 0.82, 0.145], [a - s * 1, y + 0.06, 0.15], [a - s * 5, y, 0.15], [a - s * 13, y - 0.005, 0.15], [a - s * 18, y + 0.05, 0.15], [a - s * 14, y + 0.085, 0.155]], { ...o, hi, w, th: 0.02, n: 7, start: 0.7, peak: 0.35, end: 0.12, up: k % 2 ? 0.014 : 0 }); }
+      wickHair(b);
       // the visor of her trade, five panes of lamp-glass in brass, pushed up out of the way
       { const B = (a) => b.head.hair(a * D, 0.79 + 0.02 * Math.cos(a * D), 0.168), P = (a, v, o2 = 0) => { const n = V(Math.sin(a * D), 0, Math.cos(a * D)), k = Math.cos(a * D * 1.05), L = 0.052 + 0.056 * Math.max(0, k); return B(a).addScaledVector(n, 0.62 * L * v + 0.006).add(V(0, 0.8 * L * v, 0)).addScaledVector(V(n.x * 0.8, -0.62, n.z * 0.8), o2); }, A = [-68, -42, -14, 14, 42, 68];
         b.s.grid(6, 6, (i, j) => P(A[i], [0, 0.55, 1, 1, 0.55, 0][j], j < 3 ? 0.003 : -0.003), { w: 'head', col: (i, j) => (j === 0 ? (i === 3 ? 0xffcf7a : 0x8fe0d0) : j === 1 ? (i === 3 ? 0xfff0c4 : 0xd9fff4) : j === 5 || j === 2 ? br : i === 3 ? 0xf0b050 : 0x7accc0) });

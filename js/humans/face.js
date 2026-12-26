@@ -43,7 +43,7 @@ const E = { x0: -0.34, x1: 0.34, y0: 0.228, y1: 0.499 }, B = { x0: -0.34, x1: 0.
 export const EXPR = {
   neutral: ['open', 'calm', 'flat'], happy: ['open', 'raised', 'smile'], joy: ['happy', 'raised', 'grin'], angry: ['fierce', 'angry', 'frown'], fierce: ['fierce', 'angry', 'grin'],
   sad: ['sad', 'sad', 'frown'], shock: ['wide', 'raised', 'talkO'], smug: ['smug', 'raised', 'smirk'], pain: ['closed', 'sad', 'grit'], asleep: ['closed', 'calm', 'flat'], effort: ['fierce', 'angry', 'grit'],
-  merry: ['open', 'raised', 'grin'], dry: ['smug', 'calm', 'smirk'], laugh: ['happy', 'calm', 'grin'],
+  merry: ['open', 'raised', 'grin'], dry: ['smug', 'calm', 'smirk'], laugh: ['happy', 'calm', 'grin'], yawn: ['closed', 'raised', 'talkO'], weary: ['half', 'sad', 'flat'],
 };
 
 function drawEyes(g, f, state, s) { // g is scaled so 1 unit = one head height; y up
@@ -130,7 +130,7 @@ function atlas(key, f, scale) {
 /** The living face. set(expr), talk(bool), update(dt). */
 export class Face {
   constructor(rig, head, f, key, quality) {
-    this.f = f; this.key = key; this.base = f.rest || 'neutral'; this.expr = null; this.talking = false; this.t = Math.random() * 4; this.blinkAt = this.t + 1 + Math.random() * 3; this.mt = 0; this.shown = [];
+    this.f = f; this.key = key; this.base = f.rest || 'neutral'; this.expr = null; this.talking = false; this.lid = 0; /* how far the eyes have fallen shut, 0..1 */ this.gape = 0; /* and how far the mouth is open for a yawn */ this.t = Math.random() * 4; this.blinkAt = this.t + 1 + Math.random() * 3; this.mt = 0; this.shown = [];
     const tex = atlas(key, f, { low: 0.5, med: 0.75, high: 1 }[quality] || 0.75), pos = [], nor = [], uv = [], idx = [], inv = rig.bones.head; this.uvSpan = [];
     rig.root.updateMatrixWorld(true); const m = new THREE.Matrix4().copy(inv.matrixWorld).invert().multiply(rig.root.matrixWorld);
     const patch = (R, nx, ny, off) => {
@@ -144,19 +144,20 @@ export class Face {
     mat.customProgramCacheKey = () => 'toon-face';
     this.mesh = new THREE.Mesh(g, mat); this.mesh.renderOrder = 1; rig.bones.head.add(this.mesh); this._apply();
   }
-  _cell(k, x, y, w, h) {
-    if (this.shown[k] === x * 2000 + y) return; this.shown[k] = x * 2000 + y;
+  /** near: how much of the cell is shown; less than 1 brings the picture closer (a yawn is a wide open "o"). */
+  _cell(k, x, y, w, h, near = 1) {
+    const id = x * 2000 + y + near * 0.5; if (this.shown[k] === id) return; this.shown[k] = id; if (near < 1) { x += w * (1 - near) / 2; y += h * (1 - near) * 0.52; w *= near; h *= near; }
     const [s, nx, ny] = this.uvSpan[k]; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) this.uv.setXY(s + j * (nx + 1) + i, (x + 1.5 + (w - 3) * i / nx) / W, 1 - (y + h - 1.5 - (h - 3) * j / ny) / W);
     this.uv.needsUpdate = true;
   }
   _apply(blink, mouth) {
-    const [e, b, m] = EXPR[this.expr] || EXPR[this.clipExpr] || EXPR[this.base] || EXPR.neutral, i = EYES.indexOf(blink && !['closed', 'happy'].includes(e) ? blink : e === 'open' && this.f.restEye ? this.f.restEye : e), j = BROWS.indexOf(b), q = MOUTHS.indexOf(mouth || m);
-    this._cell(0, (i % 2) * CW, (i >> 1) * EH, CW, EH); this._cell(1, (j % 2) * CW, 4 * EH + (j >> 1) * BH, CW, BH); this._cell(2, q * MW, 4 * EH + 2 * BH, MW, MH);
+    const [e, b, m] = EXPR[this.expr] || EXPR[this.clipExpr] || EXPR[this.base] || EXPR.neutral, i = EYES.indexOf(this.f.blind && e !== 'happy' ? 'closed' : blink && !['closed', 'happy'].includes(e) ? blink : e === 'open' && this.f.restEye ? this.f.restEye : e), j = BROWS.indexOf(b), q = MOUTHS.indexOf(mouth || m);
+    this._cell(0, (i % 2) * CW, (i >> 1) * EH, CW, EH); this._cell(1, (j % 2) * CW, 4 * EH + (j >> 1) * BH, CW, BH); this._cell(2, q * MW, 4 * EH + 2 * BH, MW, MH, this.gape > 0.2 && MOUTHS[q] === 'talkO' ? 1 - 0.12 * Math.round(Math.min(1, this.gape) * 4) : 1);
   }
   update(dt) {
     this.t += dt; let blink = null; const d = this.t - this.blinkAt;
     if (d > 0) { if (d < 0.05 || (d > 0.11 && d < 0.16)) blink = 'half'; else if (d <= 0.11) blink = 'closed'; else this.blinkAt = this.t + (Math.random() < 0.18 ? 0.1 : 2 + Math.random() * 3.6); }
-    let mouth = null; if (this.talking) { this.mt += dt; mouth = ['talkA', 'smile', 'talkO', 'talkA', 'flat', 'talkO', 'talkA', 'flat', 'smile'][Math.floor(this.mt * 8.5) % 9]; }
+    if (this.lid > 0.72) blink = 'closed'; else if (this.lid > 0.3) blink ||= 'half'; let mouth = this.gape > 0.2 ? 'talkO' : null; if (this.talking && !mouth && this.lid < 0.6) { this.mt += dt; mouth = ['talkA', 'smile', 'talkO', 'talkA', 'flat', 'talkO', 'talkA', 'flat', 'smile'][Math.floor(this.mt * 8.5) % 9]; }
     this._apply(blink, mouth);
   }
   dispose() { const c = cache.get(this.key); if (c && --c.n <= 0) { c.tex.dispose(); cache.delete(this.key); } }

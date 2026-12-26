@@ -17,6 +17,7 @@ import { displayName } from '../data/omens.js';
 import { createTeller } from './teller.js';
 import { createActing } from './acting.js';
 import { createCaravan } from '../vfx/caravan.js';
+import { crossing, BEATS as THREE, SAFE as SAFE3 } from './crossing.js';
 
 const { SCENES, EXTRAS, STONES, LOOKS, CARDS, HOME, ERRANDS } = BOOK;
 export const BEATS = ['vsail', 'vland', 'vtown', 'vboard', 'vjuno', 'vposy', 'vkiln', 'vkeeper', 'vharrow', 'vtell', 'vend'];
@@ -31,7 +32,7 @@ const aboard = async (G, to) => (G.ui.travel ? G.ui.travel(to) : true);
 
 /* ==================================================================== the Vitrine */
 export function createStory(G) {
-  const book = { ...BOOK, region: 'vitrine', beats: BEATS, objective, tick, cues: {}, tokens: { board: () => ({ touch: 'Tap the board button', gamepad: 'Press the left shoulder button' }[G.input?.device] || 'Press B'), steer: () => ({ touch: 'Push the stick', gamepad: 'Push the left stick' }[G.input?.device] || 'Press A or D'), partner, par: () => par() } };
+  const book = { ...BOOK, TALK: { ...BOOK.TALK }, region: 'vitrine', beats: [...BEATS, ...THREE], objective, tick, cues: {}, tokens: { board: () => ({ touch: 'Tap the board button', gamepad: 'Press the left shoulder button' }[G.input?.device] || 'Press B'), steer: () => ({ touch: 'Push the stick', gamepad: 'Push the left stick' }[G.input?.device] || 'Press A or D'), partner, par: () => par() } };
   const t = createTeller(G, book), { flag, has, list, ui, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, shot, two, toast, setTime, setWeather, refresh, goal, giveItem, heal, battle, duel, chat, add, trig, arm } = t;
   let falls = 0, called = true, mirage = -1, tale = null, tide = null, looking = false, telling = false, caravan = null; const shown = { hare: false, kite: null, mirror: false, free: 0 };      // looking: loose in Posy's room, with something to read. telling: they are all sitting round you. shown: who is only there for a few lines
   const par = () => Math.round(G.race?.par || 40), storming = () => flag('vstorm') && !flag('vtell');
@@ -116,6 +117,8 @@ export function createStory(G) {
     children() { const b = boat(); caravan?.splash(kids(22, (i) => [b.x - 5.6 + (i % 5) * 1.3, b.z + 2.9 + Math.floor(i / 5) * 1.05, 0.5 + (i % 3) * 0.25]), true); sfx('splash'); return shot(...places.harbour(1), 0.9, true) && t.hold(); }, afloat: () => { const b = boat(); return act.view({ x: b.x - 0.5, y: b.y + 0.9, z: b.z - low(0.9, 0.5) }, { x: b.x + 0.9, y: b.y + 4.2, z: b.z - low(4.7, 4.3) }, 1.2, 'brack'); },       // from up on the quay: the boat, him in it, and all of them out there in the water
   };
   const act = createActing({ ...t, busy: () => G.story?.busy !== false }, places); Object.assign(book, { follow: true, onLine: act.onLine, offstage: () => act.clear() });
+  /** Captain Finch once this chapter is over: a grey letter, and the boat to Tapersea. */
+  const finchAt = () => npcAt('finch', 'landing', 1.2, -2), waits = () => { const f = finchAt(); return { x: f.x + 1.5, y: f.y, z: f.z - 0.9, ry: -1 }; }, far = crossing(t, { act, region: 'vitrine', at: finchAt, beside: waits, from: () => { const w = waits(); return { ...w, x: w.x + 9 }; } });
 
   /* ---------------------------------------------------------------- stage directions in the script */
   Object.assign(book.cues, {
@@ -279,6 +282,7 @@ export function createStory(G) {
   const people = {
     async finch() {
       if (flag('vdogFound') && !flag('vdogDone')) { hear('bark', 'ui_tick'); await talk('dogBack'); flag('vdogDone', true); await hush(); return void (await giveItem('leadsinker', 1)); }
+      if (await far.finch()) return;
       await chat('finch');
       if (dogLost() && !flag('vdog')) return void (await talk('dogLost'));
       if ((await talk('boatHome')) === 'go') { await hush(); if (await aboard(G, 'isle')) t.sail('isle'); }
@@ -349,15 +353,15 @@ export function createStory(G) {
   /* ---------------------------------------------------------------- the list of everything you can walk up to */
   const npc = (id, at, more) => { const e = t.npc(id, () => act.marks[id] || at(), { act: people[id], ...more }); if (!e.seated) Object.defineProperty(e, 'seated', { get: () => !!act.poses[id] }); return e; }, thing = (id, prompt, at, act, more) => add({ id, kind: 'door', prompt, at, act, ...more });
   const onSand = (id, side, fwd, at) => () => (flag('vshore') && !flag('vend') ? { ...strand(side, fwd), ry: Math.PI / 2 } : at());      // the last morning: everybody has come down to the boat
-  npc('finch', onSand('finch', 4, 1.1, () => npcAt('finch', 'landing', 1.2, -2)), { marker: () => (flag('vdogFound') && !flag('vdogDone') ? 'errand' : null) });
+  npc('finch', onSand('finch', 4, 1.1, () => npcAt('finch', 'landing', 1.2, -2)), { marker: () => (flag('vend') && !flag('wsail') ? 'story' : flag('vdogFound') && !flag('vdogDone') ? 'errand' : null) });
   npc('noor', onSand('noor', 2.6, -0.4, () => npcAt('noor', 'cistern', 0, 1.4)), { prompt: 'Talk to Noor. She mends omens', marker: () => (flag('vland') && !flag('vtown') ? 'story' : null) });
   npc('tully', onSand('tully', 3.2, 2.4, () => npcAt('tully', 'boatyard', 1, 1)), { marker: () => (flag('vtown') && !flag('vboard') ? 'story' : null) });
   npc('brack', boat, { anim: 'sit', seated: true, radius: 2.8, marker: () => (flag('vdawn') && !flag('vend') ? 'story' : null) });
   npc('crispin', onSand('crispin', 3.4, -1.5, () => npcAt('crispin', 'cistern', 8, 4)));
-  npc('juno', () => (!flag('vland') ? ashore() : flag('vend') ? npcAt('juno', 'slipGate') : flag('vshore') ? strand(2.4, 2.9) : flag('vstorm') ? ledge() : npcAt('juno', 'slipGate')), { look: 'B', marker: () => (flag('vboard') && !flag('vjuno') ? 'story' : null) });
+  npc('juno', () => (!flag('vland') ? ashore() : far.waits() ? waits() : flag('vend') ? npcAt('juno', 'slipGate') : flag('vshore') ? strand(2.4, 2.9) : flag('vstorm') ? ledge() : npcAt('juno', 'slipGate')), { look: 'B', visible: () => !far.gone(), marker: () => (flag('vboard') && !flag('vjuno') ? 'story' : null) });
   npc('posy', () => (!flag('vposy') ? npcAt('posy', 'cutMouth') : flag('vshore') && !flag('vend') ? strand(-1.9, 2) : flag('vkeeper') ? study() : v3(P().arenaFoe) || off(P().arena, 0, 6)), { visible: () => flag('vjuno'), marker: () => (!flag('vposy') || (flag('vkiln') && !flag('vharrow') && !looking) ? 'story' : null) });
   { const e = t.entities.find((q) => q.id === 'posy'); Object.defineProperty(e, 'prompt', { enumerable: true, get: () => (looking ? null : 'Talk to Posy') }); }       // with her notes to read she is in the way of nothing
-  npc('sable', watcher, { visible: () => flag('vposy'), marker: () => (flag('vdoor') && !flag('vsable') ? 'story' : null) });
+  npc('sable', watcher, { visible: () => flag('vposy') && !far.gone(), marker: () => (flag('vdoor') && !flag('vsable') ? 'story' : null) });
   npc('rhona', () => (flag('vlion') ? challenger() : prowl()), { visible: prowling, marker: () => (flag('vlion') && !flag('vharrow') ? 'story' : null) });
   add({ id: 'glarion', kind: 'omen', omen: 'glarion', radius: 0, prompt: null, at: () => (tells() ? stage(-13.2, 4.6) : flag('vlion') ? off(P().arena, 1.4, flag('vharrow') ? -1.5 : -6.5) : lair()), face: () => (tells() ? door() : G.player?.pos || P().arena), visible: prowling });
   add({ id: 'aeonstead', kind: 'omen', omen: 'aeonstead', radius: 0, prompt: null, at: () => act.marks.aeonstead || (tells() ? stage(-1.2, 2.8) : stage(-2.4, 5)), face: () => P().arena, visible: () => flag('vkiln') });
@@ -407,7 +411,7 @@ export function createStory(G) {
   /** At the foot of the stair, on it or above it: from there on the errand is at the top, and the arrow no longer turns you back down. */
   const climbing = () => { const p = G.player?.pos, f = v3(P().stairFoot), a = v3(P().arena); return !!(p && f && a) && (p.y > a.y - 3 || Math.hypot(p.x - f.x, p.z - f.z) < 5 || (p.y > f.y + 0.8 && Math.hypot(p.x - (f.x + 8), p.z - (f.z - 2)) < 11)); };
   function objective() {
-    if (flag('vend')) return goal('vend', null);
+    if (flag('vend')) return far.objective() || goal('vend', null);
     if (flag('vtell')) return goal('vtell', boat());
     if (flag('vharrow')) return goal('vharrow', door());
     if (flag('vstorm')) return goal('vstorm', flag('vlion') ? challenger() : study());
@@ -444,7 +448,7 @@ export function createStory(G) {
     await ui().fade(0, 0.8);
   }
 
-  const story = t.story({ start, sync, errands, safe: SAFE }), { onEnter, dispose } = story;
+  const story = t.story({ start, sync, errands, safe: [...SAFE, ...SAFE3] }), { onEnter, dispose } = story;
   return Object.defineProperties(story, {
     onEnter: { value(zone) { if (zone !== 'glass') called = true; onEnter(zone); } },
     acting: { value: act },
@@ -471,7 +475,9 @@ export function harbour(t, people, things) {
     if (!/^Somebody is running down the jetty/.test(text)) return false; const b = beside(), from = { ...b, z: b.z - 9.5 }; act.mark('juno', from); act.mood('juno', 'joy');
     G.ui?.wait?.(0.1)?.then(() => { if (G.story?.busy) act.walk('juno', [{ ...b, z: b.z - 3 }, b], { v: 5, clip: 'run' }); }); return act.view({ x: b.x, y: b.y + 1, z: b.z - 3 }, { x: b.x + 0.5, y: b.y + 2, z: b.z + 5.4 }, 0.7);
   };
+  const far = crossing(t, { act, region: 'isle', at, beside, from: () => { const b = beside(); return { ...b, z: b.z - 9.5 }; } });
   people.finch = async () => {
+    if (await far.finch()) return;
     if (!flag('vsail')) {
       if (!flag('metFinch')) { book.onLine = (text, who) => (runs(text) || (who === 'juno' && !t.held(who) ? act.group(['juno'], G.player?.pos, { low: 0.6 }) : false)); try { await say(SCENES.finch1); } finally { book.onLine = null; } flag('metFinch', true); act.clear(); t.two(at(), 0.9); } else await say(SCENES.finchAgain);
       if ((await say(SCENES.finchAsk)) !== 'go') return; G.ahead?.('vitrine', true);
@@ -489,14 +495,14 @@ export function harbour(t, people, things) {
     await stone(e); if (fresh) await say(SCENES.homeStone2);
   };
   things.lullBell = async () => (flag('odaTold') ? say(LOOKS.lullBell[0].says) : lullBell());
-  t.npc('finch', at, { act: () => people.finch(), visible: () => flag('end'), marker: () => (!flag('vsail') ? 'story' : null) });
+  t.npc('finch', at, { act: () => people.finch(), visible: () => flag('end'), marker: () => (!flag('vsail') || (flag('vend') && !flag('wsail')) ? 'story' : null) });
   t.add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => { const f = at(); return { ...f, x: f.x + 1.7, z: f.z + 1.1 }; }, visible: () => flag('end') && (!flag('vjuno') || flag('vdogDone')), act: async (e) => { e.happy?.(); await say(LOOKS.biscuit[0].says); } });
   return {
-    juno: () => act.marks.juno || (flag('metFinch') && !flag('vsail') ? beside() : null),
+    juno: () => act.marks.juno || ((flag('metFinch') && !flag('vsail')) || far.waits() ? beside() : null), away: far.gone,
     objective() {
       if (!flag('vsail')) return t.goal('end', at());                       // chapter one's own last errand: it still says the chapter is done, and now it says where the next one starts
       if (!flag('vend')) return t.goal('vhome', at(), {}, BOOK);
-      return flag('odaTold') ? t.goal('vhomeEnd', null, {}, BOOK) : t.goal('vhomeOda', npcAt('oda', 'odaYard'), {}, BOOK);
+      return flag('odaTold') || flag('wsail') ? far.objective() || t.goal('vhomeEnd', null, {}, BOOK) : t.goal('vhomeOda', npcAt('oda', 'odaYard'), {}, BOOK);
     },
   };
 }

@@ -17,6 +17,9 @@ export const ITEMS = {
   noonchime: { name: 'Noonglass Chime', kind: 'chime', ring: 2.3, price: 140, desc: 'Blown from green desert glass by somebody with very steady breath. Not much says no to it.' },
   cisternmud: { name: 'Cistern Mud', kind: 'heal', heal: 140, price: 210, desc: 'From the bottom of Drydock\'s well. Cold, grey, and it works. Mends 140 vigour.' },
   wetscarf: { name: 'Wet Scarf', kind: 'cure', cure: ['scorch', 'jolt', 'saltrot', 'drowse', 'vitrify', 'daze'], price: 60, desc: 'Wrung out in well water and wrapped round whatever hurts. Cures any status.' },
+  sleeplesstea: { name: 'Sleepless Tea', kind: 'heal', heal: 220, price: 320, desc: 'Dorrit makes it black, with six sugars. Mends 220 vigour, and you can hear colours for an hour.' },
+  vesperchime: { name: 'Vesper Chime', kind: 'chime', ring: 2.9, price: 200, desc: 'An evening bell, from a city that forgot what evenings are for. Hardly anything says no to it.' },
+  nansknot: { name: 'Nan\'s Knot', kind: 'wake', heal: 1, price: 420, desc: 'Blue wool. Nan ties one for everybody who has fallen. A fainted omen gets up with all of its vigour back.' },
 
   // held charms: the engine reads `n`
   tidecord: { name: 'Tide Cord', kind: 'charm', price: 220, n: { mend: 1 / 20 }, desc: 'A knotted cord, never quite dry. The holder mends a little each turn.' },
@@ -32,16 +35,38 @@ export const ITEMS = {
   pocketglass: { name: 'Pocket Hourglass', kind: 'charm', price: 280, n: { at: 1 / 3, heal: 1 / 4 }, desc: 'It turns itself over once a battle. When the holder drops below a third of its vigour, it mends a quarter.' },
   kitestring: { name: 'Kite String', kind: 'charm', price: 200, n: { pace: 1.1 }, desc: 'Held by nobody, so nobody can hold you. The holder is a tenth quicker. No foe can slow it or tie it down, and loose glass does not cut it.' },
   leadsinker: { name: 'Lead Sinker', kind: 'charm', price: 240, n: { pace: 0.6, hit: 1.2 }, desc: 'Very heavy for its size. The holder is two fifths slower, and every blow it lands does a fifth more.' },
+  // chapter three's
+  waxseal: { name: 'Wax Seal', kind: 'charm', price: 300, n: { cut: 0.4 }, desc: 'Stamped, signed and very thick. Once a battle, the first blow on the holder does less than half.' },
+  spareglasses: { name: 'Spare Glasses', kind: 'charm', price: 260, n: { miss: 0.4 }, desc: 'Somebody has written BLOTT inside the case. The holder misses less than half as often.' },
+  // chapter four's
+  candleend: { name: 'Candle End', kind: 'charm', price: 320, n: { turns: 2 }, desc: 'Just enough left for one more chapter. When the holder is the one a legend is told about, the telling lasts two turns longer.' },
+  hummingshell: { name: 'Humming Shell', kind: 'charm', price: 320, n: { step: 0.12, max: 3 }, desc: 'It only knows one tune. Each time the holder uses the same attack again it hits an eighth harder, three times at most.' },
 };
 
 export const CHARM_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'charm');
-export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime'];
+export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime', 'vesperchime'];
 
 /** What Mother Oda hands over with the first omen. Battle balance assumes this. */
 export const STARTER_BAG = { chime: 8, salve: 3 };
 
-/** What the two stalls in Drydock can sell. Ambrose has a bit of everything; Noor sells what heals. (Bett's stock is in js/story/index.js.) */
+/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. (Bett's stock is in js/story/index.js.) */
 export const STALLS = {
   crispin: ['brasschime', 'noonchime', 'strongsalve', 'cisternmud', 'wetscarf', 'wakebell', 'honeycomb', 'kitestring', 'leadsinker', 'pocketglass', 'burninglens'],
   noor: ['strongsalve', 'cisternmud', 'wetscarf', 'wakebell'],
+  dorrit: ['cisternmud', 'sleeplesstea', 'wetscarf', 'wakebell', 'honeycomb'],
+  eelrow: ['noonchime', 'vesperchime', 'strongsalve', 'cisternmud', 'sleeplesstea', 'wetscarf', 'wakebell', 'honeycomb', 'waxseal', 'spareglasses', 'aspectpin', 'hagstone', 'lastwick'],
+  nan: ['cisternmud', 'sleeplesstea', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vesperchime', 'candleend', 'hummingshell', 'waxseal', 'eeltooth'],
+};
+
+/** What is found, won and given in the later chapters, so that the story and the walks in tests/ hand out the same things. chests: one row a chest, in the order of the land's own list.
+ *  shards: [how many, item, how many of it]. stones: for all five. The rest: errands, by the name of the errand. */
+export const FINDS = {
+  three: {
+    chests: [{ items: { cisternmud: 2 } }, { items: { wetscarf: 2, honeycomb: 1 } }, { salt: 420 }, { items: { vesperchime: 3 } }, { items: { sleeplesstea: 1, wakebell: 1 } }, { salt: 360, items: { noonchime: 2 } }, { items: { gullfeather: 1, cisternmud: 1 } }, { items: { sleeplesstea: 2, honeycomb: 1 } }],
+    shards: [[4, 'noonchime', 4], [8, 'vesperchime', 4], [12, 'waxseal', 1]], stones: ['vesperchime', 3], race: ['spareglasses', 1], goodnight: ['pocketglass', 1], juno: ['cisternmud', 2],
+  },
+  four: {
+    chests: [{ items: { sleeplesstea: 2 } }, { items: { nansknot: 1, honeycomb: 1 } }, { salt: 480 }, { items: { vesperchime: 4 } }, { items: { sleeplesstea: 2, wetscarf: 2 } }, { salt: 520, items: { wakebell: 1 } }, { items: { aspectpin: 1, sleeplesstea: 1 } }, { items: { nansknot: 2 } }],
+    shards: [[4, 'vesperchime', 5], [8, 'nansknot', 2], [12, 'candleend', 1]], stones: ['hummingshell', 1], race: ['sleeplesstea', 3], tam: ['lastwick', 1], nan: ['nansknot', 1], juno: ['sleeplesstea', 2],
+  },
 };

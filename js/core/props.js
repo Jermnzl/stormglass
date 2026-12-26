@@ -90,6 +90,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
 
   /** Put somebody on the floor you could stand on there, clear of anything solid. The story hands out a new point only when something may have changed. */
   function stand(n, pos, p) {
+    if (n.e.fixed) { const moved = Math.hypot(pos.x - n.at.x, pos.z - n.at.z) > 0.5; n.pos = pos; n.at.set(pos.x, pos.y, pos.z); n.home = pos.ry ?? n.e.yaw; if (moved) n.root.rotation.y = n.home; return; }      // exactly where the story puts them, walls or no walls: Blott in his window
     spot.set(pos.x, pos.y + 0.3, pos.z); const g = G.world.resolve(spot, n.e.kind === 'npc' ? 0.28 : 0.05, -1); let floor = g.ground; if (Math.hypot(spot.x - pos.x, spot.z - pos.z) > 1.6) { spot.set(pos.x, pos.y, pos.z); floor = pos.y; } /* behind a shut gate: Posy waits up at her lamp before the stair is open */ const far = Math.hypot(spot.x - n.at.x, spot.z - n.at.z);
     n.pos = pos; n.at.set(spot.x, floor, spot.z); n.home = n.e.kind === 'npc' ? pos.ry ?? n.e.yaw : n.e.yaw;
     if (far > 0.5) { n.turn = n.hold = n.sx = n.sz = 0; n.round = false; const dx = p.x - n.at.x, dz = p.z - n.at.z; n.root.rotation.y = n.e.kind === 'npc' && Math.hypot(dx, dz) < CLOSE ? Math.atan2(dx, dz) : n.home; }
@@ -171,7 +172,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
-            const full = d < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(d > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
+            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z)) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
             if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
             n.actor.update(dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }

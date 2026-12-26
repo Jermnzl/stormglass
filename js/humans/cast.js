@@ -9,6 +9,31 @@ const TAU = Math.PI * 2, deg = (a) => a / D;
 const line = (f, t, e, n) => (a) => { a = Math.abs(a) / D; return a < 40 ? lerp(f, t, sm(0, 40, a)) : a < 85 ? lerp(t, e, sm(40, 85, a)) : lerp(e, n, sm(85, 150, a)); };
 const skins = { pale: 0xf6dfd0, fair: 0xf7d3b5, warm: 0xe9b48c, tan: 0xd69a6c, brown: 0xa9714a, deep: 0x7d4e35 };
 
+/** Juno's hair and earring, whatever she wears below it. */
+export function junoHair(b) {
+  const d = b.d, c = 0x5a3b3a, straw = 0xe9cf92, hi = 0x85594e, un = 0x38262c, br = PAL.brass;
+  // hair: everything blown hard to her right and back; short dark undercut on the left; only the very ends are bleached
+  b.cap({ line: line(0.8, 0.68, 0.5, 0.18), off: 0.05, col: c, dark: un });
+  const o = { col: c, hi, th: 0.02, tip: straw, tipAt: 0.68 };
+  for (const [p, w, h2] of [
+    [[[28, 0.93, 0.05], [9, 0.87, 0.13], [-13, 0.71, 0.14], [-31, 0.49, 0.1]], 0.046, 1], [[[36, 0.91, 0.05], [24, 0.81, 0.11], [7, 0.67, 0.115], [-7, 0.52, 0.08]], 0.038, 1], [[[8, 0.98, 0.05], [-22, 0.87, 0.16], [-48, 0.67, 0.17], [-68, 0.4, 0.13]], 0.052, 1], [[[-30, 0.97, 0.05], [-56, 0.81, 0.16], [-78, 0.58, 0.19], [-94, 0.28, 0.2]], 0.052, 1],
+    [[[-60, 0.72, 0.04], [-66, 0.5, 0.07], [-66, 0.3, 0.06], [-57, 0.07, 0.04]], 0.026, 0], [[[52, 0.88, 0.04], [57, 0.68, 0.075], [61, 0.5, 0.055], [63, 0.34, 0.03]], 0.032, 0]]) b.lock(p, { ...o, w, hi: h2 ? hi : 0 });
+  const T = d.H, ch = b.r.chain('hair', 'head', [[-0.02, T - 0.03, -0.1], [-0.05, T - 0.02, -0.2]], { amt: 0.2, sway: 0.5, lift: 0.35 });
+  for (const [p, w] of [ // swept spikes, each a different length: her silhouette
+    [[V(0.02, T - 0.02, 0.05), V(-0.03, T + 0.052, -0.03), V(-0.085, T + 0.055, -0.14), V(-0.15, T + 0.02, -0.25)], 0.052], [[V(0.07, T - 0.04, 0.02), V(0.05, T + 0.03, -0.07), V(0.01, T + 0.035, -0.18), V(-0.05, T + 0.0, -0.3)], 0.054], [[V(-0.06, T - 0.03, 0.03), V(-0.11, T + 0.02, -0.05), V(-0.165, T + 0.0, -0.14), V(-0.22, T - 0.06, -0.22)], 0.05],
+    [[V(0.09, T - 0.09, -0.04), V(0.09, T - 0.04, -0.13), V(0.055, T - 0.05, -0.22), V(0.0, T - 0.1, -0.32)], 0.052], [[V(-0.1, T - 0.09, -0.02), V(-0.14, T - 0.07, -0.1), V(-0.17, T - 0.11, -0.19), V(-0.2, T - 0.19, -0.26)], 0.048], [[V(0.06, T - 0.14, -0.1), V(0.05, T - 0.13, -0.19), V(0.0, T - 0.17, -0.26), V(-0.06, T - 0.25, -0.31)], 0.05], [[V(-0.03, T - 0.14, -0.11), V(-0.06, T - 0.15, -0.19), V(-0.1, T - 0.2, -0.24), V(-0.13, T - 0.3, -0.26)], 0.046]]) b.lock(p, { ...o, w, chain: ch, hiAt: [0.24, 0.44], round: 0.3, start: 0.7 });
+  b.ring(...b.head.surf(90 * D, 0.32).add(V(0.01, -0.022, 0)).toArray(), 0.012, 0.0035, br, 'head', { rx: 0, ry: 1.2, a: 3, b: 7, ink: false });
+}
+/** Caldis's hair. wild: longer, unkempt, the way it grows in a cell. */
+export function caldisHair(b, wild = 0) {
+  const d = b.d, hair = 0xcfc6ae, hi = 0xf6f1e2;
+  // hair: ash-straw like his sister's, but fallen; one side veils the glass eye, tips gone to stormglass
+  b.cap({ line: line(0.8, 0.68, 0.4, 0.06), off: 0.045, col: hair, dark: shade(hair, 0.55), ink: false, rows: 5 }); const o = { col: hair, hi, th: 0.015, tip: 0x9fe6d8, tipAt: 0.82, dark: 0x8f8877 };
+  const ch = b.r.chain('hair', 'head', [[0, d.chin + 0.1, -0.09], [0, d.chin - 0.02, -0.12]], { amt: 0.3, sway: 0.6 });
+  for (const [k, [a, y, w]] of [[74, -0.26, 0.042], [-78, -0.3, 0.046], [100, -0.42, 0.05], [-104, -0.46, 0.05], [128, -0.56, 0.052], [-132, -0.52, 0.052], [157, -0.66, 0.054], [-160, -0.62, 0.054], [180, -0.72, 0.05]].entries()) { const s = Math.sign(a), q = Math.abs(a); b.lock([[s * lerp(q, 90, 0.4), 0.992, 0.045], [a, 0.76, 0.082], [a - 2, 0.36, 0.1], [a + s * 4, 0.02, 0.1 + 0.03 * wild * (k % 3)], [a - 3 - 5 * wild * (k % 2), y * (0.62 + 0.2 * wild), 0.125], [a + s * (3 + 5 * wild), y * (1 + 0.3 * wild), 0.15 + 0.04 * wild]], { ...o, w, n: 8, chain: ch, up: k % 2 ? 0.016 : 0, hiAt: [0.18, 0.28], start: 0.3, peak: 0.4 }); }
+  for (const [p, w] of [[[[12, 0.975, 0.04], [-12, 0.87, 0.095], [-37, 0.66, 0.12], [-48, 0.38, 0.115], [-43, 0.08, 0.095]], 0.048], [[[6, 0.98, 0.04], [-32, 0.87, 0.085], [-60, 0.61, 0.095], [-67, 0.26, 0.1], [-60, -0.12, 0.095]], 0.05], [[[18, 0.975, 0.04], [38, 0.84, 0.09], [55, 0.6, 0.105], [60, 0.33, 0.09], [53, 0.06, 0.07]], 0.038], [[[15, 0.97, 0.05], [6, 0.87, 0.11], [-8, 0.7, 0.135], [-19, 0.45, 0.12]], 0.022]]) b.lock(p, { ...o, w, n: 7, loose: true });
+}
+
 export const CAST = {
   // ---------------------------------------------------------------- the player: storm-slate oilskin, brass bell at the belt
   hero: {
@@ -84,17 +109,7 @@ export const CAST = {
         for (const [q, s] of [['L', 1], ['R', -1]]) { const x = s * d.hipX * 1.045; b.s.stack([[0.12, 0.05, 0.053, -0.008, x], [0.125, 0.06, 0.064, -0.008, x], [0.18, 0.0625, 0.067, -0.01, x], [0.235, 0.0665, 0.071, -0.012, x], [0.29, 0.069, 0.073, -0.013, x], [0.34, 0.0715, 0.0745, -0.013, x], [0.345, 0.062, 0.065, -0.013, x]], { n: 9, col: (i) => (i % 2 ? 0xe9dcbc : 0xcfbe98), w: b.wLeg(q) }); }
       } else { wind(d.neckY + 0.008, 0.083, 0.031, 0.012, 0.4, flag); wind(d.neckY + 0.047, 0.073, 0.027, 0.012, 2.6, sea); }
       if (!B) for (const [i, [x, len, wd]] of [[0.05, 0.86, 0.05], [-0.035, 0.7, 0.044]].entries()) { const z = -0.088, y0 = d.neckY + 0.03, P = (t) => V(x * (1 + t * 2.4), y0 - len * t * 0.86, z - 0.005 - 0.045 * Math.min(1, t * 4) - t * 0.2 - 0.04 * (Math.sin(t * 5 + i) - 0.84 * i * (1 - Math.min(1, t * 4)))), nm = 'scarf' + i; const ch = b.r.chain(nm, 'chest', [0.05, 0.25, 0.5, 0.75].map((t) => P(t).toArray()), { amt: 0.62, sway: 1.9, ph: i * 2, lift: 0.7 }); b.lock([0, 0.25, 0.5, 0.75, 1].map(P), { w: wd, th: 0.008, n: 9, col: i ? sea : flag, dark: i ? 0x234f70 : shade(flag, 0.6), tip: i ? pip : sea, tipAt: i ? 0.7 : 0.62, hi: 0, chain: ch, bone: 'chest', start: 0.75, end: 0.95, out: V(0, 0.2, -1), round: 0 }); }
-      // hair: everything blown hard to her right and back; short dark undercut on the left; only the very ends are bleached
-      b.cap({ line: line(0.8, 0.68, 0.5, 0.18), off: 0.05, col: c, dark: un });
-      const o = { col: c, hi, th: 0.02, tip: straw, tipAt: 0.68 };
-      for (const [p, w, h2] of [
-        [[[28, 0.93, 0.05], [9, 0.87, 0.13], [-13, 0.71, 0.14], [-31, 0.49, 0.1]], 0.046, 1], [[[36, 0.91, 0.05], [24, 0.81, 0.11], [7, 0.67, 0.115], [-7, 0.52, 0.08]], 0.038, 1], [[[8, 0.98, 0.05], [-22, 0.87, 0.16], [-48, 0.67, 0.17], [-68, 0.4, 0.13]], 0.052, 1], [[[-30, 0.97, 0.05], [-56, 0.81, 0.16], [-78, 0.58, 0.19], [-94, 0.28, 0.2]], 0.052, 1],
-        [[[-60, 0.72, 0.04], [-66, 0.5, 0.07], [-66, 0.3, 0.06], [-57, 0.07, 0.04]], 0.026, 0], [[[52, 0.88, 0.04], [57, 0.68, 0.075], [61, 0.5, 0.055], [63, 0.34, 0.03]], 0.032, 0]]) b.lock(p, { ...o, w, hi: h2 ? hi : 0 });
-      const T = d.H, ch = b.r.chain('hair', 'head', [[-0.02, T - 0.03, -0.1], [-0.05, T - 0.02, -0.2]], { amt: 0.2, sway: 0.5, lift: 0.35 });
-      for (const [p, w] of [ // swept spikes, each a different length: her silhouette
-        [[V(0.02, T - 0.02, 0.05), V(-0.03, T + 0.052, -0.03), V(-0.085, T + 0.055, -0.14), V(-0.15, T + 0.02, -0.25)], 0.052], [[V(0.07, T - 0.04, 0.02), V(0.05, T + 0.03, -0.07), V(0.01, T + 0.035, -0.18), V(-0.05, T + 0.0, -0.3)], 0.054], [[V(-0.06, T - 0.03, 0.03), V(-0.11, T + 0.02, -0.05), V(-0.165, T + 0.0, -0.14), V(-0.22, T - 0.06, -0.22)], 0.05],
-        [[V(0.09, T - 0.09, -0.04), V(0.09, T - 0.04, -0.13), V(0.055, T - 0.05, -0.22), V(0.0, T - 0.1, -0.32)], 0.052], [[V(-0.1, T - 0.09, -0.02), V(-0.14, T - 0.07, -0.1), V(-0.17, T - 0.11, -0.19), V(-0.2, T - 0.19, -0.26)], 0.048], [[V(0.06, T - 0.14, -0.1), V(0.05, T - 0.13, -0.19), V(0.0, T - 0.17, -0.26), V(-0.06, T - 0.25, -0.31)], 0.05], [[V(-0.03, T - 0.14, -0.11), V(-0.06, T - 0.15, -0.19), V(-0.1, T - 0.2, -0.24), V(-0.13, T - 0.3, -0.26)], 0.046]]) b.lock(p, { ...o, w, chain: ch, hiAt: [0.24, 0.44], round: 0.3, start: 0.7 });
-      b.ring(...b.head.surf(90 * D, 0.32).add(V(0.01, -0.022, 0)).toArray(), 0.012, 0.0035, br, 'head', { rx: 0, ry: 1.2, a: 3, b: 7, ink: false });
+      junoHair(b);
     },
   },
   // ---------------------------------------------------------------- mentor: tiny, round, brass spectacles, bell-maker's apron
@@ -185,11 +200,7 @@ export const CAST = {
       const sh = (x, y, z, l, r, rx, rz, w, ink = true) => { const m = at(x, y, z, rx, 0, rz).multiply(at(0, l * 0.36, 0)); b.s.prim(new THREE.ConeGeometry(r, l, 4, 1), { m, col: gl, w, layer: 'glow', ink: false }); if (ink) b.s.prim(new THREE.ConeGeometry(r * 1.5, l * 0.42, 5), { m: at(x, y, z, rx, 0.6, rz).multiply(at(0, l * 0.14, 0)), col: 0x2f8f8c, w }); };
       const R = b.r.abs.armR; for (const [x, y, z, l, r, rx, rz] of [[-0.01, 0.045, 0, 0.25, 0.026, -0.1, 0.42], [-0.05, 0.02, 0.012, 0.2, 0.022, 0.22, 0.9], [0.035, 0.05, -0.02, 0.17, 0.02, -0.4, 0.1], [-0.055, -0.02, -0.035, 0.16, 0.019, -0.6, 1.15], [-0.03, 0.03, 0.045, 0.13, 0.017, 0.75, 0.5]]) sh(R.x + x, R.y + y, R.z + z, l, r, rx, rz, 'shR');
       for (const [t, l] of [[0.35, 0.07], [0.62, 0.055], [0.85, 0.045]]) { const p = V().copy(R).addScaledVector(b.dir.R, d.up * (0.4 + t)); sh(p.x - 0.03, p.y, p.z + 0.012, l + 0.03, 0.013, 0.2, 1.35, t > 0.5 ? 'foreR' : 'armR', false); }
-      // hair: ash-straw like his sister's, but fallen; one side veils the glass eye, tips gone to stormglass
-      b.cap({ line: line(0.8, 0.68, 0.4, 0.06), off: 0.045, col: hair, dark: shade(hair, 0.55), ink: false, rows: 5 }); const o = { col: hair, hi, th: 0.015, tip: 0x9fe6d8, tipAt: 0.82, dark: 0x8f8877 };
-      const ch = b.r.chain('hair', 'head', [[0, d.chin + 0.1, -0.09], [0, d.chin - 0.02, -0.12]], { amt: 0.3, sway: 0.6 });
-      for (const [k, [a, y, w]] of [[74, -0.26, 0.042], [-78, -0.3, 0.046], [100, -0.42, 0.05], [-104, -0.46, 0.05], [128, -0.56, 0.052], [-132, -0.52, 0.052], [157, -0.66, 0.054], [-160, -0.62, 0.054], [180, -0.72, 0.05]].entries()) { const s = Math.sign(a), q = Math.abs(a); b.lock([[s * lerp(q, 90, 0.4), 0.992, 0.045], [a, 0.76, 0.082], [a - 2, 0.36, 0.1], [a + s * 4, 0.02, 0.1], [a - 3, y * 0.62, 0.125], [a + s * 3, y, 0.15]], { ...o, w, n: 8, chain: ch, up: k % 2 ? 0.016 : 0, hiAt: [0.18, 0.28], start: 0.3, peak: 0.4 }); }
-      for (const [p, w] of [[[[12, 0.975, 0.04], [-12, 0.87, 0.095], [-37, 0.66, 0.12], [-48, 0.38, 0.115], [-43, 0.08, 0.095]], 0.048], [[[6, 0.98, 0.04], [-32, 0.87, 0.085], [-60, 0.61, 0.095], [-67, 0.26, 0.1], [-60, -0.12, 0.095]], 0.05], [[[18, 0.975, 0.04], [38, 0.84, 0.09], [55, 0.6, 0.105], [60, 0.33, 0.09], [53, 0.06, 0.07]], 0.038], [[[15, 0.97, 0.05], [6, 0.87, 0.11], [-8, 0.7, 0.135], [-19, 0.45, 0.12]], 0.022]]) b.lock(p, { ...o, w, n: 7, loose: true });
+      caldisHair(b);
       const hy = 0.79; for (let i = 0; i < 9; i++) { if (i === 5) continue; const a0 = lerp(-120, 120, i / 9) * D, a1 = lerp(-120, 120, (i + 0.96) / 9) * D; b.s.tube([b.head.hair(a0, hy, 0.137), b.head.hair(a1, hy, 0.137)], [[0.004, 0.0085], [0.004, 0.0085]], { n: 4, col: au, w: 'head', front: V(0, 1, 0), ink: true }); }
       for (const [a, l] of [[-56, 0.085], [-34, 0.12], [-12, 0.075], [62, 0.06]]) { const p = b.head.hair(a * D, hy + 0.02, 0.135); sh(p.x, p.y, p.z, l, 0.0125, 0.12, -a * D * 0.35, 'head', false); }
     },
@@ -330,5 +341,7 @@ export const CAST = {
     },
   },
 };
-export { skins, deg };
+export { skins, deg, line };
+/** Other clothes for people of this chapter, put here by the chapters that dress them: id -> look -> { build, and whatever else differs }. */
+export const WEAR = {};
 export const SKIN = { hero: (l) => (l === 'B' ? skins.fair : skins.warm), juno: () => skins.fair, oda: () => skins.tan, maro: () => skins.deep, caldis: () => 0xeadfe0, sable: () => 0xe8bd98, fisher: () => 0xeba987, kid: () => 0xfad2b4, salvor: () => skins.brown, gran: () => 0xf0c4a4 };

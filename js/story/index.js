@@ -7,6 +7,7 @@
 import * as SCRIPT from './script.js';
 import { createTeller } from './teller.js';
 import { harbour, withHome, BEATS as TWO, SAFE as SAFE2 } from './two.js';
+import { BEATS as THREE, SAFE as SAFE3 } from './crossing.js';
 
 const { STONES, STONE_BLANK, LOOKS, CARDS, SCENES } = SCRIPT;
 export const BEATS = ['start', 'oath', 'juno1', 'cloak', 'sable', 'maro', 'forgot', 'caldis', 'end'];
@@ -16,7 +17,7 @@ const STOCK = ['chime', 'brasschime', 'salve', 'strongsalve', 'wakebell', 'honey
 const SAFE = ['juno1', 'cloak', 'sable', 'maro', 'called', 'metCaldis', 'caldis', 'end'];
 
 export function createStory(G) {
-  const book = { ...withHome(SCRIPT), region: 'isle', beats: [...BEATS, ...TWO], objective };      // once you have sailed, home has news of its own
+  const book = { ...withHome(SCRIPT), region: 'isle', beats: [...BEATS, ...TWO, ...THREE], objective };      // once you have sailed, home has news of its own
   const t = createTeller(G, book), { flag, has, list, ui, P, v3, off, npcAt, sfx, music, say, talk, scene, shot, two, toast, setTime, setWeather, refresh, goal, giveItem, heal, battle, duel, chat, add, trig, arm } = t;
   let gone = false;
   /** Before anything else they are both bent over you on the cobbles. */
@@ -228,7 +229,7 @@ export function createStory(G) {
   npc('fisher', () => npcAt('fisher', 'spawn', -6, 4), { marker: () => (flag('forgot') && !flag('askedFisher') ? 'ask' : null) });
   npc('gran', () => npcAt('gran', 'odaYard', -7, 3), { marker: () => (flag('forgot') && !flag('askedGran') ? 'ask' : flag('granBell') && !flag('errandDone') ? 'errand' : null) });
   npc('salvor', () => npcAt('salvor', 'wreck', -5, 4), { marker: () => (flag('forgot') && !flag('askedSalvor') ? 'ask' : null) });
-  npc('juno', () => jetty.juno() || (flag('arrived') && !flag('end') ? off(P().arena, -1.3, 2.6) : npcAt('juno', 'townGate')), { visible: () => awake() && (!flag('vsail') || flag('vend')), marker: () => (flag('oath') && !flag('juno1') ? 'story' : null) });       // she sails with you, and comes home when it is over
+  npc('juno', () => jetty.juno() || (flag('arrived') && !flag('end') ? off(P().arena, -1.3, 2.6) : npcAt('juno', 'townGate')), { visible: () => awake() && (!flag('vsail') || flag('vend')) && !jetty.away(), marker: () => (flag('oath') && !flag('juno1') ? 'story' : null) });       // she sails with you, and comes home when it is over
   npc('sable', () => npcAt('sable', 'shrine', 0, 1.6), { visible: () => flag('cloak') && !flag('sable') && !gone, exit: 'leap', way: 1.55, marker: () => 'story' });
   npc('maro', () => v3(P().arenaFoe) || npcAt('maro', 'arena'), { visible: () => flag('sable') && (!flag('arrived') || flag('end')), marker: () => (!flag('forgot') ? 'story' : null) });
   npc('caldis', () => v3(P().arenaFoe) || off(P().arena, 0, 6), { visible: upTop, exit: 'fly', marker: () => 'story' });
@@ -278,5 +279,5 @@ export function createStory(G) {
     await ui().fade(0, 0.8);
   }
 
-  return t.story({ start, sync, safe: [...SAFE, ...SAFE2] });
+  return t.story({ start, sync, safe: [...SAFE, ...SAFE2, ...SAFE3] });
 }

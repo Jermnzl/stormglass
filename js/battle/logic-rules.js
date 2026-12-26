@@ -22,6 +22,8 @@ export function makeRng(seed) {
 export const CRIT = { steps: [0.05, 0.14, 0.3, 0.5], power: 1.5 };
 export const SAME_ASPECT = 1.3;
 export const STAGE_CAP = 5;
+/** Ink in the eyes: the share of blows that still land. A wicker wall: the share of a blow that comes through. */
+export const INK = 0.72, WALL = 0.2;
 export const DAMAGE_TAKEN = { story: 0.8, normal: 1, hard: 1.06 };
 /** A wild omen fights for itself, not for an oath: it hits softer and gives sooner. */
 export const WILD = { bite: 0.55, give: 1.15 };
@@ -63,14 +65,16 @@ export function statNow(side, stat, { floorAtZero = false, capAtZero = false } =
 export function liveMove(side, moveId, telling = null) {
   const base = MOVES[moveId], mon = active(side);
   const mode = telling || (side.telling?.strike ? side.telling.mode : null);
-  if (!mode || base.cls === 's' || base.effects.charge) return { ...base, id: moveId, legend: null };
+  if (!mode || base.cls === 's' || base.effects.charge) return { ...base, id: moveId, legend: null, ...eyes(side) };
   const aspect = aspectsOf(mon)[0], dark = mode === 'dark';
   return {
     ...MOVES.legendstrike, id: 'legendstrike', from: moveId, legend: mode, aspect, priority: base.priority,
     cls: mon.stats.might > mon.stats.focus ? 'p' : 'e', power: TELLING[mode].strike,
-    effects: dark ? { status: { id: DARK_MARK[aspect], chance: 1 } } : {},
+    effects: dark ? { status: { id: DARK_MARK[aspect], chance: 1 } } : {}, ...eyes(side),
   };
 }
+/** How well the user sees: ink in its eyes, or somebody else's glasses on its nose. */
+const eyes = (side) => ({ aim: side.vol.inked ? INK : 1, miss: charmN(side, 'spareglasses')?.miss ?? 1 });
 
 /** A great petalled mane that is already facing this aspect. It cannot turn while the petals are lined up for the noon, or closed for a dark telling. */
 export const facing = (def, aspect) => hasTrait(active(def), 'twelvepetals') && def.vol.facing === aspect && !def.vol.charging && def.telling?.mode !== 'dark';
@@ -82,6 +86,10 @@ export function effOn(def, aspect, dark = def.telling?.mode === 'dark') {
 
 /** A mirror trait's first blow lands on the reflection. */
 export const fooled = (def) => hasTrait(active(def), 'wrongone') && !def.vol.seen;
+export const walled = (def, mv) => !!def.vol.wall && !mv.effects.pierce;
+export const sealed = (def) => !!charmN(def, 'waxseal') && !def.once[`${active(def).uid}:waxseal`];
+/** The share of a move's first blow that arrives: a reflection, a wall or a wax seal may take the rest. */
+export const firstBlow = (def, mv) => (fooled(def) ? traitN(active(def)).cut : 1) * (walled(def, mv) ? WALL : 1) * (sealed(def) ? ITEMS.waxseal.n.cut : 1);
 /** How a peal shares its power out: all of it small, and then the great bell. */
 export const peal = (n) => Array.from({ length: n }, (_, i) => (i < n - 1 ? 1 : n + 1) / (2 * n));
 
@@ -91,7 +99,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (!mv.power || eff === 0) return { dmg: 0, eff };
   const phys = mv.cls === 'p';
   const fx = mv.effects, strength = fx.borrow ? Math.max(statNow(def, 'might', { floorAtZero: crit }), statNow(def, 'focus', { floorAtZero: crit })) : null;
-  let A = strength ?? statNow(att, phys ? 'might' : 'focus', { floorAtZero: crit });
+  let A = strength ?? statNow(att, fx.stand ? 'guard' : phys ? 'might' : 'focus', { floorAtZero: crit });
   const D = statNow(def, phys ? 'guard' : 'ward', { capAtZero: crit || fx.pierce });
   if (telling === 'bright' && !att.telling && !fx.borrow) A *= TELLING.bright.offence;
   let x = mv.power * (0.125 + 0.0125 * a.level) * (A / D);
@@ -104,6 +112,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (eff > 1 && charmN(def, 'hagstone')) x *= ITEMS.hagstone.n.soft;
   if (eff > 1 && charmN(att, 'burninglens')) x *= ITEMS.burninglens.n.strong;
   if (charmN(att, 'leadsinker')) x *= ITEMS.leadsinker.n.hit;
+  if (fx.pent) x *= 1 + fx.pent.step * Math.min(fx.pent.max, att.vol.out || 0);
   if (fx.rush) x *= 1 + fx.rush * Math.min(1, Math.max(0, statNow(att, 'pace') / statNow(def, 'pace') - 1));
   // attacker's trait
   const n = traitN(a), hpFrac = d.hp / d.stats.vigor;
@@ -112,25 +121,36 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(a, 'caughtlightning') && (mv.aspect === 'storm' || mv.aspect === 'glass')) x *= 1 + n.boost * (att.vol.charge || 0);
   if (hasTrait(a, 'bankedfire') && mv.aspect === 'ember') x *= 1 + n.step * Math.min(n.max, att.vol.out || 0);
   if (hasTrait(a, 'toomanyteeth') && hpFrac < n.at) x *= 1 + n.boost;
+  if (hasTrait(a, 'allweathers') && w) x *= 1 + n.boost;
+  { const c = charmN(att, 'hummingshell'); if (c && att.vol.tune?.id === (mv.from || mv.id)) x *= 1 + c.step * Math.min(c.max, att.vol.tune.n); }
+  if (hasTrait(a, 'threewicks')) x *= 1 - n.soft * (att.vol.dark || 0);
   // defender's trait
   const k = traitN(d);
   if (hasTrait(d, 'givingcloth') && eff > 1) x *= k.cut;
   if (hasTrait(d, 'caughtlightning') && mv.aspect === 'storm') x *= k.cut;
   if (hasTrait(d, 'holdfast') && phys) x *= k.cut;
+  if (snuffed(def, mv)) x *= k.cut;
+  if (hasTrait(d, 'onlybones') && eff < 1) x *= k.cut;
+  if (hasTrait(d, 'coatoflights') && !phys) x *= k.cut;
   if (hasTrait(d, 'slowsand') && statNow(att, 'pace') > statNow(def, 'pace')) x *= k.cut;
   if (crit) x *= CRIT.power;
   if (def.id === 'mine') x *= DAMAGE_TAKEN[state.difficulty] * (state.kind === 'wild' ? WILD.bite : 1);
   else if (state.kind === 'wild') x *= WILD.give;
   if (state.tempo) x *= state.tempo[def.id === 'mine' ? 1 : 0];
   if (mv.halved) x *= 0.5;
+  if (hasTrait(d, 'thickplinth')) x = Math.min(x, k.cap * d.stats.vigor);
   return { dmg: Math.max(1, x), eff };
 }
+
+/** It puts lights out: ember and dawn. */
+export const snuffed = (def, mv) => hasTrait(active(def), 'lightsout') && (mv.aspect === 'ember' || mv.aspect === 'dawn');
 
 /** def is the side it is aimed at, if that matters. */
 export function accuracy(state, mv, def = null) {
   if (mv.acc == null || (mv.id === 'skybreaker' && state.weather?.id === 'squall')) return 1;
   const w = WEATHER[state.weather?.id];
-  return (mv.acc / 100) * (w?.blur && !w.boost[mv.aspect] ? w.blur : 1) * (def && hasTrait(active(def), 'falselight') ? traitN(active(def)).dodge : 1);
+  const p = (mv.acc / 100) * (w?.blur && !w.boost[mv.aspect] ? w.blur : 1) * (def && hasTrait(active(def), 'falselight') ? traitN(active(def)).dodge : 1) * (mv.aim ?? 1);
+  return (mv.miss ?? 1) < 1 ? 1 - (1 - p) * mv.miss : p;
 }
 
 export function critStep(att, mv) {
@@ -143,26 +163,29 @@ export function estimate(state, att, def, moveId, telling = null) {
   const acc = accuracy(state, mv, mv.target === 'foe' ? def : null);
   if (mv.cls === 's') return { avg: 0, land: 0, eff: 1, acc, mv };
   const { dmg, eff } = hitDamage(state, att, def, mv, { telling });
-  const sealed = active(def).status === 'vitrify' ? CRIT.power : 1 + CRIT.steps[critStep(att, mv)] * (CRIT.power - 1);
-  const land = dmg * reckoned(def, mv, avgHits(mv)) * 0.94 * sealed;
+  const glazed = active(def).status === 'vitrify' ? CRIT.power : 1 + CRIT.steps[critStep(att, mv)] * (CRIT.power - 1);
+  let land = dmg * reckoned(def, mv, avgHits(mv)) * 0.94 * glazed;
+  if (hasTrait(active(att), 'secondthoughts') && mv.effects.charge === undefined) return { avg: land * (1 - (1 - acc) ** 2), land, eff, acc: 1 - (1 - acc) ** 2, mv };
   return { avg: land * acc, land, eff, acc, mv };
 }
-/** n blows of a move, counted in blows: the one that hits a reflection counts for less. */
+/** n blows of a move, counted in blows: the one that hits a reflection or a wall counts for less. */
 export function reckoned(def, mv, n) {
-  return fooled(def) ? n - (1 - traitN(active(def)).cut) * (mv.effects.peal ? peal(mv.effects.peal)[0] : 1) : n;
+  return n - (1 - firstBlow(def, mv)) * (mv.effects.peal ? peal(mv.effects.peal)[0] : 1);
 }
 
-/** Which slots can be used: has uses left, is not locked by Hollow Name, and is not a second wave while the first is still on its way. */
+/** Which slots can be used: has uses left, is not locked by Hollow Name, is not a support move while the mouth is sewn shut, is not a second rubbing out, and is not a second wave while the first is still on its way. */
 export function usableSlots(side) {
   const mon = active(side);
-  return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
+  return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
 }
 
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';
   if (mon.status) return 'busy';
   if (STATUS[id].immune.some((a) => aspectsOf(mon).includes(a))) return 'immune';
-  if ((hasTrait(mon, 'crownofrods') || hasTrait(mon, 'twelvepetals')) && (id === 'drowse' || id === 'vitrify')) return 'immune';
+  if (GREAT.includes(mon.trait) && (id === 'drowse' || id === 'vitrify')) return 'immune';
+  if (hasTrait(mon, 'lightsout') && id === 'scorch') return 'immune';
   return null;
 }

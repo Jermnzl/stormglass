@@ -2,29 +2,43 @@
 import * as THREE from 'three';
 import { HumanRig, dims } from './person.js';
 import { Body } from './body.js';
-import { CAST, SKIN } from './cast.js';
+import { CAST, SKIN, WEAR } from './cast.js';
 import { polish } from '../core/refine.js';
 
 export const HUMAN_IDS = ['hero', 'juno', 'oda', 'maro', 'caldis', 'sable', 'fisher', 'kid', 'salvor', 'gran'];
 /** Chapter two's people. */
 export const HUMAN_IDS_2 = ['posy', 'rhona', 'finch', 'tully', 'noor', 'brack', 'crispin'];
+/** Chapter three's people (js/humans/cast3.js exports CAST3 and SKIN3, as cast2.js does), and chapter four's (cast4.js: CAST4, SKIN4). */
+export const HUMAN_IDS_3 = ['ottoline', 'registrar', 'hollis', 'dorrit', 'jory', 'blott', 'marnie', 'silas', 'clerk'];
+export const HUMAN_IDS_4 = ['nan', 'peggy', 'isk', 'edric', 'tam'];
 // Those with a file and a rig of their own: id -> its module, whose make({ quality }) returns the rig.
 const OWN = { biscuit: () => import('./biscuit.js') }, own = {};
 /** Can makeHuman make them yet? */
 export const hasHuman = (id) => !!(own[id] || CAST[id]);
-/** Fetch the files of those who have one of their own, and of chapter two's people, who share one. Await it once before makeHuman is asked for them. */
-export const loadHumans = (ids) => Promise.all([ids.some((id) => HUMAN_IDS_2.includes(id) && !CAST[id]) && import('./cast2.js').then((m) => { Object.assign(CAST, m.CAST2); Object.assign(SKIN, m.SKIN2); }), ...ids.filter((id) => OWN[id] && !own[id]).map(async (id) => { const m = await OWN[id](); own[id] = m.make || m.makeBiscuit || m.build || m.default; })]);
+/** The later chapters' people share a file each. It also holds the clothes that people from earlier chapters wear there. */
+const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4']];
+/** Fetch the files of those who have one of their own, and of the later chapters' people. Await it once before makeHuman is asked for them. */
+export const loadHumans = (ids) => { return Promise.all([...TROUPES.filter(([l]) => ids.some((id) => l.includes(id) && !CAST[id])).map(([, get, cast, skin]) => get().then((m) => { Object.assign(CAST, m[cast]); Object.assign(SKIN, m[skin]); for (const [id, looks] of Object.entries(m.WEAR || {})) WEAR[id] = { ...WEAR[id], ...looks }; })), ...ids.filter((id) => OWN[id] && !own[id]).map(async (id) => { const m = await OWN[id](); own[id] = m.make || m.makeBiscuit || m.build || m.default; })]); };
 export const OWN_FILES = Object.keys(OWN);
 export const HUMAN_ANIMS = ['idle', 'walk', 'run', 'jump', 'fall', 'glide', 'talk', 'command', 'cheer', 'defeat', 'ring', 'sit'];
+/** Everybody has these too: see hook.js and manners3.js. */
+export const HUMAN_ANIMS_3 = ['hook', 'yawn', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair'];
 
-/** look: hero only, 'A' or 'B'. quality: low | med | high */
+/** look: a letter, for whoever has more than one set of clothes. quality: low | med | high */
 export function makeHuman(id, { look = 'A', quality = 'med' } = {}) {
-  if (own[id]) return own[id]({ quality });
-  const c = CAST[id]; if (!c) throw new Error('unknown person: ' + id);
-  const l = c.looks ? (c.looks.includes(look) ? look : c.looks[0]) : 'A', t = c.tune || {};
+  if (own[id]) return shadowed(own[id]({ quality }));
+  const c = { ...CAST[id], ...WEAR[id]?.[look] }; if (!c.build) throw new Error('unknown person: ' + id);
+  const l = WEAR[id]?.[look] ? look : c.looks ? (c.looks.includes(look) ? look : c.looks[0]) : 'A', t = c.tune || {}, style = typeof c.style === 'function' ? c.style(l) : c.style;
   const d = dims({ ...c.dims, ...t.dims }); d.fw = c.dims.fw; d.jaw = c.dims.jaw;
-  const rig = new HumanRig(id, d, c.style, quality), b = new Body(rig, SKIN[id](l));
-  c.build(b, l); b.done({ ...c.face(l), ...t.face }, `${id}_${l}_${quality}`); finish(rig, `${id}:${l}`, quality); rig.look_ = l; rig.radius = Math.max(0.3, d.shX + 0.16); rig.update(0); return rig;
+  const rig = new HumanRig(id, d, style, quality), b = new Body(rig, (c.skin || SKIN[id])(l));
+  c.build(b, l); b.done({ ...c.face(l), ...t.face }, `${id}_${l}_${quality}`); finish(rig, `${id}:${l}`, quality); rig.look_ = l; rig.radius = Math.max(0.3, d.shX + 0.16); shadowed(rig, c.shade === false); rig.update(0); return rig;
+}
+/** rig.setShadow(false): they throw no shadow, near or far, and the dark patch under their feet is left out as well (rig.shadow, read by js/core/ground.js).
+ *  never: there is none to be given back, whatever is asked (the Registrar). */
+function shadowed(rig, never = false) {
+  const far = rig.setShade; let near = true; rig.shadow = true;
+  const put = () => rig.root.traverse((o) => { if (!o.isMesh || !(o.castShadow || o.userData.shade)) return; o.userData.shade = true; o.castShadow = rig.shadow; }); if (far) rig.setShade = (v) => { near = v; far(v && rig.shadow); };
+  rig.setShadow = (v) => { rig.shadow = !never && v !== false; put(); far?.(near && rig.shadow); }; rig.root.setShadow = rig.setShadow; if (never) rig.setShadow(false); return rig;
 }
 
 const thin = new Map();

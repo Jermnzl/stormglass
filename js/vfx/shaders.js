@@ -281,4 +281,6 @@ export function fxMaterial(family, mode, shared) {
       ...(family === 'bill' ? { uRot: { value: 0 }, uPush: { value: 0 }, uStretch: { value: new THREE.Vector2(1, 1) }, uOff: { value: new THREE.Vector2() } } : {}), ...(family === 'skin' ? { uPuff: { value: .012 } } : {}) },
   });
 }
+/** Surfaces that come with a later chapter: { flat, shell, ribbon, skin } by name, and which shells hide what is behind them. */
+export const addModes = (more, firm = []) => { for (const [k, table] of [['flat', FLAT_MODES], ['shell', SHELL_MODES], ['ribbon', RIBBON_MODES], ['skin', SKIN_MODES]]) Object.assign(table, more[k]); for (const f of firm) FIRM.add(f); };
 export const allModes = () => Object.entries(FAMILY).flatMap(([f, [, , m]]) => Object.keys(m).map((k) => [f, k]));

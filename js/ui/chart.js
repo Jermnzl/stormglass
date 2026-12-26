@@ -1,15 +1,14 @@
 // The chart: where you have walked, what you have found, the marks that stand for it all, and the small round copy in the corner of the screen.
-// One chart to a region: chart-isle.js and chart-vitrine.js say what is on each and who surveys and draws it. chart-page.js is the full page in the menu.
+// One chart to a region: chart-isle.js, chart-vitrine.js, chart-tapersea.js say what is on each and who surveys and draws it, and put themselves in CHARTS (charts.js) when they are fetched. chart-page.js is the full page in the menu.
 import { h, clamp, every } from './dom.js';
 import { view } from '../core/view.js';
 import { icon } from './icons.js';
-import { CAST, stampOf } from './lore.js';
-import { here, mender, regionOf } from './place.js';
+import { CAST, landOf, stampOf } from './lore.js';
+import { here, mender } from './place.js';
+import { regionOf } from '../region.js';
 import { smooth, vnoise } from '../world/util.js';
-import { isle } from './chart-isle.js';
-import { beyond } from '../core/yonder.js';
+import { CHARTS } from './charts.js';
 import { AQUA, BRASS, INK, P, RED, SLATE, WIND, make, press, sight, trace } from './chart-ink.js';
-const CHARTS = { isle, get vitrine() { return beyond.chart || isle; } };        // main.js has fetched it before that land stands
 
 /* ---------------------------------------------------------------- marks: a foot at (0, 0), see press() in chart-ink.js */
 const TAG = (c) => [['M0 0-5.4-5.800V-17H5.400V-5.800Z', c, 0], ['M0 0-5.400-5.800V-17H-1.900V-2Z', '#ffffff59', 0], ['M0 0-5.400-5.800V-17H5.400V-5.800Z', null, 1.7]];   // the pennant that floats over whoever matters next
@@ -20,8 +19,9 @@ const PICS = {
   shard: [[DROP, AQUA, 0], ['M.2-9.600.1.6-3.600-3.700Z', '#ffffff8c', 0], [DROP, null, 1.3]],
   stone: [[SLATEUP, '#9ba6a4', 1.3], ['M-1.100-6.700 1-4.900-1-3.200 1-1.600', null, 1.7, '#38c9b4']],
   chest: [['M-4.900-4.500-4-7.900H4L4.900-4.500Z', '#5e3d28', 1.2], ['M-4.600.3V-4H4.600V.3Z', '#9a6c46', 1.2], ['M-3.900-4H3.900V-2.900H-3.900Z', '#2a2118', 0], ['M-2.700.3V-2.600M2.700.3V-2.600', null, 1.5, BRASS]],
-  shardless: [[DROP, ...GHOST]], stoneless: [[SLATEUP, ...GHOST]], chestless: [[BOX, ...GHOST]], get window() { return beyond.WINDOW; }, get windowless() { return beyond.WINDOWLESS; }, wind: WIND,
+  shardless: [[DROP, ...GHOST]], stoneless: [[SLATEUP, ...GHOST]], chestless: [[BOX, ...GHOST]], wind: WIND,
 };
+const picture = (kind) => PICS[kind] || Object.values(CHARTS).find((R) => R.pics?.[kind])?.pics[kind] || PICS.story;     // a region may bring marks of its own
 const emblems = new Map(), emblem = (id) => { let e = emblems.get(id); if (!e) emblems.set(id, (e = [...icon(id).matchAll(/ d="([^"]+)"/g)].map((m) => P(m[1])))); return e; };
 /** An icon from the game's own set, on canvas, r from its middle to its edge. */
 const seal = (g, id, x, y, r, c) => { g.save(); g.translate(x - r, y - r); g.scale(r / 12, r / 12); g.fillStyle = c; for (const p of emblem(id)) g.fill(p, 'evenodd'); g.restore(); };
@@ -31,7 +31,7 @@ export function mark(g, m, x, y, s) {
   if (m.kind === 'omen') { g.beginPath(); g.arc(x, y, s * 3.4, 0, 7); g.fillStyle = SLATE; g.strokeStyle = '#eafffa'; g.lineWidth = s * 1.6; g.stroke(); g.fill(); return; }
   if (m.kind === 'folk') { const c = CAST[m.who]?.colour || BRASS; press(g, [['M-3.300.3C-3.500-3.400 3.500-3.400 3.300.3ZM0-6.700A1.900 1.900 0 1 1 0-2.900 1.900 1.900 0 0 1 0-6.700Z', '#f4fbf8', 3.6], ['M-3.300.3C-3.500-3.400 3.500-3.400 3.300.3Z', c, 1.1], ['M0-6.700A1.900 1.900 0 1 1 0-2.900 1.900 1.900 0 0 1 0-6.700Z', '#f3dcc0', 1.1]], x, y, s * 1.55); return; }
   if (m.kind === 'person') { const c = CAST[m.who]?.colour || BRASS; g.beginPath(); for (let i = 0; i < 11; i++) { const a = i * 0.5712, r = s * (6.6 + (i % 3) * 0.35); g[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * r, y - s * 6 - Math.cos(a) * r); } g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke(); seal(g, stampOf(m.who), x, y - s * 6, s * 4.3, INK); return; }
-  press(g, PICS[m.kind] || PICS.story, x, y, s, { tilt: m.tilt || 0 });
+  press(g, picture(m.kind), x, y, s, { tilt: m.tilt || 0 });
 }
 
 /* ---------------------------------------------------------------- where you have been */
@@ -40,8 +40,8 @@ const paper = (R) => { let q = squares.get(R.id); if (!q) { const B = R.bounds, 
 
 export function createChart(kit) {
   const { G } = kit; let last = null, mask = null;
-  /** The chart of the land that stands. The land itself says which one it is: it is built before the save has been read, and it is still there for a moment after the boat has left. */
-  const region = () => (G.world ? (G.world.layout?.KILN ? CHARTS.vitrine : isle) : CHARTS[regionOf(G)]), land = () => region().survey(G.world);
+  /** The chart of the land that stands; js/region.js has had it fetched before the land was built. */
+  const region = () => CHARTS[G.world ? landOf(G) : regionOf(G.state)] || CHARTS.isle, land = () => region().survey(G.world);
   G.bus?.on('story:flag', ({ id }) => { if (id === region().blankOn) here(G).charted = paper(region()).blank(); });   // a new journey starts on blank paper
 
   /* ---- charted = { rows: [a number for each row], cave }, kept with whatever else has been found in the region ---- */
@@ -100,7 +100,7 @@ export function createChart(kit) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), facing = () => (G.cam && !quiet.matches ? G.cam.yaw : 0);
   /** Every frame: only turns the finished picture. */
   function spin() { const a = facing(); if (Math.abs(a - turn) < 0.002) return; turn = a; disc.style.transform = `rotate(${(a - inked).toFixed(4)}rad)`; north.style.transform = `rotate(${a.toFixed(4)}rad) translateY(var(--rim)) rotate(${(-a).toFixed(4)}rad)`; }
-  const mint = () => { const L = land(); if (coin?.land !== L) { const R = region(), q = R.coin, V = sight({ k: S, cx: q.cx, cz: q.cz, w: q.w * S, h: q.h * S, a: 0 }); if (coin) coin.c.width = coin.c.height = 1; coin = { land: L, V, c: R.coinSheet(V, L) }; } return coin; };
+  const mint = () => { const L = land(), R = region(), now = R.state?.(G), key = now ? [now.high, now.lit, now.told, now.wires?.length].join() : ''; if (coin?.land !== L || coin.key !== key) { const q = R.coin, V = sight({ k: S, cx: q.cx, cz: q.cz, w: q.w * S, h: q.h * S, a: 0 }); if (coin) coin.c.width = coin.c.height = 1; coin = { land: L, key, V, c: R.coinSheet(V, L, now) }; } return coin; };
   function drawCorner(pos, yaw, list) {
     const L = land(), g = disc.getContext('2d'), a = facing(), under = G.world?.inCave && L.cave.length > 0, far0 = G.player?.board?.on ? 74 : 46; wide += Math.abs(far0 - wide) < 0.5 ? far0 - wide : (far0 - wide) * 0.16; const reach = under ? 27 : wide, q = R / reach, cs = Math.cos(a), sn = Math.sin(a); mint();   // reach: metres from you to its rim
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PX, PX); g.save(); g.beginPath(); g.arc(C, C, R + 4, 0, 7); g.clip(); g.fillStyle = under ? '#2b4152' : region().beyond?.(pos) || '#d9efea'; g.fillRect(0, 0, PX, PX); g.translate(C, C); g.rotate(a);
@@ -117,7 +117,7 @@ export function createChart(kit) {
     mark(g, { kind: 'you', tilt: Math.PI - yaw + a }, C, C, 2.4); inked = a; turn = NaN; spin();
   }
   // the slow part, got over with one job a frame as soon as there is a land, while the loading bar is still up; and again when the boat puts you ashore somewhere else
-  let jobs = [], seen = null; const work = () => [land, () => region().washes(land(), 0), mint, () => view.w < view.h && region().washes(land(), -Math.PI / 2)];
+  let jobs = [], seen = null; const work = () => [land, () => region().washes(land(), 0, region().state?.(G)), mint, () => view.w < view.h && region().washes(land(), -Math.PI / 2, region().state?.(G))];
   const note = () => { if (G.world && G.world !== seen) { seen = G.world; last = mask = null; jobs = work(); } };
   every(() => { note(); if (jobs.length) try { jobs.shift()(); } catch (e) { console.warn('chart:', e.message); jobs = []; } return true; });
   /** All of it now, a job at a time with a breath between, for whoever is holding a loading page up. */

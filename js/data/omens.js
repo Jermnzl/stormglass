@@ -1,4 +1,4 @@
-// The omens, chapter one's fourteen and chapter two's sixteen, and everything about growing one.
+// The omens, chapter by chapter (fourteen, then sixteen in each), and everything about growing one.
 // A mon is plain JSON: {id,uid,name,level,xp,hp,stats,moves:[{id,uses}],known,status,trait,charm,temper,grain,tellingSeen}
 
 import { MOVES, avgHits } from './moves.js';
@@ -6,11 +6,13 @@ import { TRAITS } from './traits.js';
 import { TEMPERS, TEMPER_IDS, temperMod } from './tempers.js';
 
 export const STATS = ['vigor', 'might', 'guard', 'focus', 'ward', 'pace'];
-export const MAX_LEVEL = 40;
+export const MAX_LEVEL = 50;
 const b = (vigor, might, guard, focus, ward, pace) => ({ vigor, might, guard, focus, ward, pace });
 
 /** learnset: [level, move]. evolve: {level, to}. catch: 0..1, how readily it answers a chime (0 = never).
- *  late: for the small ones that never change shape. Every stat gains this much a level between LATE.from and LATE.to, so that a friend from the first beach can still walk through the desert. */
+ *  late: for the small ones that wait a long time for their next shape. Every stat gains this much a level between LATE.from and LATE.to, so that a friend from the first beach can still walk through the desert.
+ *  later: the same for the desert's grown ones that have no next shape, between LATER.from and LATER.to, so that they can stand beside what lives in the fen and in the storm.
+ *  What they gained that way is written into the base of the shape that comes after, so nobody gets weaker by growing up. */
 export const OMENS = {
   drumlin: {
     no: 1, name: 'Drumlin', aspects: ['storm'], height: 0.6, catch: 0.3, trait: 'tautskin', evolve: { level: 12, to: 'gorrumble' },
@@ -61,13 +63,13 @@ export const OMENS = {
     entry: 'It will let you comfort it, and it will cry until you do, and the hood it wears was not made for a seal. Count its teeth from a distance; the old rhyme stops at forty, and so did the man who wrote it.',
   },
   gorselope: {
-    no: 9, name: 'Gorselope', aspects: ['bloom', 'fang'], height: 0.9, catch: 0.38, trait: 'thornmane',
+    no: 9, name: 'Gorselope', aspects: ['bloom', 'fang'], height: 0.9, catch: 0.38, trait: 'thornmane', evolve: { level: 27, to: 'brambleryx' },
     late: 1.5, base: b(55, 66, 50, 52, 47, 68),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'thornrush'], [7, 'scavenge'], [9, 'pollenhex'], [11, 'goldengorse'], [14, 'featherfall']],
     entry: 'When the gorse is in flower, kissing is in season, and when it runs, somebody has lied about it. The herds graze on graves nobody visits, and leave them tidier than they found them.',
   },
   cairnling: {
-    no: 10, name: 'Cairnling', aspects: ['stone', 'echo'], height: 0.8, catch: 0.36, trait: 'restack',
+    no: 10, name: 'Cairnling', aspects: ['stone', 'echo'], height: 0.8, catch: 0.36, trait: 'restack', evolve: { level: 28, to: 'cairnwright' },
     late: 2.2, base: b(58, 62, 72, 52, 52, 32),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'cairntoss'], [7, 'standingstone'], [8, 'aftersound'], [10, 'toll'], [12, 'rockslip'], [15, 'hollowname']],
     entry: 'Add a stone as you pass and it will see you safe over the cliffs; take one, and it will see you. Each stone is a traveller\'s promise, and it knows which of them were kept.',
@@ -79,13 +81,13 @@ export const OMENS = {
     entry: 'Lightning that strikes wet sand sometimes lays an egg there, and the thing that hatches is always hungry for its mother. Beachcombers who break one open for the light inside are found by the scorch marks.',
   },
   anchorite: {
-    no: 12, name: 'Anchorite', aspects: ['iron', 'tide'], height: 1.8, catch: 0.12, trait: 'holdfast',
+    no: 12, name: 'Anchorite', aspects: ['iron', 'tide'], height: 1.8, catch: 0.12, trait: 'holdfast', evolve: { level: 30, to: 'hullwarden' },
     base: b(80, 82, 88, 58, 70, 30),
     learnset: [[1, 'ram'], [1, 'rivet'], [5, 'plating'], [8, 'undertow'], [11, 'brinelash'], [13, 'anchordrop'], [14, 'drownedwhisper'], [16, 'kingtide']],
     entry: 'A captain chained himself to his own anchor so the sea could have the ship but not the oath, and the sea has never known what to do with him. He will not say what he promised, only that he is not finished.',
   },
   nettlewick: {
-    no: 13, name: 'Nettlewick', aspects: ['bloom', 'dawn'], height: 0.6, catch: 0.36, trait: 'votivelight',
+    no: 13, name: 'Nettlewick', aspects: ['bloom', 'dawn'], height: 0.6, catch: 0.36, trait: 'votivelight', evolve: { level: 28, to: 'shrinewing' },
     late: 1.5, base: b(56, 38, 48, 64, 62, 62),
     learnset: [[1, 'nip'], [3, 'lampflare'], [7, 'pollenhex'], [9, 'goldengorse'], [12, 'mendlight'], [14, 'featherfall']],
     entry: 'It keeps a light for somebody at every cliff shrine, though the names on the stones wore away long ago. If its lantern turns towards you, be flattered, then be careful on the path home.',
@@ -100,37 +102,37 @@ export const OMENS = {
   thundermoor: {
     no: 15, name: 'Thundermoor', aspects: ['storm', 'stone'], height: 2.6, catch: 0.08, trait: 'ownweather',
     base: b(104, 106, 100, 96, 82, 58),
-    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake']],
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake'], [31, 'stonecircle'], [35, 'bogdown'], [39, 'bonewing'], [43, 'plinthfall']],
     entry: 'There is a real moor on its back, with heather, a standing stone and a small black cloud that only ever rains on it. Walkers have put a tent up there by mistake. They woke up in a different county.',
   },
   steepletide: {
     no: 16, name: 'Steepletide', aspects: ['tide', 'echo'], height: 3, catch: 0.08, trait: 'sanctuary',
     base: b(110, 92, 108, 96, 92, 40),
-    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake']],
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake'], [31, 'floodgate'], [35, 'curfew'], [39, 'moongong'], [43, 'namecall']],
     entry: 'The sea took a church one Sunday, and years later the steeple walked back out of it. Water pours from its windows and never runs dry. Its clock has no hands, so as far as it knows it is still Sunday.',
   },
   grimforge: {
     no: 17, name: 'Bellowgrim', aspects: ['ember', 'iron'], height: 2.4, catch: 0.08, trait: 'beateniron',
     base: b(98, 104, 98, 96, 78, 50),
-    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath']],
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath'], [31, 'knockknock'], [35, 'bluejet'], [39, 'crucible'], [43, 'plinthfall']],
     entry: 'It is making a sword for everybody who ever asked it for help. None of them is finished, so it carries them all on its back. Lean on it on a cold night and it will pretend not to notice.',
   },
   shroudsail: {
     no: 18, name: 'Shroudsail', aspects: ['gale', 'gloom'], height: 1.7, catch: 0.12, trait: 'givingcloth',
-    base: b(74, 92, 64, 74, 68, 94),
-    learnset: [[1, 'nip'], [2, 'sailcut'], [6, 'sulk'], [8, 'scavenge'], [10, 'gustwheel'], [12, 'featherfall'], [15, 'drownedwhisper'], [18, 'longshadow'], [21, 'stringtrap'], [24, 'loopdive']],
+    later: 1, base: b(74, 92, 64, 74, 68, 94),
+    learnset: [[1, 'nip'], [2, 'sailcut'], [6, 'sulk'], [8, 'scavenge'], [10, 'gustwheel'], [12, 'featherfall'], [15, 'drownedwhisper'], [18, 'longshadow'], [21, 'stringtrap'], [24, 'loopdive'], [30, 'strikethrough'], [36, 'pagestorm']],
     entry: 'It has one button eye, and it is still looking for the other. If you see a ship\'s lamp high over a harbour with no ship under it, that is Shroudsail, going through the washing. Count your coat buttons in the morning.',
   },
   murmaw: {
     no: 19, name: 'Murmaw', aspects: ['tide', 'gloom'], height: 1.6, catch: 0.12, trait: 'toomanyteeth',
-    base: b(88, 84, 68, 82, 78, 56),
-    learnset: [[1, 'nip'], [2, 'brinelash'], [6, 'sulk'], [8, 'toothygrin'], [11, 'borrowedskin'], [14, 'drownedwhisper'], [20, 'longshadow'], [22, 'undertow'], [25, 'kingtide']],
+    later: 1.1, base: b(88, 84, 68, 82, 78, 56),
+    learnset: [[1, 'nip'], [2, 'brinelash'], [6, 'sulk'], [8, 'toothygrin'], [11, 'borrowedskin'], [14, 'drownedwhisper'], [20, 'longshadow'], [22, 'undertow'], [25, 'kingtide'], [29, 'sewnshut'], [33, 'broadside'], [38, 'cloudbreach']],
     entry: 'It walks upright in a long cloak made of skins that it says it only borrowed. It listens to your troubles and it smiles, and the smile goes on round the side of its head. It has never once hurt anybody who said thank you.',
   },
   tesserwing: {
     no: 20, name: 'Tesserwing', aspects: ['glass', 'storm'], height: 1.4, catch: 0.2, trait: 'caughtlightning',
-    base: b(72, 48, 66, 100, 82, 84),
-    learnset: [[1, 'nip'], [3, 'shardspit'], [6, 'staticveil'], [8, 'forkcall'], [11, 'mirrorskin'], [13, 'shardfield'], [15, 'prismlance'], [20, 'stormfront'], [23, 'featherfall'], [26, 'sunlance']],
+    later: 0.8, base: b(72, 48, 66, 100, 82, 84),
+    learnset: [[1, 'nip'], [3, 'shardspit'], [6, 'staticveil'], [8, 'forkcall'], [11, 'mirrorskin'], [13, 'shardfield'], [15, 'prismlance'], [20, 'stormfront'], [23, 'featherfall'], [26, 'sunlance'], [34, 'aurorafold']],
     entry: 'Its wings are four stained-glass windows, and lightning runs along the lead between the panes. It has no mouth, because it lives on light. If your lamp goes dim on a summer night, look up and say good evening.',
   },
   tarryshell: {
@@ -142,7 +144,7 @@ export const OMENS = {
   aeonstead: {
     no: 22, name: 'Aeonstead', aspects: ['stone', 'glass'], height: 2.5, catch: 0.08, trait: 'slowsand',
     base: b(100, 86, 108, 78, 92, 22),
-    learnset: [[1, 'nip'], [1, 'cairntoss'], [7, 'shardspit'], [11, 'standingstone'], [14, 'turnglass'], [16, 'rockslip'], [19, 'slowquake'], [22, 'prismlance'], [24, 'sunlance'], [28, 'mirrorskin']],
+    learnset: [[1, 'nip'], [1, 'cairntoss'], [7, 'shardspit'], [11, 'standingstone'], [14, 'turnglass'], [16, 'rockslip'], [19, 'slowquake'], [22, 'prismlance'], [24, 'sunlance'], [28, 'mirrorskin'], [32, 'stonecircle'], [37, 'plinthfall']],
     entry: 'There is a tiny town inside its hourglass, and it has been falling down for nine hundred years. Aeonstead walks slowly so as not to shake it. Look closely, and somebody in there is still hanging out the washing.',
   },
   mirrikin: {
@@ -153,8 +155,8 @@ export const OMENS = {
   },
   reflectre: {
     no: 24, name: 'Reflectre', aspects: ['glass', 'gloom'], height: 1.9, catch: 0.1, trait: 'wrongone',
-    base: b(76, 56, 70, 98, 88, 74),
-    learnset: [[1, 'nip'], [1, 'shardspit'], [6, 'sulk'], [9, 'mirrorskin'], [12, 'drownedwhisper'], [15, 'wrongface'], [18, 'hollowname'], [21, 'prismlance'], [23, 'sunlance'], [26, 'borrowedskin']],
+    later: 0.8, base: b(76, 56, 70, 98, 88, 74),
+    learnset: [[1, 'nip'], [1, 'shardspit'], [6, 'sulk'], [9, 'mirrorskin'], [12, 'drownedwhisper'], [15, 'wrongface'], [18, 'hollowname'], [21, 'prismlance'], [23, 'sunlance'], [26, 'borrowedskin'], [30, 'inkblot'], [34, 'sewnshut'], [38, 'palimpsest']],
     entry: 'Three mirrors on thin black legs, and something different looks out of each one. None of them is you. A dressmaker used to keep one, until a customer went home and her reflection did not.',
   },
   kitelet: {
@@ -165,26 +167,26 @@ export const OMENS = {
   },
   kitewyrm: {
     no: 26, name: 'Kitewyrm', aspects: ['gale', 'dawn'], height: 1.2, catch: 0.18, trait: 'alwaystugging',
-    base: b(76, 80, 64, 84, 74, 88),
-    learnset: [[1, 'ram'], [1, 'sailcut'], [6, 'lampflare'], [9, 'stringtrap'], [12, 'gustwheel'], [15, 'featherfall'], [17, 'loopdive'], [20, 'mendlight'], [22, 'sunlance'], [25, 'strayfire']],
+    later: 1.2, base: b(76, 80, 64, 84, 74, 88),
+    learnset: [[1, 'ram'], [1, 'sailcut'], [6, 'lampflare'], [9, 'stringtrap'], [12, 'gustwheel'], [15, 'featherfall'], [17, 'loopdive'], [20, 'mendlight'], [22, 'sunlance'], [25, 'strayfire'], [32, 'aurorafold'], [37, 'pagestorm']],
     entry: 'Nine kites that met at a festival and never went home. One string runs through all of them, and they do not agree about which way is up. Wave at it, and the beard waves back.',
   },
   harkhare: {
-    no: 27, name: 'Harkhare', aspects: ['echo', 'fang'], height: 1.1, catch: 0.26, trait: 'hearslies',
+    no: 27, name: 'Harkhare', aspects: ['echo', 'fang'], height: 1.1, catch: 0.26, trait: 'hearslies', evolve: { level: 34, to: 'harkenjack' },
     base: b(70, 86, 58, 54, 62, 94),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'aftersound'], [9, 'drumroll'], [12, 'scavenge'], [15, 'forkkick'], [18, 'hollowname'], [21, 'sparkstep'], [24, 'thornrush']],
     entry: 'Its ears are a pair of tuning forks, and they ring when anybody tells a lie. A judge used to keep one in court, until the day it rang at him. It likes you, or you would have heard.',
   },
   moltumble: {
-    no: 28, name: 'Moltumble', aspects: ['ember', 'glass'], height: 0.8, catch: 0.32, trait: 'moltenball',
+    no: 28, name: 'Moltumble', aspects: ['ember', 'glass'], height: 0.8, catch: 0.32, trait: 'moltenball', evolve: { level: 33, to: 'crucibeetle' },
     base: b(76, 66, 84, 84, 62, 36),
-    learnset: [[1, 'ram'], [1, 'cindercough'], [6, 'shardspit'], [9, 'grateslam'], [12, 'stoke'], [15, 'slagbreath'], [18, 'shardfield'], [21, 'rockslip'], [24, 'prismlance']],
+    learnset: [[1, 'ram'], [1, 'cindercough'], [6, 'shardspit'], [9, 'grateslam'], [12, 'stoke'], [15, 'slagbreath'], [18, 'shardfield'], [21, 'rockslip'], [24, 'prismlance'], [29, 'bluejet']],
     entry: 'It rolls a ball of melted glass across the desert, and it has never been seen to stop. It is trying to make one thing that is perfectly round. Nobody has had the heart to show it the moon.',
   },
   jackalamp: {
-    no: 29, name: 'Jackalamp', aspects: ['ember', 'gloom'], height: 1, catch: 0.28, trait: 'falselight',
+    no: 29, name: 'Jackalamp', aspects: ['ember', 'gloom'], height: 1, catch: 0.28, trait: 'falselight', evolve: { level: 33, to: 'wayjackal' },
     base: b(64, 66, 52, 82, 62, 84),
-    learnset: [[1, 'nip'], [1, 'cindercough'], [5, 'sulk'], [8, 'scavenge'], [11, 'drownedwhisper'], [15, 'strayfire'], [18, 'longshadow'], [21, 'toothygrin'], [24, 'borrowedskin'], [27, 'kilnburst']],
+    learnset: [[1, 'nip'], [1, 'cindercough'], [5, 'sulk'], [8, 'scavenge'], [11, 'drownedwhisper'], [15, 'strayfire'], [18, 'longshadow'], [21, 'toothygrin'], [24, 'borrowedskin'], [27, 'kilnburst'], [30, 'inkblot']],
     entry: 'It will hold a lantern over your path all night and never ask for anything. That is because you are going the wrong way. It knows, and it is having a lovely evening.',
   },
   glarion: {
@@ -192,6 +194,200 @@ export const OMENS = {
     base: b(98, 92, 84, 108, 88, 78),
     learnset: [[1, 'slagbreath'], [1, 'prismlance'], [1, 'sunlance'], [1, 'noonswallow'], [25, 'kilnburst']],
     entry: 'This is the lion that swallowed the noon, so that everybody else could have an evening. The sun is still in there, behind its ribs. It has never told anybody how much it hurts.',
+  },
+  /* ---- chapter three, Tapersea and the Low Reeds ---- */
+  brambleryx: {
+    no: 31, name: 'Brambleryx', aspects: ['bloom', 'fang'], height: 2, catch: 0.09, trait: 'thornmane',
+    base: b(84, 102, 78, 72, 70, 90),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'thornrush'], [7, 'scavenge'], [9, 'pollenhex'], [11, 'goldengorse'], [14, 'featherfall'], [27, 'hedgerow'], [31, 'wickerwall'], [35, 'rockslip'], [39, 'forkroot']],
+    entry: 'It is a hedge that got tired of standing in one place. Wrens nest in its shoulders, and it walks very smoothly in spring because of the eggs. If a field near you has no hedge this morning, be patient, it will bring it back.',
+  },
+  cairnwright: {
+    no: 32, name: 'Cairnwright', aspects: ['stone', 'echo'], height: 2.6, catch: 0.08, trait: 'restack',
+    base: b(94, 92, 106, 94, 84, 59),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'cairntoss'], [7, 'standingstone'], [8, 'aftersound'], [10, 'toll'], [12, 'rockslip'], [15, 'hollowname'], [28, 'stonecircle'], [32, 'bogdown'], [36, 'curfew'], [40, 'namecall']],
+    entry: 'Seven stones that stood in a ring for four thousand years, and then went for a walk. When it thinks hard they circle slowly and hum. It built every stone ring on the coast, and it would like a word with whoever keeps drying their washing on them.',
+  },
+  shrinewing: {
+    no: 33, name: 'Shrinewing', aspects: ['bloom', 'dawn'], height: 1.5, catch: 0.09, trait: 'votivelight',
+    base: b(80, 58, 72, 102, 94, 88),
+    learnset: [[1, 'nip'], [3, 'lampflare'], [7, 'pollenhex'], [9, 'goldengorse'], [12, 'mendlight'], [14, 'featherfall'], [28, 'wickerwall'], [31, 'sunlance'], [36, 'curfew'], [40, 'aurorafold']],
+    entry: 'It carries a whole little paper shrine on its back, with a candle in the door. People leave notes in it at night, and it flies very carefully so as not to lose one. It has read all of them, and it has told nobody.',
+  },
+  hullwarden: {
+    no: 34, name: 'Hullwarden', aspects: ['iron', 'tide'], height: 2.7, catch: 0.08, trait: 'holdfast',
+    base: b(100, 102, 106, 76, 82, 34),
+    learnset: [[1, 'ram'], [1, 'rivet'], [5, 'plating'], [8, 'undertow'], [11, 'brinelash'], [13, 'anchordrop'], [14, 'drownedwhisper'], [16, 'kingtide'], [30, 'broadside'], [33, 'anvilfall'], [37, 'floodgate'], [41, 'cloudbreach']],
+    entry: 'The hermit went back for his ship, and now nobody can say where he stops and the ship begins. He has three gunports with an eye in each. He was the last to leave, and he has not left yet.',
+  },
+  douterel: {
+    no: 35, name: 'Douterel', aspects: ['iron', 'gloom'], height: 0.7, catch: 0.36, trait: 'lightsout', evolve: { level: 30, to: 'curfewl' },
+    base: b(62, 72, 66, 54, 62, 62),
+    learnset: [[1, 'nip'], [1, 'rivet'], [7, 'sulk'], [13, 'toothygrin'], [18, 'snuffout'], [22, 'featherfall'], [26, 'strikethrough']],
+    entry: 'A neat little bird with a brass candle-snuffer for a hat. It goes down the street at night, puts the lights out one by one, and looks pleased after each. In Tapersea somebody always lights them again, and it has started to look tired.',
+  },
+  curfewl: {
+    no: 36, name: 'Curfewl', aspects: ['iron', 'gloom'], height: 1.9, catch: 0.09, trait: 'lightsout',
+    base: b(86, 102, 90, 74, 86, 62),
+    learnset: [[1, 'nip'], [1, 'rivet'], [7, 'sulk'], [13, 'toothygrin'], [18, 'snuffout'], [22, 'featherfall'], [26, 'strikethrough'], [30, 'curfew'], [34, 'knockknock'], [38, 'anvilfall']],
+    entry: 'It walks its round like a night watchman, with a brass cloak as big as a bell. When it calls, it is bedtime, and it does not care who you are. It once sent a king to bed in the middle of his own party.',
+  },
+  blotwink: {
+    no: 37, name: 'Blotwink', aspects: ['tide', 'gloom'], height: 0.5, catch: 0.36, trait: 'wetink', evolve: { level: 31, to: 'redactyl' },
+    base: b(58, 52, 54, 78, 64, 72),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [6, 'sulk'], [13, 'inkblot'], [19, 'drownedwhisper'], [24, 'hollowname'], [28, 'floodgate']],
+    entry: 'An ink blot with four feet and one wet eye. It writes on everything with the end of its tail, and it always leaves out the important word. The last note it left said: "Whatever you do, do not open the."',
+  },
+  redactyl: {
+    no: 38, name: 'Redactyl', aspects: ['gloom', 'gale'], height: 1.6, catch: 0.09, trait: 'wetink',
+    base: b(82, 86, 72, 106, 78, 102),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [6, 'sulk'], [13, 'inkblot'], [19, 'drownedwhisper'], [24, 'hollowname'], [28, 'floodgate'], [31, 'gustwheel'], [31, 'strikethrough'], [35, 'sewnshut'], [38, 'pagestorm'], [42, 'featherfall']],
+    entry: 'It is made of paper strips with thick black bars across the words. Where it flies over, people stop in the middle of a sentence and cannot think how it ended. Under the bars there are names, and it knows them, and it is not allowed to say.',
+  },
+  sluicetoad: {
+    no: 39, name: 'Sluicetoad', aspects: ['tide', 'iron'], height: 1.4, catch: 0.2, trait: 'fullbasin',
+    base: b(106, 86, 94, 84, 82, 30),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [8, 'plating'], [12, 'rivet'], [16, 'undertow'], [22, 'floodgate'], [27, 'kingtide'], [30, 'anchordrop'], [34, 'broadside'], [39, 'cloudbreach']],
+    entry: 'A broad old toad with an iron gate for a mouth and a wheel on its back. When it gets cross, somebody has to climb up and turn it down. It has held the whole fen behind its teeth since before there was a town.',
+  },
+  sedgeotter: {
+    no: 40, name: 'Sedgeotter', aspects: ['bloom', 'tide'], height: 0.8, catch: 0.36, trait: 'deeppockets', evolve: { level: 30, to: 'wickerwhelm' },
+    base: b(60, 68, 56, 58, 56, 84),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [8, 'thornrush'], [12, 'scavenge'], [16, 'undertow'], [21, 'goldengorse'], [25, 'wickerwall'], [28, 'featherfall']],
+    entry: 'An otter woven out of rushes, with a basket for a tummy. In the basket are a spoon, a button and somebody\'s front door key. It did not steal them, they fell in, and it was running at the time.',
+  },
+  wickerwhelm: {
+    no: 41, name: 'Wickerwhelm', aspects: ['bloom', 'tide'], height: 2.4, catch: 0.09, trait: 'deeppockets',
+    base: b(102, 98, 84, 80, 80, 56),
+    learnset: [[1, 'nip'], [1, 'brinelash'], [8, 'thornrush'], [12, 'scavenge'], [16, 'undertow'], [21, 'goldengorse'], [25, 'wickerwall'], [28, 'featherfall'], [30, 'hedgerow'], [33, 'broadside'], [37, 'bogdown'], [40, 'forkroot']],
+    entry: 'A great basket beast with little doors all over it, and small things look out of them. Anything that is lost in the river and frightened can live inside until it feels better. Nobody has ever counted how many have moved in, and it says there is always room for one more.',
+  },
+  gaslynx: {
+    no: 42, name: 'Gaslynx', aspects: ['ember', 'glass'], height: 1.3, catch: 0.18, trait: 'pilotlight',
+    base: b(72, 62, 62, 104, 72, 104),
+    learnset: [[1, 'nip'], [1, 'cindercough'], [8, 'shardspit'], [13, 'featherfall'], [17, 'strayfire'], [23, 'bluejet'], [27, 'prismlance'], [31, 'stoke'], [35, 'mirrorskin'], [38, 'crucible']],
+    entry: 'A cat made of blue gas flame that lives in a street lamp. If you look up, the lamp is only a lamp, and there is a paw print on the glass. It would like it written down that it was never here.',
+  },
+  nobodkin: {
+    no: 43, name: 'Nobodkin', aspects: ['gloom', 'echo'], height: 0.9, catch: 0.26, trait: 'sewntoyou', evolve: { level: 34, to: 'somebodkin' },
+    base: b(68, 84, 60, 72, 68, 88),
+    learnset: [[1, 'nip'], [1, 'aftersound'], [7, 'sulk'], [14, 'longshadow'], [18, 'toll'], [23, 'sewnshut'], [28, 'strikethrough'], [31, 'hollowname']],
+    entry: 'It is a shadow that belongs to nobody, and it carries a needle. If you stand still for long enough, it will try to sew itself to your heels. It does not want to hurt you, it only wants to go home with somebody.',
+  },
+  knockerby: {
+    no: 44, name: 'Knockerby', aspects: ['iron', 'echo'], height: 1.9, catch: 0.16, trait: 'whoisthere',
+    base: b(94, 96, 104, 64, 84, 42),
+    learnset: [[1, 'ram'], [1, 'rivet'], [7, 'aftersound'], [12, 'plating'], [17, 'toll'], [22, 'knockknock'], [26, 'forkkick'], [31, 'anvilfall'], [35, 'curfew'], [39, 'namecall']],
+    entry: 'The front door of number 13 got up one night and left. It took the doorstep with it, and the people inside are still waiting for a reason. Knock politely, because what is behind it is different every time, and once it was the sea.',
+  },
+  peatwyrm: {
+    no: 45, name: 'Peatwyrm', aspects: ['stone', 'bloom'], height: 1.3, catch: 0.16, trait: 'bogkeeps',
+    base: b(108, 98, 90, 72, 76, 42),
+    learnset: [[1, 'nip'], [1, 'cairntoss'], [8, 'thornrush'], [14, 'bogdown'], [19, 'rockslip'], [25, 'hedgerow'], [29, 'goldengorse'], [33, 'slowquake'], [37, 'stonecircle'], [40, 'forkroot']],
+    entry: 'Everything the fen ever swallowed is stuck to it: shields, boots, a small boat and a great many flowers. It keeps them polished. Now and then it leaves a boot on somebody\'s doorstep, a thousand years late, and hopes it is the right house.',
+  },
+  candelhart: {
+    no: 46, name: 'Candelhart', aspects: ['ember', 'dawn'], height: 4.4, catch: 0, trait: 'threewicks',
+    base: b(106, 90, 92, 112, 98, 74),
+    learnset: [[1, 'sunlance'], [1, 'bluejet'], [1, 'slagbreath'], [1, 'threeflames'], [32, 'kilnburst']],
+    entry: 'A stag as big as a chapel, made of wax, with a candle burning on each antler. One is for whoever left, one is for whoever stayed, and one is for whoever is still on the way. It is always a little melted, because it has never once put them out.',
+  },
+  /* ---- chapter four, the Eye of the Long Storm ---- */
+  harkenjack: {
+    no: 47, name: 'Harkenjack', aspects: ['echo', 'storm'], height: 2.2, catch: 0.08, trait: 'hearslies',
+    base: b(84, 96, 72, 92, 76, 100),
+    learnset: [[1, 'nip'], [1, 'ram'], [5, 'aftersound'], [9, 'drumroll'], [12, 'scavenge'], [15, 'forkkick'], [18, 'hollowname'], [21, 'sparkstep'], [24, 'thornrush'], [34, 'moongong'], [34, 'thunderhide'], [38, 'bonewing'], [42, 'namecall']],
+    entry: 'A giant hare with a bronze gong between its ears, as round as the moon. It strikes it once when somebody tells the truth, and twice when somebody does not. Nobody in its valley has told a fib for two hundred years, and they are all very tired.',
+  },
+  crucibeetle: {
+    no: 48, name: 'Crucibeetle', aspects: ['ember', 'glass'], height: 2, catch: 0.08, trait: 'moltenball',
+    base: b(96, 76, 106, 110, 82, 40),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [6, 'shardspit'], [9, 'grateslam'], [12, 'stoke'], [15, 'slagbreath'], [18, 'shardfield'], [21, 'rockslip'], [24, 'prismlance'], [29, 'bluejet'], [33, 'crucible'], [37, 'stonecircle'], [41, 'hailandfarewell']],
+    entry: 'Its back is a bowl of glowing glass, and when it tips, it pours. It never did make a ball that was perfectly round. So it makes flowers now, and it gives them to people who look as if they need one.',
+  },
+  wayjackal: {
+    no: 49, name: 'Wayjackal', aspects: ['ember', 'gloom'], height: 2.1, catch: 0.08, trait: 'falselight',
+    base: b(84, 76, 74, 106, 84, 92),
+    learnset: [[1, 'nip'], [1, 'cindercough'], [5, 'sulk'], [8, 'scavenge'], [11, 'drownedwhisper'], [15, 'strayfire'], [18, 'longshadow'], [21, 'toothygrin'], [24, 'borrowedskin'], [27, 'kilnburst'], [30, 'inkblot'], [33, 'seventhlantern'], [37, 'bluejet'], [41, 'sewnshut']],
+    entry: 'It used to lead people the wrong way for fun, until there was one that nobody ever found. Now it carries seven lanterns and walks lost people home. It does not talk about it, and it will not take any money.',
+  },
+  somebodkin: {
+    no: 50, name: 'Somebodkin', aspects: ['gloom', 'echo'], height: 2, catch: 0.08, trait: 'sewntoyou',
+    base: b(82, 106, 74, 86, 80, 92),
+    learnset: [[1, 'nip'], [1, 'aftersound'], [7, 'sulk'], [14, 'longshadow'], [18, 'toll'], [23, 'sewnshut'], [28, 'strikethrough'], [31, 'hollowname'], [34, 'namecall'], [38, 'forkkick'], [42, 'palimpsest']],
+    entry: 'The shadow found somebody, and it has not stopped being glad since. It is a tailor now, and it sews coats for other shadows. If you have ever felt braver in an old coat, this is who mended it.',
+  },
+  petrelic: {
+    no: 51, name: 'Petrelic', aspects: ['storm', 'stone'], height: 0.6, catch: 0.34, trait: 'onlybones', evolve: { level: 33, to: 'archaeopetrel' },
+    base: b(62, 74, 66, 52, 56, 82),
+    learnset: [[1, 'nip'], [1, 'sparkstep'], [8, 'cairntoss'], [14, 'forkcall'], [19, 'rockslip'], [24, 'thunderhide'], [29, 'loopdive']],
+    entry: 'A very small seabird in a very old stone. Only the bones are left, and where the bird used to be there is lightning. It still tries to come in out of the rain.',
+  },
+  archaeopetrel: {
+    no: 52, name: 'Archaeopetrel', aspects: ['storm', 'stone'], height: 2.2, catch: 0.08, trait: 'onlybones',
+    base: b(84, 108, 86, 72, 74, 96),
+    learnset: [[1, 'nip'], [1, 'sparkstep'], [8, 'cairntoss'], [14, 'forkcall'], [19, 'rockslip'], [24, 'thunderhide'], [29, 'loopdive'], [33, 'bonewing'], [37, 'skybreaker'], [41, 'plinthfall']],
+    entry: 'All of it got up at once: the ribs, the wings and the beak. It was the first bird that ever flew into a storm, and it went in on purpose. It has not come out yet, but it says that it is nearly finished.',
+  },
+  hailfellow: {
+    no: 53, name: 'Hailfellow', aspects: ['glass', 'gale'], height: 1.2, catch: 0.18, trait: 'firmhandshake',
+    base: b(104, 100, 82, 66, 78, 62),
+    learnset: [[1, 'ram'], [1, 'shardspit'], [8, 'sailcut'], [14, 'gustwheel'], [20, 'mirrorskin'], [25, 'loopdive'], [30, 'hailandfarewell'], [34, 'featherfall'], [38, 'prismlance'], [42, 'knockknock']],
+    entry: 'A big round fellow made of hailstones, with somebody\'s scarf on. He shakes your hand too hard, he laughs too loud, and he always remembers your birthday. He would love to come in for tea, but he knows what would happen.',
+  },
+  errata: {
+    no: 54, name: 'Errata', aspects: ['gale', 'echo'], height: 0.6, catch: 0.34, trait: 'secondthoughts', evolve: { level: 34, to: 'palimpseer' },
+    base: b(62, 50, 56, 84, 70, 84),
+    learnset: [[1, 'nip'], [1, 'aftersound'], [8, 'gustwheel'], [13, 'sulk'], [18, 'toll'], [23, 'featherfall'], [28, 'inkblot'], [31, 'pagestorm']],
+    entry: 'It is a small deer made of torn pages, no, a wren, no, a deer. It puts itself right as it goes along. If you catch a page you can read what you were just about to say, and it is spelled better.',
+  },
+  palimpseer: {
+    no: 55, name: 'Palimpseer', aspects: ['dawn', 'echo'], height: 1.8, catch: 0.08, trait: 'secondthoughts',
+    base: b(92, 58, 82, 112, 100, 88),
+    learnset: [[1, 'nip'], [1, 'aftersound'], [8, 'gustwheel'], [13, 'sulk'], [18, 'toll'], [23, 'featherfall'], [28, 'inkblot'], [31, 'pagestorm'], [34, 'palimpsest'], [34, 'sunlance'], [38, 'aurorafold'], [42, 'moongong']],
+    entry: 'An owl made of old pages that were written on, rubbed out and written on again. It can read what was there before. Once it read a page out loud, and a whole village remembered where it had left its harbour.',
+  },
+  mizzle: {
+    no: 56, name: 'Mizzle', aspects: ['tide', 'storm'], height: 0.7, catch: 0.34, trait: 'allweathers', evolve: { level: 35, to: 'cumulorca' },
+    base: b(76, 64, 60, 72, 68, 50),
+    learnset: [[1, 'ram'], [1, 'brinelash'], [8, 'forkcall'], [14, 'undertow'], [20, 'kingtide'], [26, 'stormfront'], [31, 'floodgate']],
+    entry: 'A whale calf that is mostly a small rain cloud. It follows ships about, because it thinks that they are its mother. Sailors let it, and pack another coat.',
+  },
+  cumulorca: {
+    no: 57, name: 'Cumulorca', aspects: ['tide', 'storm'], height: 2.6, catch: 0.08, trait: 'allweathers',
+    base: b(120, 100, 84, 94, 84, 50),
+    learnset: [[1, 'ram'], [1, 'brinelash'], [8, 'forkcall'], [14, 'undertow'], [20, 'kingtide'], [26, 'stormfront'], [31, 'floodgate'], [35, 'cloudbreach'], [39, 'bonewing'], [43, 'skybreaker']],
+    entry: 'A cloud as big as a ship, with slow, kind eyes. It has its own weather, and seagulls live on it, and one very lost goat. When it sings at night, everybody in the harbour dreams about the same field.',
+  },
+  strikewood: {
+    no: 58, name: 'Strikewood', aspects: ['storm', 'bloom'], height: 2.6, catch: 0.14, trait: 'greentwig',
+    base: b(102, 108, 92, 80, 82, 52),
+    learnset: [[1, 'ram'], [1, 'thornrush'], [8, 'forkcall'], [15, 'pollenhex'], [21, 'thunderhide'], [27, 'staticveil'], [32, 'forkroot'], [36, 'hedgerow'], [40, 'skybreaker']],
+    entry: 'Lightning hit it once. It thought about that for a hundred years, and then it got up and walked. It has one green twig left, and it will show it to anybody who has a minute.',
+  },
+  forgetmeknot: {
+    no: 59, name: 'Forgetmeknot', aspects: ['bloom', 'echo'], height: 0.5, catch: 0.26, trait: 'onemoreknot',
+    base: b(70, 46, 72, 86, 90, 78),
+    learnset: [[1, 'nip'], [1, 'aftersound'], [7, 'pollenhex'], [12, 'goldengorse'], [17, 'toll'], [22, 'stringtrap'], [27, 'mendlight'], [32, 'namecall'], [36, 'wickerwall'], [40, 'palimpsest']],
+    entry: 'A knot of blue ribbon with little hands. It ties itself round your finger to remind you of something. Every time you look there is one more knot, and you still cannot think what it was.',
+  },
+  plinthwalker: {
+    no: 60, name: 'Plinthwalker', aspects: ['stone', 'iron'], height: 2.8, catch: 0.14, trait: 'thickplinth',
+    base: b(94, 88, 112, 56, 86, 30),
+    learnset: [[1, 'ram'], [1, 'cairntoss'], [8, 'plating'], [14, 'rivet'], [20, 'rockslip'], [26, 'knockknock'], [32, 'plinthfall'], [36, 'bogdown'], [40, 'anvilfall']],
+    entry: 'A statue of somebody very important, who got bored and left. It carries its own plinth on its back, with the name scratched off. It still stops in every town square, in case anybody remembers who it was.',
+  },
+  aurorochs: {
+    no: 61, name: 'Aurorochs', aspects: ['dawn', 'glass'], height: 2.5, catch: 0.1, trait: 'coatoflights',
+    base: b(104, 80, 90, 102, 98, 54),
+    learnset: [[1, 'ram'], [1, 'lampflare'], [9, 'shardspit'], [16, 'featherfall'], [22, 'prismlance'], [28, 'sunlance'], [33, 'aurorafold'], [37, 'mendlight'], [41, 'moongong']],
+    entry: 'A mighty ox that wears the northern lights like a coat. When it breathes out, the whole sky rings. People who have seen it do not talk on the way home, and they hold hands, even the ones who never do.',
+  },
+  saltmother: {
+    no: 62, name: 'Saltmother', aspects: ['tide', 'echo'], height: 12, catch: 0, trait: 'nobodysname',
+    base: b(116, 90, 92, 114, 98, 72),
+    learnset: [[1, 'stormfront'], [1, 'gustwheel'], [1, 'floodgate'], [1, 'allthedrowned'], [1, 'namecall'], [1, 'toll'], [1, 'moongong'], [1, 'drownedwhisper']],
+    entry: 'She lifted the islands out of the sea, and every evening she sang the storm to sleep. Then a lamp burned her, and nobody sang any more, and the storm woke up. The storm was only her, looking for somebody who knew her name.',
   },
 };
 export const OMEN_ORDER = Object.keys(OMENS);
@@ -204,8 +400,9 @@ export const LULL = {
 
 /* ---------- numbers ---------- */
 const growth = (level) => (8 + level) / 22;
-const LATE = { from: 13, to: 25 };
-const late = (mon) => (OMENS[mon.id].late || 0) * Math.max(0, Math.min(mon.level, LATE.to) - LATE.from);
+const LATE = { from: 13, to: 25 }, LATER = { from: 27, to: 39 };
+const past = (level, { from, to }) => Math.max(0, Math.min(level, to) - from);
+const late = (mon) => (OMENS[mon.id].late || 0) * past(mon.level, LATE) + (OMENS[mon.id].later || 0) * past(mon.level, LATER);
 
 export function statsOf(mon) {
   const o = OMENS[mon.id], g = growth(mon.level), more = late(mon), out = {};

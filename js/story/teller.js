@@ -59,8 +59,8 @@ export function createTeller(G, book) {
   /* ---------------------------------------------------------------- flags and conditions */
   const flag = (id, on) => {
     if (on === undefined) {
-      const st = /^(stone|window)(\d)$/.exec(id);       // the isle's old stones, and the desert's old windows, wherever you are now
-      return st ? ((st[1] === 'stone' ? G.state.stones : G.state.two?.stones) || []).includes(st[2] - 1) : !!flags()[id];
+      const st = /^(stone|window|plaque)(\d)$/.exec(id);       // the isle's old stones, the desert's old windows and the city's old paving, wherever you are now
+      return st ? ((st[1] === 'stone' ? G.state.stones : st[1] === 'window' ? G.state.two?.stones : G.state.three?.stones) || []).includes(st[2] - 1) : !!flags()[id];
     }
     if (on && !flags()[id]) {
       flags()[id] = true; rev++;

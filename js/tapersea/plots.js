@@ -1,0 +1,32 @@
+// What the builders make of the plan (js/tapersea/layout.js): how each house looks, which of them lean on each other, and where on the roofs there is room for a chimney.
+import { PLOTS, LINKS, WIRES, RINGS, RACE, PERCHES, SHARDS, CHESTS, NPCS, PLACES, UPDRAFTS, EXCHANGE } from './layout.js';
+import { SHOP } from './lights.js';
+void SHOP;
+
+const PI = Math.PI, seg = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(x - ax - ex * t, z - az - ez * t); };
+/** Everything up on the roofs that people run, slide, stand or look for things on: [ax, ay, az, bx, by, bz, room]. */
+const BUSY = [...LINKS.map((l) => [...l.a, ...l.b, l.w / 2 + 0.7]), ...WIRES.flatMap((w) => { const D = Math.hypot(w.b[0] - w.a[0], w.b[2] - w.a[2]), ux = (w.b[0] - w.a[0]) / D, uz = (w.b[2] - w.a[2]) / D, out = (e, m) => [e[0], e[1] - 2.4, e[2], e[0] + ux * m, e[1] - 2.4, e[2] + uz * m, 1.15]; return [out(w.a, w.both ? -3.2 : -2), out(w.b, 3.2)]; }), ...WIRES.flatMap((w) => { const N = 8, o = []; for (let i = 0; i < N; i++) { const p = (t) => [w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1] + (w.b[1] - w.a[1]) * t - w.sag * 4 * t * (1 - t) - 2.4, w.a[2] + (w.b[2] - w.a[2]) * t]; o.push([...p(i / N), ...p((i + 1) / N), 1.25]); } return o; }),
+  ...[...RINGS, ...RACE.gates].map(([x, y, z]) => [x, y - 1.2, z, x, y - 1.2, z, 2]), ...PERCHES.map((p) => [p.x, p.y, p.z, p.x, p.y, p.z, 2.2]), ...SHARDS.filter((s) => s[2] > 3).map(([x, z, y]) => [x, y, z, x, y, z, 1.4]), ...CHESTS.filter((s) => s[3] > 3).map(([x, z, , y]) => [x, y, z, x, y, z, 1.8]), ...[...Object.values(NPCS), ...Object.values(PLACES)].filter((p) => p.y > 3).map((p) => [p.x, p.y, p.z, p.x, p.y, p.z, 2]), ...UPDRAFTS.map((u) => [u.x, u.y ?? 0, u.z, u.x, u.top, u.z, u.r + 0.4])];
+/** Metres of room round (x, z) for something that stands from y to y + h up on a roof; less than 0: it is in somebody's way. */
+export function room(x, z, y, h = 2) { let m = 9; for (const [ax, ay, az, bx, by, bz, r] of BUSY) if (Math.max(ay, by) > y - 1.5 && Math.min(ay, by) < y + h + 0.5) m = Math.min(m, seg(x, z, ax, az, bx, bz) - r); return m; }
+
+/** What nobody could have worked out from the plan. style as in house.js; shop: [[middle, width], ...] along the front, door: x along the front. */
+const LOOK = {
+  loft: { style: 'parapet', wall: 'boards', c: 0x8c3e3c, door: 2.6, plainFront: true }, net: { style: 'lead', wall: 'timber' }, tar: { style: 'gable', wall: 'boards' }, salt: { style: 'parapet', wall: 'brick', shop: [[-1.6, 3]], door: 2 }, bobbin: { style: 'lead', wall: 'mixed', oriel: true }, candler: { style: 'front', wall: 'timber', shop: [[-1.9, 2.8]], door: 1.6 }, widow: { style: 'front', wall: 'brick' },
+  seal: { style: 'lead', wall: 'mixed', oriel: true }, quill: { style: 'front', wall: 'timber', shop: [[-1.7, 2.4]], door: 1.6 }, ledger: { style: 'lead', wall: 'brick', oriel: true },
+  wax: { style: 'parapet', wall: 'brick', shop: [[-1.8, 2.8]], door: 2 }, mould: { style: 'lead', wall: 'timber', oriel: true, door: -2.4 }, pocket: { style: 'lead', wall: 'mixed', oriel: true, shop: [[1.6, 2.6]], door: -1.8 }, lantern: { style: 'parapet', wall: 'timber', shop: [[0.4, 3.4]], door: -2.6 }, clock: { style: 'lead', wall: 'brick', shop: [[1.4, 3.2]], door: -2.2 }, rope: { style: 'gable', wall: 'mixed', shop: [[-3.6, 2.6]], door: 0.8 }, wickman: { style: 'parapet', wall: 'mixed', shop: [[1.4, 2.8]], door: -2 },
+  tide: { style: 'lead', wall: 'timber', shop: [[-2.6, 3]], door: 2 }, purser: { style: 'parapet', wall: 'brick', shop: [[2.4, 3]], door: -2 }, sexton: { style: 'gable', wall: 'boards' }, eel: { style: 'lead', wall: 'mixed', shop: [[-3, 3.2]], door: 0.6, oriel: true }, cooper: { style: 'gable', wall: 'timber' },
+  smoke: { style: 'parapet', wall: 'boards', door: 0 }, fish: { style: 'lead', wall: 'timber', shop: [[1.4, 3.6]], door: -2.4 }, weigh: { style: 'parapet', wall: 'brick', door: 0 }, oil: { style: 'front', wall: 'timber', shop: [[2, 2.8]], door: -1.8 }, flax: { style: 'gable', wall: 'mixed', shop: [[2.2, 2.6]], door: -1.4 }, glass: { style: 'gable', wall: 'brick', shop: [[0.8, 3.4]], door: -2.4 }, tap: { style: 'lead', wall: 'timber', shop: [[-1.2, 2.8]], door: 2 }, peg: { style: 'lead', wall: 'mixed', shop: [[-2.2, 2.8]], door: 1.6 }, thimble: { style: 'gable', wall: 'timber', shop: [[1, 2.2]], door: -1.4 },
+  reel: { style: 'parapet', wall: 'timber', shop: [[2, 3]], door: -1.8 }, hull: { style: 'gable', wall: 'boards', shop: [[-2.2, 2.6]], door: 1.8 }, stove: { style: 'lead', wall: 'brick', oriel: true, door: 1.8, shop: [[-1.6, 2.6]] },
+};
+const rect = (p) => [p.x - p.w / 2, p.x + p.w / 2, p.z - p.d / 2, p.z + p.d / 2], ALL = [...PLOTS, { ...EXCHANGE, id: 'exchange', eave: EXCHANGE.terrace }];
+/** Is something built within a metre of this side of a plot? dx, dz: which way the side faces. */
+const against = (p, dx, dz) => { const a = rect(p); return ALL.some((q) => { if (q.id === p.id) return false; const b = rect(q), gap = dx ? (dx > 0 ? b[0] - a[1] : a[0] - b[1]) : dz > 0 ? b[2] - a[3] : a[2] - b[3], over = dx ? Math.min(a[3], b[3]) - Math.max(a[2], b[2]) : Math.min(a[1], b[1]) - Math.max(a[0], b[0]); return gap > -0.2 && gap < 1.3 && over > 3; }); };
+export const HOUSES = PLOTS.filter((p) => p.id !== 'inn').map((p, i) => {
+  const ry = Math.round(p.front / (PI / 2)) * (PI / 2), s = Math.round(Math.sin(ry)), c = Math.round(Math.cos(ry)), side = !!s, w = side ? p.d : p.w, d = side ? p.w : p.d, L = LOOK[p.id], H = { id: p.id, x: p.x, z: p.z, ry, w, d, eave: p.eave, roof: p.roof, n: p.floors, seed: i * 7 + 3, door: w * 0.22, wax: 0.34, ...L, party: [against(p, -c, s), against(p, c, -s)] };   // local x lies along (cos, -sin)
+  if (p.roof) H.style = p.ridge === (side ? 'z' : 'x') ? 'gable' : 'front';
+  // chimneys: the corners first, then along the side walls
+  H.stacks = []; const top = p.eave + (p.roof ? p.roof * 0.4 : 0), spots = []; for (const u of [1, -1]) for (const v of [-1, 1, -0.4, 0.4, 0]) spots.push([u * (w / 2 - 0.62), v * (d / 2 - (p.roof ? 1.2 : 0.7))]); for (const [x, z] of spots) { if (H.stacks.length >= (w * d > 60 ? 2 : 1)) break; const X = p.x + x * c + z * s, Z = p.z - x * s + z * c, h = 1.8 + ((i * 7 + H.stacks.length * 3) % 5) * 0.42; if (room(X, Z, top, h) > 0.75 && !H.stacks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 3)) H.stacks.push([x, z, h]); }
+  return H;
+});
+/** The Long Candle's shape lies in layout.js; this is only how it is dressed. */

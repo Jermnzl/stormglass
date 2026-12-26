@@ -40,6 +40,11 @@ function supportWorth(state, me, foe, mv, incoming) {
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 26;
   if (fx.weather && state.weather?.id !== fx.weather && aspectsOf(mon).some((a) => WEATHER[fx.weather].boost[a])) v += 16;
   if (fx.lock && foe.vol.last && !foe.vol.lock && MOVES[foe.vol.last].cls !== 's') v += 20;
+  if (fx.bench) v += 14 * fx.bench * 6 * living(me).filter((i) => me.party[i].hp < me.party[i].stats.vigor * 0.9).length / 3;
+  if (fx.rewind) { const gain = ((me.vol.past?.at(-1) ?? mon.hp) - mon.hp) / mon.stats.vigor; v += gain > 0.25 ? gain * 110 : 0; }
+  if (fx.yawn) v += foe.vol.yawn || statusBlocked(state, foe, 'drowse') || it.hp / it.stats.vigor < 0.4 ? 0 : living(foe).length && foe.id === 'mine' ? 26 : 36;
+  if (fx.sew) v = foe.vol.sewn ? 0 : v * 0.7 + 7 * it.moves.filter((s) => MOVES[s.id].cls === 's').length;
+  if (fx.wall && !me.vol.wall) v += Math.min(0.5, incoming / mon.stats.vigor) * 60;
   if (fx.shield) v += me.vol.shielded ? 0 : foe.vol.charging ? 90 : 9;
   if (fx.veil && !me.vol.veil) v += 8;
   return v;
@@ -71,6 +76,10 @@ function moveScore(state, me, foe, slot, keen, incoming, telling = null) {
   if (late) v *= it.hp / it.stats.vigor < 0.3 && !living(foe).length ? 0.35 : incoming.land >= mon.hp ? 1.2 : 0.96;
   if (fx.weather && state.weather?.id !== fx.weather && !kills) v += 7;
   if (fx.status && !kills && !statusBlocked(state, foe, fx.status.id)) v += 16 * fx.status.chance;
+  if (fx.snuff && foe.telling) v += 22;
+  if (fx.plainly && !kills) v += 9 * Object.values(foe.stages).reduce((n, x) => n + Math.max(0, x), 0);
+  if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 10;
+  if (fx.blot && !kills && !foe.vol.inked) v += 9;
   if (fx.drain) v += Math.min(1 - mon.hp / mon.stats.vigor, 0.2) * 40;
   if (keen) {
     const first = mv.priority > incoming.priority || (mv.priority === incoming.priority && statNow(me, 'pace') > statNow(foe, 'pace'));

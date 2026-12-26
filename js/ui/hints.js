@@ -4,9 +4,9 @@ import { icon } from './icons.js';
 
 const K = (...t) => t.map((x) => h('span.key', x)), I = (ic) => [h('span.key', { svg: icon(ic) })];
 const HOW = {
-  keyboard: { walk: () => [K('W', 'A', 'S', 'D'), 'Walk'], look: () => [K('Mouse'), 'Hold and drag to look'], jump: () => [K('Space'), 'Jump'], menu: () => [K('Esc'), 'Menu'], board: () => [K('B'), 'Get on your slipboard'], glide: () => [K('Space'), 'Jump, then once more in the air'] },
-  gamepad: { walk: () => [K('Left stick'), 'Walk'], look: () => [K('Right stick'), 'Look'], jump: () => [K('A'), 'Jump'], menu: () => [K('Start'), 'Menu'], board: () => [K('LB'), 'Get on your slipboard'], glide: () => [K('A'), 'Jump, then once more in the air'] },
-  touch: { walk: () => [null, 'Walk'], look: () => [I('drag'), 'Look'], jump: () => [null, 'Jump'], menu: () => [null, 'Menu'], map: () => [null, 'Map'], board: () => [null, 'Tap to ride'], glide: () => [I('jump'), 'Jump, then once more in the air'] },   // these stand beside the thumb they are for
+  keyboard: { walk: () => [K('W', 'A', 'S', 'D'), 'Walk'], look: () => [K('Mouse'), 'Hold and drag to look'], jump: () => [K('Space'), 'Jump'], menu: () => [K('Esc'), 'Menu'], board: () => [K('B'), 'Get on your slipboard'], hook: () => [K('B'), 'Hook on to the wire'], brake: () => [K('S'), 'Brake'], letgo: () => [K('Space'), 'Let go'], glide: () => [K('Space'), 'Jump, then once more in the air'] },
+  gamepad: { walk: () => [K('Left stick'), 'Walk'], look: () => [K('Right stick'), 'Look'], jump: () => [K('A'), 'Jump'], menu: () => [K('Start'), 'Menu'], board: () => [K('LB'), 'Get on your slipboard'], hook: () => [K('LB'), 'Hook on to the wire'], brake: () => [K('Left stick'), 'Pull back to brake'], letgo: () => [K('A'), 'Let go'], glide: () => [K('A'), 'Jump, then once more in the air'] },
+  touch: { walk: () => [null, 'Walk'], look: () => [I('drag'), 'Look'], jump: () => [null, 'Jump'], menu: () => [null, 'Menu'], map: () => [null, 'Map'], board: () => [null, 'Tap to ride'], hook: () => [null, 'Tap to hook on'], brake: () => [null, 'Pull back to brake'], letgo: () => [null, 'Let go'], glide: () => [I('jump'), 'Jump, then once more in the air'] },   // these stand beside the thumb they are for
 };
 
 export function createHints(kit) {
@@ -36,6 +36,8 @@ export function createHints(kit) {
     },
     /** The first soft sand after you have been given a board. */
     board() { let rode = false; show(['board'], { board: () => (rode ||= !!G.player?.board?.on) }, 30); },
+    /** The first wire you could catch; and once you hang on it, what your hands can do there. */
+    hook() { const k = () => G.player?.wire; show(['hook'], { hook: () => !!k()?.on }, 30); let t = 0; every((dt) => { if (k()?.on) { let off = false; show(['brake', 'letgo'], { brake: () => (off ||= !k()?.on), letgo: () => (off ||= !k()?.on) }, 9); return false; } return (t += dt) < 120; }); },
     glide() { const p = G.player; let flown = false; if (p) show(['glide'], { glide: () => (flown ||= p.gliding) }, 40); },
   };
 }

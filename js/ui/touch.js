@@ -1,4 +1,4 @@
-// Thumbs: a floating stick on the left, drag to look on the right, jump and interact under the right thumb, and over jump the slipboard, once you have one and the sand is soft enough.
+// Thumbs: a floating stick on the left, drag to look on the right, jump and interact under the right thumb, and over jump the slipboard, once you have one and the sand is soft enough, or the wire-hook, near a wire.
 import { h, clamp, every } from './dom.js';
 import { icon } from './icons.js';
 import { pt, rect } from '../core/view.js';
@@ -12,12 +12,19 @@ export function createTouch(kit) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('down'); down(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); return b; };
   const jump = btn('jump', 'jump', 'Jump, or open the cloak in the air', () => { v().jump = true; G.input?.tap('jump'); }, () => { v().jump = false; });
   const act = btn('act', 'interact', 'Interact', () => G.input?.tap('interact'));
-  // On or off at a glance: slate and "Ride" while you walk, brass and "Get off" while you ride, with the rim filling up as you gather speed. js/core/board.js hears the tap.
-  const board = btn('board', 'board', 'Slipboard', () => G.input?.tap('board')), say = h('b', 'Ride'); board.append(say); board.setAttribute('aria-pressed', 'false');
-  let tick = 0, near = 0, far = 9, shown = false, was = null, told = false; every((dt) => {
-    if ((tick += dt) < 0.1) return true; const d = tick, p = G.player, b = p?.board, on = !!b?.on, here = on || (!!b?.owned && (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25); tick = 0; near = here ? near + d : 0; far = here ? 0 : far + d; shown = on || (!!b?.owned && (shown ? far < 1.2 : near > 0.12));   // it does not flicker along the edge of the sand
-    if (shown && !told) { told = true; if (!on && !found(G).rode) kit.hints?.board(); } if (on && !found(G).rode) found(G).rode = true; kit.root.classList.toggle('boards', shown); kit.root.classList.toggle('riding', on); if (on !== was) { was = on; say.textContent = on ? 'Get off' : 'Ride'; board.classList.toggle('on', on); board.setAttribute('aria-pressed', String(on)); board.setAttribute('aria-label', on ? 'Get off the slipboard' : 'Ride the slipboard'); }
-    board.style.setProperty('--v', on && p.vel ? clamp(Math.hypot(p.vel.x, p.vel.z) / 14, 0, 1).toFixed(2) : 0); return true;
+  // What your feet or your hands can catch from here: the slipboard on soft sand, the wire-hook near a wire. One place for both, because no land has both. On or off at a glance: slate and "Ride" while you
+  // walk, brass and "Get off" while you ride, with the rim filling up as you gather speed. One press for both as well ('board'), as on the keys: js/core/board.js and js/core/wires.js hear it.
+  const RIDES = {
+    board: { icon: 'board', of: (p) => p.board, near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25, on: 'Ride', off: 'Get off', tells: ['Ride the slipboard', 'Get off the slipboard'], top: 14, seen: 'rode', hint: 'board' },
+    hook: { icon: 'wirehook', of: (p) => p.wire, near: (p) => !!p.wire.near, on: 'Hook on', off: 'Let go', tells: ['Hook on to the wire', 'Let go of the wire'], top: 13, seen: 'hooked', hint: 'hook' },
+  };
+  let kind = 'board'; const board = btn('board', 'board', 'Slipboard', () => G.input?.tap('board')), say = h('b', 'Ride'); board.append(say); board.setAttribute('aria-pressed', 'false');
+  let tick = 0, near = 0, far = 9, shown = false, was = '', told = {}; every((dt) => {
+    if ((tick += dt) < 0.1) return true; const d = tick, p = G.player, now = p && Object.keys(RIDES).find((k) => { const b = RIDES[k].of(p); return b && (b.on || (b.owned && RIDES[k].near(p))); }); tick = 0; if (now && now !== kind) { kind = now; near = 0; far = 9; shown = false; }
+    const R = RIDES[kind], b = p && R.of(p), on = !!b?.on; near = now ? near + d : 0; far = now ? 0 : far + d; shown = on || (!!b?.owned && (shown ? far < (kind === 'hook' ? 0.5 : 1.2) : near > 0.12));   // it does not flicker along the edge of the sand
+    if (shown && !told[kind]) { told[kind] = true; if (!on && !found(G)[R.seen]) kit.hints?.[R.hint]?.(); } if (on && !found(G)[R.seen]) found(G)[R.seen] = true; kit.root.classList.toggle('boards', shown); kit.root.classList.toggle('riding', on);
+    if (was !== kind + on) { was = kind + on; board.firstChild.outerHTML = icon(R.icon); say.textContent = on ? R.off : R.on; board.classList.toggle('on', on); board.setAttribute('aria-pressed', String(on)); board.setAttribute('aria-label', R.tells[+on]); kit.ride?.(kind, R); }
+    board.style.setProperty('--v', on && p.vel ? clamp(Math.hypot(p.vel.x, p.vel.y * (kind === 'hook'), p.vel.z) / R.top, 0, 1).toFixed(2) : 0); return true;
   });
   const el = h('div.touch', look, stick, base, act, board, jump);
   el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });   // a thumb on the controls never turns into a click on what opens under it

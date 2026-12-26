@@ -666,7 +666,13 @@ export const EXTRAS = {
       { text: 'Just looking.', id: 'no', then: [['salvor', 'Looking’s free. Touching costs two salt.']] },
     ]),
   ],
-  healFirst: [['salvor', 'New to omens? Then listen. The advice is free, just this once.']],
+  // on the beach, the first time you come near her: nobody goes on without having heard this
+  bettStop: [
+    ['salvor', 'Hey! You, off the shipwreck! Stop right there a minute.'],
+    ['salvor', 'I’m Bett. I sell what I find on wrecks. And I can see you’re new to omens, so listen.'],
+  ],
+  bettGift: [['salvor', 'Here. Two pots of salve, on me. After that, you pay like everybody else.']],
+  bettShip: [['salvor', 'Your ship’s right there. The captain’s cabin is at the back, inside.']],
   healHelp: [
     ['salvor', 'Omen hurt? Thrift Salve mends a little. Keeper’s Salve mends a lot more.'],
     ['salvor', 'Omen fainted? Salve won’t help. You need a Wake Bell to get it up again.'],

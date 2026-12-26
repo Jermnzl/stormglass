@@ -59,6 +59,11 @@ export function createStory(G) {
       await giveItem('salve', 2); await giveItem('tapspoon', 1);
       flag('juno1', true); G.world?.setGate?.('town', true); sfx('gate'); toast('gate', {}, 'gate');
     },
+    async bett() {
+      await ui().fade(1, 0.35); const b = npcAt('salvor', 'wreck', -5, 4), at = { x: b.x - 2.1, y: b.y, z: b.z + 0.5 }; G.movePlayer?.(at, Math.atan2(b.x - at.x, b.z - at.z)); two(b, 0); await ui().fade(0, 0.35);
+      await talk('bettStop'); await talk('healHelp'); await talk('bettGift'); await ui().dialogue.close?.(); await giveItem('salve', 2);
+      flag('toldHeal', true); await talk('bettShip');
+    },
     async cloak() {
       sfx('chest'); await talk('cloak'); G.playerAnim?.('cheer');
       flag('cloak', true); await ui().dialogue.close?.(); toast('glide', {}, 'cloak');
@@ -191,7 +196,6 @@ export function createStory(G) {
       await chat('salvor');
       if (first) { await ui().dialogue.close?.(); return void (await giveItem('gullfeather', 1)); }
       if (!flag('oath')) return;
-      if (!flag('toldHeal') && !flag('sable')) { await talk('healFirst'); await talk('healHelp'); flag('toldHeal', true); }
       let pick = await talk('shop'); if (pick === 'heal') { await talk('healHelp'); pick = await talk('shop'); } if (pick === 'heal') await talk('healHelp');
       if (pick === 'buy') { await ui().dialogue.close?.(); if ((await ui().menu.shop?.(STOCK, { who: 'salvor' })) !== 0) await talk('shopDone'); }
       else if (pick === 'fight') await duel('salvor', 'salvorFight', 'salvorWin', 'salvorLoss');
@@ -245,6 +249,7 @@ export function createStory(G) {
   t.shards(); t.chests();
   // walk-into triggers for the story's own entrances
   trig('juno1', () => v3(P().townGate), 5, () => flag('oath') && !flag('juno1'), () => beats.juno1());
+  trig('bett', () => npcAt('salvor', 'wreck', -5, 4), 24, () => flag('juno1') && !flag('toldHeal') && !flag('cloak'), () => beats.bett());
   trig('sable', () => v3(P().shrine), 6, () => flag('cloak') && !flag('sable'), () => beats.sable());
   trig('caldis', () => v3(P().arena), 8, () => flag('called') && !flag('arrived'), async () => { await ui().fade(1, 0.5); await beats.caldis(); });
 

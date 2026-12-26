@@ -59,7 +59,7 @@ export const FOES = {
     bag: { normal: { salve: 1 }, hard: { salve: 1 } },
   },
   maro: {
-    name: 'Maro', human: 'maro', kind: 'duel', telling: 'bright', salt: 520, weather: null, par: 13, rise: 2, sink: 5, steep: 2.5,
+    name: 'Maro', human: 'maro', kind: 'duel', telling: 'bright', salt: 520, weather: null, par: 14, rise: 0, sink: 5, steep: 1.8,
     intro: 'Maro sets his lantern down as if it weighs more than he does. "Right. Show me you can carry this."',
     // a drowned bell is the one thing an anchor has no answer to: against that he has had his up a little longer
     team: ({ starter, story, hard }) => [
@@ -70,10 +70,10 @@ export const FOES = {
     bag: { normal: { strongsalve: 1 }, hard: { strongsalve: 1 } },
   },
   caldis: {
-    name: 'Caldis', human: 'caldis', kind: 'boss', telling: 'dark', salt: 0, par: 16, rise: 2, sink: 2, steep: 2.6,
+    name: 'Caldis', human: 'caldis', kind: 'boss', telling: 'dark', salt: 0, par: 17, rise: 2, sink: 2, steep: 1,
     intro: 'Caldis does not raise his voice. "I am sorry. She remembers what this light has forgotten."',
     team: ({ story, hard }) => [
-      ['halcyr', story ? 16 : 19, { ace: true, temper: 'brooding', hpScale: story ? 2.6 : 3.1, moves: ['gustwheel', 'prismlance', 'forkcall', 'halcyonfall'] }],
+      ['halcyr', story ? 16 : hard ? 19 : 16, { ace: true, temper: 'brooding', hpScale: story ? 2.6 : hard ? 3.1 : 2.9, moves: ['gustwheel', 'prismlance', 'forkcall', 'halcyonfall'] }],
     ],
   },
   juno2: {

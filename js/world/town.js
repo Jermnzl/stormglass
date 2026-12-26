@@ -12,7 +12,7 @@ function windowAt(kit, f, x, y, z, ry, w, h, trim, shutter, box) {
   if (box) { g.box(WOOD, w + 0.2, 0.2, 0.26, 0, -h / 2 - 0.16, 0.18); for (let i = 0; i < 5; i++) g.add(geo.octa(), i % 2 ? 0xf29ab4 : 0xd9688a, (i / 4 - 0.5) * w, -h / 2 + 0.02 + (i % 2) * 0.06, 0.2, 0, i, 0, 0.12, 0.13, 0.12, { ink: false }); g.box(0x5f8a3e, w + 0.1, 0.12, 0.2, 0, -h / 2 - 0.04, 0.19, 0, 0, 0, { ink: false }); }
 }
 
-function cottage(kit, H, n) {
+export function cottage(kit, H, n) {
   const r = rng(n * 77 + 9), y = kit.y(H.x, H.z), { w, d, h } = H, rh = d * 0.56 + r() * 0.35, f = kit.solid.frame(H.x, y, H.z, H.ry, 0, (r() - 0.5) * 0.05);
   f.box(STONE2, w + 0.28, 1.5, d + 0.28, 0, -0.25, 0, 0, 0, 0, { paint: COURSED }); for (let i = 0; i < 7; i++) { r(); r(); }
   const over = H.two ? 0.32 : 0, mid = H.two ? h * 0.52 : h;

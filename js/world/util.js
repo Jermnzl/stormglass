@@ -118,6 +118,13 @@ export const geo = {
     }
     g = g.toNonIndexed(); g.computeVertexNormals(); return g;
   }),
+  /** A clump of leaves: round, with some twenty lobes pushing out of it, a metre across. n is how finely it is cut. */
+  leaf: (v = 0, n = 2) => cached('leaf' + v + '_' + n, () => {
+    const r = rng(v * 71 + 9), g = mergeVertices(new THREE.IcosahedronGeometry(1, n).deleteAttribute('uv').deleteAttribute('normal'), 1e-4), p = g.attributes.position, d = new THREE.Vector3();
+    const lobes = Array.from({ length: 22 }, (_, i) => { const y = 1 - ((i + 0.5) / 22) * 1.75, a = i * 2.4 + r() * 0.7, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q, 0.75 + r() * 0.25]; });
+    for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); let b = 0; for (const [x, y, z, h] of lobes) { const c = d.x * x + d.y * y + d.z * z; if (c > 0.86) b = Math.max(b, h * Math.sqrt(1 - ((1 - c) / 0.14) ** 2)); } d.multiplyScalar(0.40 + 0.15 * b); p.setXYZ(i, d.x, Math.max(d.y, -0.34), d.z); }
+    g.computeVertexNormals(); return g;
+  }),
 };
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color();
@@ -140,8 +147,8 @@ function source(g) {
 class Bucket { constructor(layer) { this.parts = []; this.layer = layer; this.pos = []; this.nor = []; this.col = []; this.paint = []; this.sway = []; this.hp = []; this.hn = []; this.hi = []; } }
 const L = new THREE.Matrix4(), W = new THREE.Matrix4();
 
-/** Paint ids carried in colour alpha: the solid material paints those parts as ledged rock, limewash, coursed stone, flagstones or leaves. */
-export const STRATA = 0.25, LIMEWASH = 0.5, COURSED = 0.7, FLAGS = 0.8, LEAF = 0.875;
+/** Paint ids carried in colour alpha: the solid material paints those parts as ledged rock, limewash, coursed stone, flagstones, leaves or planking. */
+export const STRATA = 0.25, LIMEWASH = 0.5, COURSED = 0.7, FLAGS = 0.8, LEAF = 0.875, WOODGRAIN = 0.97;
 /** How far along the ray from p, unit direction d, the parts in a watch() list lie; null if it misses. Seats small things on lumpy ones while the world is built. */
 export function strike(parts, p, d) {
   let best = Infinity; for (const { b, p0, p1 } of parts) for (let i = p0, A = b.pos; i < p1; i += 9) {

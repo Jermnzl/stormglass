@@ -1,6 +1,6 @@
 // The Marguerite Dray: a merchant barque broken in two on the Wrackline. You walk into the hold through the break.
 import * as THREE from 'three';
-import { geo, rng, lerp, clamp } from './util.js';
+import { geo, rng, lerp, clamp, WOODGRAIN } from './util.js';
 import { WRECK } from './layout.js';
 import { WOOD, DARKWOOD, GREYWOOD, BRASS, IRON, barrel, crate, coil, hangLamp, buoy } from './kitbash.js';
 
@@ -37,8 +37,8 @@ export function buildWreck(kit) {
   const FL = 0.32;
 
   // stern half: hull, deck, hold
-  f.add(hull(0, 0.555, { raggedB: 0.07, holes: 0.035, seed: 5 }), 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ao: 0.12 });
-  { const T = 8, sh = []; for (let j = 0; j < T; j++) { const y0 = lerp(keel(0) + 0.4, rail(0), j / T), y1 = lerp(keel(0) + 0.4, rail(0), (j + 1) / T), m = (y0 + y1) / 2; f.box([0x5c4636, 0x6d5340, 0x4f3c30][j % 3], halfAt(0, Math.min(m, DECK)) * 2 + 0.1, y1 - y0 + 0.02, 0.22 + (j % 2) * 0.03 /* lapped, or their edges flicker */, 0, m, S0 + 0.06, 0, 0, 0, { ink: j % 2 === 0 }); } // transom
+  f.add(hull(0, 0.555, { raggedB: 0.07, holes: 0.035, seed: 5 }), 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ao: 0.12, paint: WOODGRAIN });
+  { const T = 8, sh = []; for (let j = 0; j < T; j++) { const y0 = lerp(keel(0) + 0.4, rail(0), j / T), y1 = lerp(keel(0) + 0.4, rail(0), (j + 1) / T), m = (y0 + y1) / 2; f.box([0x5c4636, 0x6d5340, 0x4f3c30][j % 3], halfAt(0, Math.min(m, DECK)) * 2 + 0.1, y1 - y0 + 0.02, 0.22 + (j % 2) * 0.03 /* lapped, or their edges flicker */, 0, m, S0 + 0.06, 0, 0, 0, { ink: j % 2 === 0, paint: WOODGRAIN }); } // transom
     for (const k of [-2.1, -0.7, 0.7, 2.1]) { f.on(kit.pane).box(0xffffff, 0.95, 1.25, 0.06, k, 5.7, S0 - 0.07); f.box(0xd8a03c, 1.15, 0.12, 0.16, k, 6.4, S0 - 0.08); f.box(0xd8a03c, 1.15, 0.12, 0.16, k, 5.02, S0 - 0.08); f.box(0xd8a03c, 0.07, 1.3, 0.1, k, 5.7, S0 - 0.09, 0, 0, 0, { ink: false }); } f.box(0xc9b48c, 6.9, 0.3, 0.34, 0, 4.7, S0 - 0.05); f.box(0x2c6a74, 6.4, 0.7, 0.2, 0, 7.2, S0 - 0.05); f.ball(BRASS, 0.4, 0.4, 0.16, 0, 7.2, S0 - 0.16); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; f.ball(0xf1eadb, 0.26, 0.14, 0.07, Math.cos(a) * 0.62, 7.2 + Math.sin(a) * 0.62, S0 - 0.14, { d: 0 }); } }
   const castle = -10.8; // the poop deck ends here
   for (let z = castle; z < 1.6; z += 0.5) { const st = (z - S0) / L, hw = halfAt(st, DECK) - 0.12; let a = -hw, b = hw; if (z > 0.2) { a += r() * 3; b -= r() * 3.4; } if (z > -4.6 && z < -2.2) { f.box(GREYWOOD, 2.9, 0.16, 0.46, -hw + 1.45, DECK - 0.08, z + 0.25, 0, 0, 0, { ink: false }); f.box(GREYWOOD, 2.9, 0.16, 0.46, hw - 1.45, DECK - 0.08, z + 0.25, 0, 0, 0, { ink: false }); } else f.box(r() < 0.5 ? GREYWOOD : 0x99897a, b - a, 0.16, 0.46, (a + b) / 2, DECK - 0.08, z + 0.25, 0, (r() - 0.5) * 0.015, 0, { ink: r() < 0.4 }); }

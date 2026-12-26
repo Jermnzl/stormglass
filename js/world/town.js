@@ -1,7 +1,7 @@
 // Lowbell: crooked cottages, square, harbour front, jetty, bell-yard and the town gate.
 import * as THREE from 'three';
 import { toon, addOutline, mergeColored, xf } from '../core/toon.js';
-import { geo, rng, lerp, patch, thin, fadingInk, LIMEWASH, COURSED } from './util.js';
+import { geo, rng, lerp, patch, thin, fadingInk, LIMEWASH, COURSED, FLAGS } from './util.js';
 import { HOUSES, STALLS, JETTY, GATE, SQUARE, BELLYARD } from './layout.js';
 import { SLATES, WOOD, DARKWOOD, GREYWOOD, STONE, STONE2, BRASS, IRON, lie, barrel, crate, coil, buoy, pot, lobsterpot, lamp, hangLamp, fence, tree, bush, boat, rock, ivy } from './kitbash.js';
 
@@ -13,16 +13,16 @@ function windowAt(kit, f, x, y, z, ry, w, h, trim, shutter, box) {
 }
 
 export function cottage(kit, H, n) {
-  const r = rng(n * 77 + 9), y = kit.y(H.x, H.z), { w, d, h } = H, rh = d * 0.56 + r() * 0.35, f = kit.solid.frame(H.x, y, H.z, H.ry, 0, (r() - 0.5) * 0.05);
-  f.box(STONE2, w + 0.28, 1.5, d + 0.28, 0, -0.25, 0, 0, 0, 0, { paint: COURSED }); for (let i = 0; i < 7; i++) { r(); r(); }
+  const r = rng(n * 77 + 9), y = kit.y(H.x, H.z), { w, d, h } = H, rh = d * 0.56 + r() * 0.35, f = kit.solid.frame(H.x, y, H.z, H.ry, 0, (r() - 0.5) * 0.05), dig = Math.max(0, ...[-1, 1].flatMap((a) => [-1, 1].map((b) => -0.5 - lie(kit, f, a * (w / 2 + 0.2), b * (d / 2 + 0.2))))); // how much deeper the footing goes where the ground falls away
+  f.box(STONE2, w + 0.28, 1.5 + dig, d + 0.28, 0, -0.25 - dig / 2, 0, 0, 0, 0, { paint: COURSED }); for (let i = 0; i < 7; i++) { r(); r(); }
   const over = H.two ? 0.32 : 0, mid = H.two ? h * 0.52 : h;
-  f.box(H.wall, w, mid + 0.02, d, 0, mid / 2, 0, 0, 0, 0, { ao: 0.22, paint: LIMEWASH });
-  if (H.two) { f.box(H.wall, w + over * 2, h - mid, d + over * 2, 0, (h + mid) / 2, 0, 0, 0, 0, { ao: 0.12, paint: LIMEWASH }); for (let i = 0; i <= 5; i++) f.box(H.trim, 0.2, 0.24, d + over * 2 + 0.16, lerp(-w / 2, w / 2, i / 5), mid - 0.06, 0); }
+  f.box(H.wall, w, mid + 0.02, d, 0, mid / 2, 0, 0, 0, 0, { ao: 0.22, paint: LIMEWASH, ink: false }); // the posts carry the line: a wall's own would draw one across the gable
+  if (H.two) { f.box(H.wall, w + over * 2, h - mid, d + over * 2, 0, (h + mid) / 2, 0, 0, 0, 0, { ao: 0.12, paint: LIMEWASH, ink: false }); for (let i = 0; i <= 5; i++) f.box(H.trim, 0.2, 0.24, d + over * 2 + 0.16, lerp(-w / 2, w / 2, i / 5), mid - 0.06, 0); }
   const hw = w / 2 + over, hd = d / 2 + over;
   for (const a of [-1, 1]) for (const b of [-1, 1]) f.box(H.trim, 0.22, h - (H.two ? mid : 0), 0.22, a * hw, (h + (H.two ? mid : 0)) / 2, b * hd);
-  for (const b of [-1, 1]) { f.box(H.trim, w + over * 2, 0.2, 0.12, 0, h - 0.06, b * hd, 0, 0, 0, { ink: false }); if (H.two) for (const a of [-0.3, 0.3]) f.beam(H.trim, a * w - 0.5, mid + 0.1, b * (hd + 0.02), a * w + 0.5, h - 0.15, b * (hd + 0.02), 0.12, { ink: false }); }
+  for (const b of [-1, 1]) { f.box(H.trim, w + over * 2, 0.2, 0.12, 0, h - 0.06, b * hd, 0, 0, 0, { ink: false }); if (H.two) for (const a of [-1, 1]) b < 0 ? f.beam(H.trim, a * 0.3 * w - 0.5, mid + 0.1, b * (hd + 0.02), a * 0.3 * w + 0.5, h - 0.15, b * (hd + 0.02), 0.12, { ink: false }) : f.beam(H.trim, a * (hw - 0.05), mid + 0.75, hd + 0.02, a * (hw - 0.6), h - 0.12, hd + 0.02, 0.12, { ink: false }); } // clear of the windows in front
   // gables and sagging slate roof
-  f.add(geo.wedge(), H.wall, 0, h, 0, 0, Math.PI / 2, 0, hd * 2, rh, hw * 2 - 0.02, { ao: 0.05, paint: LIMEWASH });
+  f.add(geo.wedge(), H.wall, 0, h, 0, 0, Math.PI / 2, 0, hd * 2, rh, hw * 2, { ao: 0.05, paint: LIMEWASH, ink: false });
   const eave = hd + 0.6, drop = 0.3, sl = Math.atan2(rh + drop, eave), len = Math.hypot(rh + drop, eave), N = 5;
   for (const s of [-1, 1]) for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N, cy = h + rh + 0.1 - (rh + drop) * t + (i === N - 1 ? 0.05 : 0) - Math.sin(t * Math.PI) * 0.1, cz = s * eave * t, hv = Math.floor(w / 1.5), off = r() * 0.5;
@@ -80,8 +80,12 @@ export function buildTown(kit) {
   stall(kit, ...STALLS[1], 0x2c6a74, 0xf4ecd8, (f) => { for (let i = 0; i < 6; i++) f.ball([0x7ff0dc, 0x2f8fc4, 0xd8a03c][i % 3], 0.17, 0.17, 0.17, -0.95 + i * 0.38, 1.2, 0.4 - (i % 2) * 0.25); for (let i = 0; i < 3; i++) buoy(f, -0.8 + i * 0.8, 1.87, 1.02, [0x7ff0dc, 0xc8402f, 0x2f8fc4][i], 0.17); });
   stall(kit, ...STALLS[2], 0xd8a03c, 0x7d3f4a, (f) => { for (let i = 0; i < 7; i++) f.ball([0xc8402f, 0x7bab3a, 0xe8902c][i % 3], 0.16, 0.15, 0.16, -1 + i * 0.33, 1.15, 0.35 + ((i * 7) % 3) * 0.13, { d: 1 }); crate(f, -1.9, 0, 0.5, 0.7, 0.5); });
   for (let x = -110; x <= -65; x += 2.35) { if (Math.abs(x - JETTY.x) < 1.3) continue; const z = 44.4 + Math.sin(x * 0.7) * 0.15; const f = solid.frame(x, 0, z, (r() - 0.5) * 0.06); r(); f.box(0xa6a697, 2.36, 3.6, 1.7, 0, 0.25 + r() * 0.05, 0, 0, 0, 0, { paint: COURSED }); if (r() < 0.32) { f.cyl(IRON, 0.17, 0.55, 0, 2.3, 0.35, 0, 0, 0, { n: 7 }); f.cyl(IRON, 0.25, 0.12, 0, 2.55, 0.35, 0, 0, 0, { n: 7 }); } }
+  // the ground stops short of the quay wall: flagstones bridge the gap, and whatever stands along the quay stands on them
+  const quay = { ...kit, y: (x, z) => (z > 41.7 && z < 43.7 && x > -111.2 && x < -63.8 ? Math.max(2.03, kit.y(x, z)) : kit.y(x, z)) }; kit.quay = quay;
+  for (let x = -110; x <= -65; x += 1.6) { if (Math.abs(x - JETTY.x) < 2.42) continue; solid.frame(x, 0, 42.7).box(Math.round(x / 1.6) % 2 ? 0x9d9e92 : 0xa9a898, 1.58, 2.6, 1.95, 0, 0.73, 0, 0, 0, 0, { paint: FLAGS, ink: false }); }
+  for (const [a, b] of [[-111.2, JETTY.x - 1.5], [JETTY.x + 1.5, -63.8]]) phys.box({ x: (a + b) / 2, z: 42.7, hx: (b - a) / 2, hz: 1, y0: -3, y1: 2.03 });
   for (const [a, b] of [[-111.2, JETTY.x - 1.5], [JETTY.x + 1.5, -63.8]]) phys.box({ x: (a + b) / 2, z: 44.4, hx: (b - a) / 2, hz: 0.85, y0: -8, y1: 2.07 });
-  for (const [x, z, k] of [[-108, 42.4, 0], [-101.5, 42.6, 1], [-95.3, 42.2, 2], [-73.5, 42.3, 1], [-69.5, 41.6, 0], [-86, 36, 2]]) { const f = solid.frame(x, kit.y(x, z), z, r() * 3), on = (a, b) => lie(kit, f, a, b); if (k === 0) { barrel(f, 0, 0, 0); barrel(f, 0.75, on(0.75, 0.1), 0.1, 0.9); crate(f, 0.3, on(0.3, 0.9), 0.9); } else if (k === 1) { lobsterpot(f, 0, 0, 0); lobsterpot(f, 0.1, on(0.1, 0.62), 0.62, 0.1); lobsterpot(f, 0.05, 0.5 + Math.max(0, on(0.1, 0.62)), 0.3, 0.2); coil(f, 1.05, on(1.05, 0.2), 0.2); } else { crate(f, 0, 0, 0, 0.9); crate(f, 0.95, on(0.95, 0.1), 0.1, 0.7, 0.4); crate(f, 0.2, 0.9, 0.05, 0.6, 0.7); buoy(f, 1, 0.94 + on(0.95, 0.1), 0.1); } phys.cyl({ x: x + 0.2, z: z + 0.2, r: 0.75, y0: 0, y1: kit.y(x, z) + 0.9, surface: 'wood' }); }
+  for (const [x, z, k] of [[-108, 42.4, 0], [-101.5, 42.6, 1], [-95.3, 42.2, 2], [-73.5, 42.3, 1], [-69.5, 41.6, 0], [-86, 36, 2]]) { const f = solid.frame(x, quay.y(x, z), z, r() * 3), on = (a, b) => lie(quay, f, a, b); if (k === 0) { barrel(f, 0, 0, 0); barrel(f, 0.75, on(0.75, 0.1), 0.1, 0.9); crate(f, 0.3, on(0.3, 0.9), 0.9); } else if (k === 1) { lobsterpot(f, 0, 0, 0); lobsterpot(f, 0.1, on(0.1, 0.62), 0.62, 0.1); lobsterpot(f, 0.05, 0.5 + Math.max(0, on(0.1, 0.62)), 0.3, 0.2); coil(f, 1.05, on(1.05, 0.2), 0.2); } else { crate(f, 0, 0, 0, 0.9); crate(f, 0.95, on(0.95, 0.1), 0.1, 0.7, 0.4); crate(f, 0.2, 0.9, 0.05, 0.6, 0.7); buoy(f, 1, 0.94 + on(0.95, 0.1), 0.1); } phys.cyl({ x: x + 0.2, z: z + 0.2, r: 0.75, y0: 0, y1: quay.y(x, z) + 0.9, surface: 'wood' }); }
   for (const [x, z, ry] of [[-104, 41.6, 0.15], [-66.5, 34.5, 1.2]]) { const y = kit.y(x, z), f = solid.frame(x, y, z, ry); for (const k of [-1.7, 1.7]) f.beam(GREYWOOD, k, -0.2, 0, k, 2.3, 0, 0.12); f.beam(GREYWOOD, -1.9, 2.2, 0, 1.9, 2.2, 0, 0.1); const o = f.point(-1.65, 2.15, 0.05), a = f.point(1.65, 2.15, 0.05).sub(o), b = f.point(-1.65, 0.3, 0.35).sub(o); kit.lines.net(o, a, b, 13, 8, 0.22, 0x2f4a48); for (let i = 0; i < 4; i++) buoy(f, -1.3 + i * 0.85, 2 - (i % 2) * 0.2, 0.12, i % 2 ? 0xd8a03c : 0xc8402f, 0.12); phys.box({ x, z, hx: 1.8, hz: 0.12, ry, y0: y - 1, y1: y + 2.2, surface: 'wood' }); }
 
   // jetty with a wide end

@@ -64,6 +64,11 @@ export function createStory(G) {
       await talk('bettStop'); await talk('healHelp'); await talk('bettGift'); await ui().dialogue.close?.(); await giveItem('salve', 2);
       flag('toldHeal', true); await talk('bettShip');
     },
+    async bettCharm() {
+      await ui().fade(1, 0.35); const b = npcAt('salvor', 'wreck', -5, 4), at = { x: b.x - 2.1, y: b.y, z: b.z + 0.5 }; G.movePlayer?.(at, Math.atan2(b.x - at.x, b.z - at.z)); two(b, 0); await ui().fade(0, 0.35);
+      await talk('bettCharm'); await ui().dialogue.close?.(); await giveItem('saltpouch', 1); flag('toldCharm', true);
+      await talk((await ui().menu?.hold?.('saltpouch')) ? 'bettCharmOn' : 'bettCharmOff'); await talk('bettCharmMore');
+    },
     async cloak() {
       sfx('chest'); await talk('cloak'); G.playerAnim?.('cheer');
       flag('cloak', true); await ui().dialogue.close?.(); toast('glide', {}, 'cloak');
@@ -254,6 +259,8 @@ export function createStory(G) {
   // walk-into triggers for the story's own entrances
   trig('juno1', () => v3(P().townGate), 5, () => flag('oath') && !flag('juno1'), () => beats.juno1());
   trig('bett', () => npcAt('salvor', 'wreck', -5, 4), 24, () => flag('juno1') && !flag('toldHeal') && !flag('cloak'), () => beats.bett());
+  const outside = () => { const a = v3(P().cloakChest), b = G.player?.pos; return !a || !b || Math.hypot(a.x - b.x, a.z - b.z) > 9; };   // never while you are still in the wreck
+  trig('bettCharm', () => npcAt('salvor', 'wreck', -5, 4), 24, () => flag('cloak') && !flag('toldCharm') && !flag('sable') && outside(), () => beats.bettCharm());
   trig('sable', () => v3(P().shrine), 6, () => flag('cloak') && !flag('sable'), () => beats.sable());
   trig('caldis', () => v3(P().arena), 8, () => flag('called') && !flag('arrived'), async () => { await ui().fade(1, 0.5); await beats.caldis(); });
 

@@ -680,6 +680,16 @@ export const EXTRAS = {
   ],
   bettGift: [['salvor', 'Here. Two pots of salve, on me. After that, you pay like everybody else.']],
   bettShip: [['salvor', 'Your ship’s right there. The captain’s cabin is at the back, inside.']],
+  // the first time you come out of the wreck with the cloak on: what charms are, and the first one goes on an omen there and then
+  bettCharm: [
+    ['salvor', 'Nice cloak. Come here a second. I’ve got one more thing for you.'],
+    ['salvor', 'This is a charm. An omen can hold one, and it helps by itself in every battle. It never runs out.'],
+    ['salvor', 'This one’s a Salt Pouch. If something tries to burn your omen, or send it to sleep, the pouch stops it. Once in each battle.'],
+    ['salvor', 'Go on. Pick who gets to hold it.'],
+  ],
+  bettCharmOn: [['salvor', 'There. To swap it later, open your party and tap the omen. Its charm is on that page.']],
+  bettCharmOff: [['salvor', 'Not now? Fine, it’s in your satchel. Tap it in there when you’ve made up your mind.']],
+  bettCharmMore: [['salvor', 'You’ll find more in chests, and I sell a few. One each, mind. No omen needs two.']],
   healHelp: [
     ['salvor', 'Omen hurt? Thrift Salve mends a little. Keeper’s Salve mends a lot more.'],
     ['salvor', 'Omen fainted? Salve won’t help. You need a Wake Bell to get it up again.'],
@@ -811,6 +821,7 @@ export const WORDS = [
   { word: 'Stormglass', text: 'Glass made by lightning. Bring the shards to Oda, and she makes chimes from them.' },
   { word: 'Salt', text: 'Money. You win it in battles, and you can buy medicine and chimes with it.' },
   { word: 'Healing', if: 'oath', text: 'Oda mends everybody for free, at the green flag on your map. Out there, open your satchel: salve for a hurt omen, a Wake Bell for one that has fainted.' },
+  { word: 'Charm', if: 'oath', text: 'Something for an omen to hold. It helps by itself in every battle, and never runs out. Open your party and tap an omen to give it one. Each omen can hold one.' },
   { word: 'Vigour', text: 'How much strength an omen has left. When it’s all gone, the omen falls.' },
   { word: 'Might and guard', text: 'Might is for hitting with claws, horns and rocks. Guard makes those blows hurt less.' },
   { word: 'Focus and ward', text: 'Focus is for hitting with light, sound, fire and water. Ward makes those blows hurt less.' },

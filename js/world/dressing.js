@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { geo, rng, lerp, LEAF } from './util.js';
 import { BELLYARD, CAUSEWAY, GATE, JETTY, WRECK } from './layout.js';
-import { WOOD, DARKWOOD, GREYWOOD, BRASS, barrel, buoy, coil, crate, ivy, lobsterpot, pot } from './kitbash.js';
+import { WOOD, DARKWOOD, GREYWOOD, BRASS, barrel, buoy, coil, crate, ivy, lie, lobsterpot, pot } from './kitbash.js';
 
 const RED = 0xc8402f, CREAM = 0xf1eadb, TEAL = 0x2c6a74, THRIFT = 0xd9688a, GORSE = 0xf4c93a;
 let bellCut = null;
@@ -17,7 +17,7 @@ export function dress(kit) {
   const { solid, cloth, lines } = kit, r = rng(2024), at = (x, z) => solid.frame(x, kit.y(x, z), z);
 
   /** Low cushion of flowers. */
-  const cushion = (x, z, s, c = THRIFT) => { const f = solid.frame(x, kit.y(x, z), z, r() * 6, 0, 0, s); f.add(geo.rock('boulder', Math.floor(r() * 5)), 0x64824e, 0, 0.06, 0, 0, 0, 0, 1.1, 0.5, 0.95, { top: 0x88a05c, ao: 0.35, paint: LEAF, ink: false }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), q = 0.12 + r() * 0.3; f.add(geo.octa(), i % 3 ? c : 0xfff0e4, Math.cos(a) * q, 0.34 - q * 0.22, Math.sin(a) * q, 0, a, 0, 0.09, 0.08, 0.09, { ink: false }); } kit.marks.push([x, z, 0.42 * s, 0.45, 0.35]); };
+  const cushion = (x, z, s, c = THRIFT) => { const f = solid.frame(x, kit.y(x, z), z, r() * 6, 0, 0, s); for (let k = 0; k < 4; k++) { const b = k * 2.1 + r(), d = k ? 0.42 + r() * 0.12 : 0, X = Math.cos(b) * d, Z = Math.sin(b) * d, w = k ? 0.5 + r() * 0.2 : 0.8, h = lie(kit, f, X, Z) / s; f.add(geo.leaf(k, 1), k % 2 ? 0x5a7a4c : 0x64824e, X, h + 0.02, Z, 0, b, 0, w, w * 0.62, w, { top: 0x88a05c, ao: 0.35, paint: LEAF, ink: false }); for (let i = 0; i < (k ? 3 : 5); i++) { const a = i * (k ? 2.1 : 1.26) + r(), q = (0.08 + r() * 0.2) * w; f.add(geo.octa(), (i + k) % 3 ? c : 0xfff0e4, X + Math.cos(a) * q, h + 0.02 + w * 0.33 - q * 0.25, Z + Math.sin(a) * q, 0, a, 0, 0.075, 0.06, 0.075, { ink: false }); } } kit.marks.push([x, z, 0.42 * s, 0.45, 0.35]); };
   /** Sea mark: the red and white of the light, on driftwood, so the way there can be read from one to the next. */
   const mark = (x, z, lean, flag = RED) => { kit.phys.cyl({ x, z, r: 0.12, y0: kit.y(x, z) - 1, y1: kit.y(x, z) + 2.8, surface: 'wood' }); const y = kit.y(x, z), f = solid.frame(x, y, z, lean, 0.05, 0.05), H = 2.9; f.cyl(GREYWOOD, 0.1, H + 0.5, 0, H / 2 - 0.25, 0, 0, 0, 0, { n: 6, taper: 0.8 }); f.cyl(CREAM, 0.112, 0.42, 0, H - 0.55, 0, 0, 0, 0, { n: 6, ink: false }); f.cyl(RED, 0.116, 0.4, 0, H - 0.95, 0, 0, 0, 0, { n: 6, ink: false }); f.ball(BRASS, 0.13, 0.13, 0.13, 0, H + 0.02, 0, { d: 0 }); f.on(cloth).add(geo.wedge(), flag, 0.08, H - 0.42, 0, 0, 0, -Math.PI / 2, 0.36, 0.72, 0.02, { ink: false, sway: (a, b) => b * 0.22 }); kit.marks.push([x, z, 0.12, 0.55, 0.4]); };
   /** A gannet at rest: white, straw-headed, ink at the wing tips. */
@@ -42,7 +42,7 @@ export function dress(kit) {
 
   // Oda's corner of the bell-yard: a bench of unfinished bells, and the harbour's odds and ends along the quay wall
   { const { x, z } = BELLYARD, f = solid.frame(x + 7.4, kit.y(x + 7.4, z + 5.2), z + 5.2, -0.9); f.box(WOOD, 1.7, 0.09, 0.55, 0, 0.62, 0); for (const k of [-0.7, 0.7]) f.box(DARKWOOD, 0.1, 0.62, 0.46, k, 0.3, 0); for (const [k, s, c] of [[-0.5, 0.36, BRASS], [0.02, 0.28, 0x7fa08a], [0.5, 0.42, 0xb98a3c]]) f.add(geo.bell(), c, k, 0.66, 0, 0, k, 0, s, s, s, { ink: false }); kit.marks.push([x + 7.4, z + 5.2, 0.7, 0.5, 0.45]); }
-  for (const [x, z, k] of [[-104.6, 43.1, 0], [-83.6, 43.1, 1], [-79.4, 43, 2], [-68.4, 43, 0]]) { const f = at(x, z), lie = kit.y(x + 0.75, z) - kit.y(x, z); if (k === 0) { lobsterpot(f, 0, 0, 0, 0.1); buoy(f, 0.75, lie + 0.2, 0, TEAL, 0.2); } else if (k === 1) { coil(f, 0, 0, 0, 0.42); buoy(f, 0.8, lie + 0.22, 0.05, RED); } else { barrel(f, 0, 0, 0, 0.8); pot(f, 0.7, lie, 0, 0.22, GORSE); } kit.marks.push([x, z, 0.5, 0.5, 0.4]); }
+  for (const [x, z, k] of [[-104.6, 43.1, 0], [-83.6, 43.1, 1], [-79.4, 43, 2], [-68.4, 43, 0]]) { const f = solid.frame(x, kit.quay.y(x, z), z), lie = 0; if (k === 0) { lobsterpot(f, 0, 0, 0, 0.1); buoy(f, 0.75, lie + 0.2, 0, TEAL, 0.2); } else if (k === 1) { coil(f, 0, 0, 0, 0.42); buoy(f, 0.8, lie + 0.22, 0.05, RED); } else { barrel(f, 0, 0, 0, 0.8); pot(f, 0.7, lie, 0, 0.22, GORSE); } kit.marks.push([x, z, 0.5, 0.5, 0.4]); }
   // a line of signal flags from the mast to the bow, all colours, so the wreck reads from the arch
   { const wy = kit.y(WRECK.x, WRECK.z), w = solid.frame(WRECK.x, wy, WRECK.z, WRECK.ry), a = w.point(0.8, 15.6, -5.8), b = w.point(-4.5, 7.4, 1.2), p = new THREE.Vector3(), ry = Math.atan2(b.x - a.x, b.z - a.z) - Math.PI / 2, f = cloth.frame(0, 0, 0); lines.rope(a, b, 0.7, 12, 0x2a2420); for (let i = 0; i < 8; i++) { const t = (i + 0.7) / 8.6; p.lerpVectors(a, b, t); p.y -= 0.7 * 4 * t * (1 - t) + 0.3; f.box([RED, CREAM, TEAL, BRASS, THRIFT][i % 5], 0.52, 0.42, 0.02, p.x, p.y, p.z, 0, ry, lerp(0.06, -0.06, r()), { ink: false, sway: (x, y) => (y < 0 ? 0.1 : 0.03) }); } }
 }

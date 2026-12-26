@@ -46,7 +46,10 @@ export function createWorld(G) {
         q = mix(q, ${ink(0x7d8f62)}, (smoothstep(.56, .64, b.r + .10 * smoothstep(1.2, .0, vG)) * .55)); }
       else if (vColor.a < .84) { vec2 k = vP.xz * vec2(.52, .60) + (b.rg - .5) * .16; float row = floor(k.y); k.x += .5 * mod(row, 2.); vec2 id = vec2(floor(k.x), row), ab = abs(fract(k) - .5); float r = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453), pw = vd * .0012;
         q *= .93 + .11 * r + .10 * smoothstep(.36, .64, b.g); q *= mix(vec3(1.), vec3(.70, .74, .78), smoothstep(34., 12., vd) * smoothstep(.482 - pw, .494 + pw, max(ab.x, ab.y))); }
-      else if (vColor.a < .95) { vec4 l = texture2D(uNoise, vec2(wu * 1.1, vP.y * 1.3 + vP.x * .3) * .22); q *= mix(vec3(.74, .82, .84), vec3(1.14, 1.12, .96), smoothstep(.40, .56, l.g * .6 + l.a * .15 + .25 * (vNw.y * .5 + .5))); }
+      else if (vColor.a < .95) { vec4 l = texture2D(uNoise, vec2(wu * 1.1, vP.y * 1.3 + vP.x * .3) * .22); q *= mix(vec3(.74, .82, .84), vec3(1.14, 1.12, .96), smoothstep(.40, .56, l.g * .6 + l.a * .15 + .25 * (vNw.y * .5 + .5)));
+        float near = smoothstep(44., 12., vd), up = vNw.y * .5 + .5; vec4 e = texture2D(uNoise, (an.y > .62 ? vP.xz : vec2(wu, vP.y)) * vec2(.62, .74) + l.rg * .05); // single leaves, close to: lit ones toward the sky, gaps lower down
+        q *= mix(vec3(1.), vec3(1.20, 1.17, 1.02), near * smoothstep(.53, .56, e.g * .8 + e.a * .12 + up * .10)); q *= mix(vec3(1.), vec3(.70, .78, .84), near * smoothstep(.60, .63, e.b * .85 + (1. - up) * .20)); }
+      else if (vColor.a < .985) { vec4 g = texture2D(uNoise, vec2(wu * .035, vP.y * .62 + vP.x * .05)); float near = smoothstep(40., 8., vd); q *= .95 + .09 * smoothstep(.40, .60, b.g); q *= mix(vec3(1.), vec3(.76, .78, .82), near * smoothstep(.575, .60, g.g)); q *= mix(vec3(1.), vec3(1.10, 1.09, 1.05), near * smoothstep(.56, .59, g.b)); }
       else q *= .93 + .13 * smoothstep(.36, .64, b.g);
       q *= mix(vec3(.60, .64, .76), vec3(1.), smoothstep(-.10, .62, vG + (b.g - .5) * .3)); // everything that stands on the ground gathers a little shade at its foot
       if (vP.y < 1.1 && vG > -.2 && vG - vP.y > -.35) q *= mix(vec3(.62, .74, .74), vec3(1.), smoothstep(.25, .55, vP.y + (b.r - .5) * .25)); // and whatever stands in the sea wears a tide line

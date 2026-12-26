@@ -99,10 +99,15 @@ export function createMenu(kit) {
       h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', '+10%') : t.down === s ? h('b.down', '−10%') : ''))))),
       h('dl.facts', h('div', h('dt', 'Trait'), h('dd', h('b', TRAITS[m.trait].name), '. ', TRAITS[m.trait].desc)), h('div', h('dt', 'Temper'), h('dd', h('b', t.name), '. ', t.desc)),
         h('div', h('dt', 'Tellings'), h('dd', m.tellingSeen?.bright && m.tellingSeen?.dark ? 'You have told this one both ways.' : m.tellingSeen?.bright ? 'You have told the bright version.' : m.tellingSeen?.dark ? 'You have told the dark version.' : 'Not yet told in battle.'))),
-      h('button.row.cut', { onclick: setCharm }, h('span', { svg: icon('charm') }), h('span.grow', h('span.pl', charm ? charm.name : 'No charm'), h('span.sub', charm ? charm.desc : 'Give it something to hold.'))),
+      h('button.row.cut', { onclick: setCharm }, h('span', { svg: icon('charm') }), h('span.grow', h('span.pl', charm ? charm.name : 'No charm'), h('span.sub', charm ? charm.desc : 'Give it something to hold. It helps in every battle.'))),
       spare.length ? h('p', 'Choose a move to swap it for one it remembers.') : null, moves);
   }
   const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Support' : 'Power ' + mv.power}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
+  /** Asks who should hold a charm from the satchel. Resolves to that omen, or null. */
+  async function hold(id) {
+    const it = ITEMS[id], party = S().party, k = await pick(`${it.name}: who should hold it?`, party.map((m) => monRow(m, null, m.charm && h('span.n', ITEMS[m.charm].name))), it.desc); if (k == null) return null;
+    const m = party[k]; if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = id; spend(id); kit.sfx('heal'); G.ui?.toast(`${displayName(m)} tucks it away.`, { icon: id }); return m;
+  }
   const PAGES = {
     party(ctx) {
       const party = S().party || [];
@@ -119,12 +124,13 @@ export function createMenu(kit) {
       const bag = Object.entries(S().bag || {}).filter(([id, n]) => n > 0 && ITEMS[id]), of = (...k) => bag.filter(([id]) => k.includes(ITEMS[id].kind)), note = h('p', { role: 'status' });
       const use = async (id) => {
         const it = ITEMS[id]; if (it.kind === 'chime') { clear(note, 'Chimes are for wild omens. Ring one in battle, once it is tired.'); return; }
-        const party = S().party, k = await pick(it.kind === 'charm' ? `${it.name}: who should hold it?` : `${it.name}: who needs it?`, party.map((m) => monRow(m)), it.desc); if (k == null) return;
-        const m = party[k]; let said; if (it.kind === 'charm') { if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = id; spend(id); said = `${displayName(m)} tucks it away.`; } else { said = useItem(m, id); if (said) spend(id); else said = `${displayName(m)} doesn’t need it.`; }
+        if (it.kind === 'charm') { if (await hold(id)) ctx.redraw(); return; }
+        const party = S().party, k = await pick(`${it.name}: who needs it?`, party.map((m) => monRow(m)), it.desc); if (k == null) return;
+        const m = party[k]; let said = useItem(m, id); if (said) spend(id); else said = `${displayName(m)} doesn’t need it.`;
         kit.sfx('heal'); G.ui?.hud.setParty(party); ctx.redraw(); G.ui?.toast(said, { icon: id });
       };
       const group = (name, list) => list.length ? [h('h3.grp', name), list.map(([id, n]) => itemRow(id, n, () => use(id)))] : null;
-      return [head('Satchel', h('p', `${S().salt || 0} salt`)), h('div.body', h('div.stack', bag.length ? [group('Chimes', of('chime')), group('Mending', of('heal', 'cure', 'wake', 'uses')), group('Charms', of('charm'))] : h('p.empty', `Empty, apart from ${hunt()[0]}`), note))];
+      return [head('Satchel', h('p', `${S().salt || 0} salt`)), h('div.body', h('div.stack', bag.length ? [group('Chimes', of('chime')), group('Mending', of('heal', 'cure', 'wake', 'uses')), group('Charms', of('charm')), of('charm').length ? h('p', 'Tap a charm to give it to an omen. Each can hold one, and it helps in every battle.') : null] : h('p.empty', `Empty, apart from ${hunt()[0]}`), note))];
     },
     /* ============================================================== ledger */
     ledger: (ctx) => ledger.page(ctx),
@@ -181,5 +187,5 @@ export function createMenu(kit) {
       draw(); root.insertBefore(el, root.lastChild); const shut = nav.open({ el, back: end, first: () => list.firstChild });
     });
   }
-  return { open: openMenu, strike: ledger.strike, retell: ledger.retell, /** what the story calls it */ restore: ledger.retell, turnTo: ledger.turnTo, shop, pick, monRow, itemRow, statusMark, get isOpen() { return !!open; }, stamp, aspectIcon, /** the Settings page by itself, for the title: there is no journey yet to open the rest of the menu on */ settings: () => PAGES.settings() };
+  return { open: openMenu, strike: ledger.strike, retell: ledger.retell, /** what the story calls it */ restore: ledger.retell, turnTo: ledger.turnTo, shop, hold, pick, monRow, itemRow, statusMark, get isOpen() { return !!open; }, stamp, aspectIcon, /** the Settings page by itself, for the title: there is no journey yet to open the rest of the menu on */ settings: () => PAGES.settings() };
 }

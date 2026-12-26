@@ -1,6 +1,6 @@
 // Reusable small props. Each takes a Frame (local space) or the kit plus a world position.
 import * as THREE from 'three';
-import { geo, rng, lerp, strike, LEAF, Shy } from './util.js';
+import { geo, rng, lerp, strike, LEAF, WOODGRAIN, Shy } from './util.js';
 
 export const SLATES = [0x3f5468, 0x4b6278, 0x364a5c, 0x587084], WOOD = 0x7a5c42, DARKWOOD = 0x4d3a2e, GREYWOOD = 0x8c7f70, STONE = 0x8f958f, STONE2 = 0xa8a897, ROPE = 0xcbb083, BRASS = 0xd8a03c, IRON = 0x4a545c;
 
@@ -32,12 +32,12 @@ export function tree(kit, x, z, s = 1, seed = 1, c = 0x66844c) {
   const r = rng(seed * 31 + 7), y = kit.y(x, z) - 0.15, f = kit.solid.frame(x, y, z, r() * 0.6 - 0.3, 0, 0, s); let px = 0, py = 0, pz = 0;
   let shy = null; for (let i = 0; i < 4; i++) { if (i === 1) shy = kit.solid.watch(); /* all but the stump */ const nx = px + 0.22 + i * 0.2 + r() * 0.15, ny = py + 1 - i * 0.12, nz = pz + (r() - 0.5) * 0.4; const g = 0.34 - i * 0.06; f.beam(0x6a5142, px, py, pz, nx + (nx - px) * 0.05, ny + (ny - py) * 0.05, nz + (nz - pz) * 0.05, g, { round: true, taper: +((g - 0.066) / g).toFixed(3) }); if (i > 1) f.beam(0x6a5142, px, py, pz, px + (r() - 0.3) * 1.6, py + 0.9, pz + (r() - 0.5) * 2, 0.15, { round: true, ink: false, taper: 0.6 }); px = nx; py = ny; pz = nz; }
   const blob = [[0, 0.1, 0, 1.5, 0.95], [1.2, 0.35, 0.5, 1.15, 0.8], [-0.9, -0.1, -0.5, 1, 0.7], [0.5, 0.75, -0.6, 1.05, 0.7], [1.9, 0, -0.3, 0.8, 0.5]];
-  for (const [a, b, d, w, h] of blob) f.add(geo.rock('boulder', Math.floor(r() * 4)), c, px + a, py + b, pz + d, r(), r() * 6, 0, w * 2, h * 2, w * 1.9, { top: 0x93aa60, ao: 0.35, paint: LEAF });
+  for (const [a, b, d, w, h] of blob) f.add(geo.leaf(Math.floor(r() * 4), 3), c, px + a, py + b, pz + d, r(), r() * 6, 0, w * 2, h * 2, w * 1.9, { top: 0x93aa60, ao: 0.35, paint: LEAF });
   kit.phys.cyl({ x, z, r: 0.3 * s, y0: y - 1, y1: y + 4 * s, surface: 'wood' }); kit.solid.unwatch(); kit.shy.push(new Shy(shy, f.point(px + 0.35, py + 0.25, pz), 2.05 * s, { flat: 0.62 }));
 }
 export function bush(kit, x, z, s = 1, seed = 1, bloom = 0xf4c93a, solid = true) {
   const r = rng(seed * 53 + 3), y = kit.y(x, z), f = kit.solid.frame(x, y, z, r() * 6, 0, 0, s), n = 2 + (seed % 2), leaves = kit.solid.watch();
-  for (let i = 0; i < n; i++) { const a = i * 2.3 + r(), q = i ? 0.6 : 0; f.add(geo.rock('boulder', Math.floor(r() * 4)), i % 2 ? 0x587648 : 0x64824e, Math.cos(a) * q, 0.38 - i * 0.05, Math.sin(a) * q, r(), r() * 6, 0, 1.5 - i * 0.2, 1.25 - i * 0.18, 1.45 - i * 0.2, { top: 0x88a05c, ao: 0.4, paint: LEAF }); }
+  for (let i = 0; i < n; i++) { const a = i * 2.3 + r(), q = i ? 0.6 : 0; f.add(geo.leaf(Math.floor(r() * 4), 2), i % 2 ? 0x587648 : 0x64824e, Math.cos(a) * q, 0.38 - i * 0.05, Math.sin(a) * q, r(), r() * 6, 0, 1.5 - i * 0.2, 1.25 - i * 0.18, 1.45 - i * 0.2, { top: 0x88a05c, ao: 0.4, paint: LEAF }); }
   kit.solid.unwatch(); const c = f.point(0, 0.3, 0), o = new THREE.Vector3(), d = new THREE.Vector3();
   if (bloom) for (let i = 0; i < 12; i++) { // each flower sits where a line from outside toward the heart of the bush meets a leaf
     const a = r() * 6.28, e = 0.25 + r() * 1.1, X = Math.cos(a) * Math.cos(e) * 1.7, Y = Math.sin(e) * 1.7, Z = Math.sin(a) * Math.cos(e) * 1.7; r(); f.point(X, 0.3 + Y, Z, o); d.subVectors(c, o).normalize(); const t = strike(leaves, o, d), k = t === null ? 0.45 : 1 - (t / s - 0.03) / 1.7;
@@ -47,8 +47,9 @@ export function bush(kit, x, z, s = 1, seed = 1, bloom = 0xf4c93a, solid = true)
 }
 /** Creeper on a wall: f is the wall's frame, x the face it clings to, h the height it spills from. A ragged mat along the top and strands of uneven length below. */
 export function ivy(f, x, h, z, s = 1, seed = 1) {
-  const r = rng(seed * 19 + 3), side = Math.sign(x), leaf = (dy, dz, w, tall, k, ink) => f.add(geo.rock('boulder', (seed + k) % 5), k % 2 ? 0x5a7a4c : 0x67854f, x + side * 0.03, h + dy * s, z + dz * s, 0, 0, (r() - 0.5) * 0.1, 0.3, tall * s, w * s, { top: 0x8ca460, ao: 0.4, paint: LEAF, ink });
-  leaf(-0.1, 0, 1.7, 0.5, 0, false); for (let i = 0; i < 4; i++) { const L = 0.45 + r() * r() * 2.1; leaf(0.02 - L * 0.44, (i - 1.5) * 0.36 + (r() - 0.5) * 0.24, 0.62 + r() * 0.3, L, i + 1, false); }
+  const r = rng(seed * 19 + 3), side = Math.sign(x), leaf = (dy, dz, w, tall, k) => f.add(geo.leaf(k % 5, 1), k % 2 ? 0x5a7a4c : 0x67854f, x + side * 0.03, h + dy * s, z + dz * s, r() * 6, 0, 0, 0.26 + r() * 0.12, tall * s, w * s, { top: 0x8ca460, ao: 0.3, paint: LEAF, ink: false });
+  for (let i = 0; i < 4; i++) leaf(0.02 - r() * 0.16, (i - 1.5) * 0.44, 0.62 + r() * 0.2, 0.5, seed + i);
+  for (let i = 0; i < 5; i++) { const n = 1 + Math.floor(r() * r() * 5), dz = (i - 2) * 0.36 + (r() - 0.5) * 0.2; for (let k = 0; k < n; k++) { const w = (0.56 - k * 0.075) * (0.85 + r() * 0.3); leaf(-0.36 - k * 0.36, dz + (r() - 0.5) * 0.16, w, w * 1.1, seed + i + k); } }
 }
 /** Boulder or slab with collider. */
 export function rock(kit, x, z, w, h, d, { kind = 'slab', v = 0, ry = 0, rx = 0, rz = 0, y, sink = 0.2, c = 0x868a88, top, solid = true, cam = false } = {}) {
@@ -57,13 +58,21 @@ export function rock(kit, x, z, w, h, d, { kind = 'slab', v = 0, ry = 0, rx = 0,
 }
 /** Small open boat, bow to +z: painted planking outside, bare wood inside, the gunwale a band of the trim colour along the very rim. */
 export function boatGeometry(paint = 0x2c6a74, trim = 0xf1eadb, L = 4, B = 1.5, D = 0.7) {
-  const S = 7, R = 5, out = [], col = [], P = new THREE.Color(paint), T = new THREE.Color(trim), I = new THREE.Color(0x8f7355), ring = (i, inner) => { const t = i / (S - 1), w = Math.pow(Math.sin(Math.min(1, 0.32 + t * 0.95) * Math.PI * 0.5 + (t > 0.72 ? (t - 0.72) * 5.6 : 0)), 0.9), k = inner ? 0.86 : 1, r = []; for (let j = 0; j <= R; j++) { const a = (j / R) * Math.PI, c = Math.cos(a), s = Math.sin(a); r.push([(c * B * 0.5 * Math.max(0, w) * k), D * (1 - Math.pow(s, 0.6) * (inner ? 0.82 : 1)) + 0.28 * t * t * D, (t - 0.5) * L * (inner ? 0.95 : 1)]); } return r; };
+  // u runs from the rim (0) to the keel (1) down one side and up the other: four planks a side, the bow lifted and the keel swept up to meet it
+  const S = 9, R = 8, out = [], col = [], P = new THREE.Color(paint), T = new THREE.Color(trim), I = new THREE.Color(0x8f7355), H = new THREE.Color(paint).lerp(new THREE.Color(0x3a322c), 0.55), planks = [P, P.clone().multiplyScalar(0.86), P, H], ring = (i, inner) => { const t = i / (S - 1), w = Math.pow(Math.sin(Math.min(1, 0.32 + t * 0.95) * Math.PI * 0.5 + (t > 0.72 ? (t - 0.72) * 5.6 : 0)), 0.9), r = []; for (let j = 0; j <= R; j++) { const c = 1 - (j / R) * 2, u = 1 - Math.abs(c), x = 1 - Math.pow(u, 2.1), y = 1 - Math.pow(u, 0.9) * (inner ? 0.84 : 1); r.push([Math.sign(c) * B * 0.5 * Math.max(0, w) * x * (inner ? 0.86 : 1), D * (y + 0.5 * t * t * t * (0.5 + 0.5 * y) + 0.1 * (1 - t) ** 3 * y + (1 - y) * 0.55 * Math.max(0, t - 0.7) / 0.3 * (t - 0.7) / 0.3), (t - 0.5) * L * (inner ? 0.95 : 1)]); } return r; };
   const tri = (c, ...v) => { for (const q of v) { out.push(...q); col.push(c.r, c.g, c.b); } }, quad = (k, a, b, c, d) => { tri(k, a, c, b); tri(k, a, d, c); };
-  for (let i = 0; i < S - 1; i++) { const a = ring(i), b = ring(i + 1), p = ring(i, 1), q = ring(i + 1, 1); for (let j = 0; j < R; j++) { quad(P, a[j], a[j + 1], b[j + 1], b[j]); quad(I, p[j + 1], p[j], q[j], q[j + 1]); } quad(T, p[0], a[0], b[0], q[0]); quad(T, a[R], p[R], q[R], b[R]); }
+  for (let i = 0; i < S - 1; i++) { const a = ring(i), b = ring(i + 1), p = ring(i, 1), q = ring(i + 1, 1); for (let j = 0; j < R; j++) { quad(planks[Math.min(j, R - 1 - j)], a[j], a[j + 1], b[j + 1], b[j]); quad(I, p[j + 1], p[j], q[j], q[j + 1]); } quad(T, p[0], a[0], b[0], q[0]); quad(T, a[R], p[R], q[R], b[R]); }
   const s0 = ring(0), s1 = ring(0, 1); for (let j = 1; j < R; j++) { tri(P, s0[0], s0[j], s0[j + 1]); tri(I, s1[0], s1[j + 1], s1[j]); } quad(T, s0[0], s1[0], s1[R], s0[R]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
+/** A tree the sea has had: a bent trunk, thick at the root, with the stubs of its roots and branches. L long, lying along z. */
+export function driftwood(f, L, r, c = 0xb7a58c) {
+  const w = 0.34 + r() * 0.08, k = (r() - 0.5) * 0.5, at = (t) => [Math.sin(t * 3 + 0.4) * k, 0.02 + t * 0.06 + Math.sin(t * 3.1) * 0.12, (t - 0.5) * L], O = { round: true, paint: WOODGRAIN };
+  for (let i = 0; i < 4; i++) { const a = at(i / 4), b = at((i + 1.06) / 4), u = w * (1 - i * 0.17); f.beam(i % 2 ? 0xb09d84 : c, ...a, ...b, u, { ...O, taper: i === 3 ? 0.45 : 1 - 0.17 / (1 - i * 0.17) }); }
+  const e = at(0); for (let i = 0; i < 4; i++) { const a = i * 1.45 + 0.5 + r() * 0.5; f.beam(0xa38f78, e[0], e[1], e[2] + 0.12, e[0] + Math.cos(a) * (0.36 + r() * 0.2), e[1] + Math.abs(Math.sin(a)) * 0.5, e[2] - 0.22 - r() * 0.25, w * 0.46, { ...O, taper: 0.3, ink: i % 2 === 0 }); }
+  for (let i = 0; i < 2 + (L > 3); i++) { const t = 0.38 + i * 0.22, b = at(t), s = i % 2 ? -1 : 1, q = 0.45 + r() * 0.5; f.beam(0xa89680, ...b, b[0] + s * q * 0.75, b[1] + q * 0.7, b[2] + q * 0.6, w * 0.4, { ...O, taper: 0.35 }); }
+}
 export function boat(f, c = 0x2c6a74, trim = 0xf1eadb, s = 1) {
-  const g = f.sub(0, 0, 0, 0, 0, 0, s); g.add(boatGeometry(c, trim), c, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ao: 0.3 });
+  const g = f.sub(0, 0, 0, 0, 0, 0, s); g.add(boatGeometry(c, trim), c, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ao: 0.3, paint: WOODGRAIN });
   for (const [z, w] of [[-1, 0.9], [0.1, 1.12], [1, 1.08]]) g.box(0xa98862, w, 0.07, 0.3, 0, 0.5, z); g.beam(0xb9966a, 0.25, 0.62, -1.4, 0.4, 0.68, 1.3, 0.06, { ink: false });
 }

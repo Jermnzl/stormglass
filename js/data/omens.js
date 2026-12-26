@@ -9,12 +9,13 @@ export const STATS = ['vigor', 'might', 'guard', 'focus', 'ward', 'pace'];
 export const MAX_LEVEL = 40;
 const b = (vigor, might, guard, focus, ward, pace) => ({ vigor, might, guard, focus, ward, pace });
 
-/** learnset: [level, move]. evolve: {level, to}. catch: 0..1, how readily it answers a chime (0 = never). */
+/** learnset: [level, move]. evolve: {level, to}. catch: 0..1, how readily it answers a chime (0 = never).
+ *  late: for the small ones that never change shape. Every stat gains this much a level between LATE.from and LATE.to, so that a friend from the first beach can still walk through the desert. */
 export const OMENS = {
   drumlin: {
     no: 1, name: 'Drumlin', aspects: ['storm'], height: 0.6, catch: 0.3, trait: 'tautskin', evolve: { level: 12, to: 'gorrumble' },
-    base: b(54, 55, 48, 58, 46, 57),
-    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [14, 'staticveil'], [17, 'skybreaker']],
+    base: b(56, 57, 50, 58, 48, 57),
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [6, 'forkcall'], [10, 'thunderhide'], [14, 'staticveil'], [17, 'skybreaker']],
     entry: 'Shepherds nail their doors when the drumming starts, because it is only a lamb, and lambs should not have a heartbeat you can hear across two fields. Whatever it is keeping time for has not arrived yet.',
   },
   gorrumble: {
@@ -49,7 +50,7 @@ export const OMENS = {
   },
   gullrag: {
     no: 7, name: 'Gullrag', aspects: ['gale', 'gloom'], height: 0.7, catch: 0.54, trait: 'givingcloth', evolve: { level: 18, to: 'shroudsail' },
-    base: b(48, 58, 42, 50, 44, 68),
+    base: b(54, 61, 47, 52, 47, 68),
     learnset: [[1, 'nip'], [2, 'sailcut'], [6, 'sulk'], [8, 'scavenge'], [10, 'gustwheel'], [12, 'featherfall'], [15, 'drownedwhisper']],
     entry: 'Sailmakers burn their offcuts, since the scraps of a drowned ship\'s sail will stitch themselves together and go looking for the crew. It only steals buttons because it is trying to finish its own face.',
   },
@@ -61,13 +62,13 @@ export const OMENS = {
   },
   gorselope: {
     no: 9, name: 'Gorselope', aspects: ['bloom', 'fang'], height: 0.9, catch: 0.38, trait: 'thornmane',
-    base: b(55, 66, 50, 52, 47, 68),
+    late: 1.5, base: b(55, 66, 50, 52, 47, 68),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'thornrush'], [7, 'scavenge'], [9, 'pollenhex'], [11, 'goldengorse'], [14, 'featherfall']],
     entry: 'When the gorse is in flower, kissing is in season, and when it runs, somebody has lied about it. The herds graze on graves nobody visits, and leave them tidier than they found them.',
   },
   cairnling: {
     no: 10, name: 'Cairnling', aspects: ['stone', 'echo'], height: 0.8, catch: 0.36, trait: 'restack',
-    base: b(58, 62, 72, 52, 52, 32),
+    late: 2.2, base: b(58, 62, 72, 52, 52, 32),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'cairntoss'], [7, 'standingstone'], [8, 'aftersound'], [10, 'toll'], [12, 'rockslip'], [15, 'hollowname']],
     entry: 'Add a stone as you pass and it will see you safe over the cliffs; take one, and it will see you. Each stone is a traveller\'s promise, and it knows which of them were kept.',
   },
@@ -85,7 +86,7 @@ export const OMENS = {
   },
   nettlewick: {
     no: 13, name: 'Nettlewick', aspects: ['bloom', 'dawn'], height: 0.6, catch: 0.36, trait: 'votivelight',
-    base: b(56, 38, 48, 64, 62, 62),
+    late: 1.5, base: b(56, 38, 48, 64, 62, 62),
     learnset: [[1, 'nip'], [3, 'lampflare'], [7, 'pollenhex'], [9, 'goldengorse'], [12, 'mendlight'], [14, 'featherfall']],
     entry: 'It keeps a light for somebody at every cliff shrine, though the names on the stones wore away long ago. If its lantern turns towards you, be flattered, then be careful on the path home.',
   },
@@ -127,7 +128,7 @@ export const OMENS = {
     entry: 'It walks upright in a long cloak made of skins that it says it only borrowed. It listens to your troubles and it smiles, and the smile goes on round the side of its head. It has never once hurt anybody who said thank you.',
   },
   tesserwing: {
-    no: 20, name: 'Tesserwing', aspects: ['glass', 'storm'], height: 1.4, catch: 0.12, trait: 'caughtlightning',
+    no: 20, name: 'Tesserwing', aspects: ['glass', 'storm'], height: 1.4, catch: 0.2, trait: 'caughtlightning',
     base: b(72, 48, 66, 100, 82, 84),
     learnset: [[1, 'nip'], [3, 'shardspit'], [6, 'staticveil'], [8, 'forkcall'], [11, 'mirrorskin'], [13, 'shardfield'], [15, 'prismlance'], [20, 'stormfront'], [23, 'featherfall'], [26, 'sunlance']],
     entry: 'Its wings are four stained-glass windows, and lightning runs along the lead between the panes. It has no mouth, because it lives on light. If your lamp goes dim on a summer night, look up and say good evening.',
@@ -163,7 +164,7 @@ export const OMENS = {
     entry: 'A paper kite with a face that somebody drew on it, and the face changes when you are not looking. Its string goes up instead of down. Nobody has ever found out what is holding the other end.',
   },
   kitewyrm: {
-    no: 26, name: 'Kitewyrm', aspects: ['gale', 'dawn'], height: 1.2, catch: 0.1, trait: 'alwaystugging',
+    no: 26, name: 'Kitewyrm', aspects: ['gale', 'dawn'], height: 1.2, catch: 0.18, trait: 'alwaystugging',
     base: b(76, 80, 64, 84, 74, 88),
     learnset: [[1, 'ram'], [1, 'sailcut'], [6, 'lampflare'], [9, 'stringtrap'], [12, 'gustwheel'], [15, 'featherfall'], [17, 'loopdive'], [20, 'mendlight'], [22, 'sunlance'], [25, 'strayfire']],
     entry: 'Nine kites that met at a festival and never went home. One string runs through all of them, and they do not agree about which way is up. Wave at it, and the beard waves back.',
@@ -203,11 +204,13 @@ export const LULL = {
 
 /* ---------- numbers ---------- */
 const growth = (level) => (8 + level) / 22;
+const LATE = { from: 13, to: 25 };
+const late = (mon) => (OMENS[mon.id].late || 0) * Math.max(0, Math.min(mon.level, LATE.to) - LATE.from);
 
 export function statsOf(mon) {
-  const o = OMENS[mon.id], g = growth(mon.level), out = {};
+  const o = OMENS[mon.id], g = growth(mon.level), more = late(mon), out = {};
   for (const s of STATS) {
-    const v = (o.base[s] + (mon.grain?.[s] ?? 5)) * g;
+    const v = (o.base[s] + more + (mon.grain?.[s] ?? 5)) * g;
     out[s] = s === 'vigor' ? Math.floor((v + 10 + mon.level) * (mon.hpScale || 1)) : Math.max(1, Math.floor((v + 4) * temperMod(mon.temper, s)));
   }
   return out;

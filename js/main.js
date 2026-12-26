@@ -8,7 +8,7 @@ import { toCode } from './core/code.js';
 import { about } from './ui/journey.js';
 import { REGIONS, MEANWHILE, regionOf, hereOf } from './region.js';
 import { createPlayer, createFollowCam } from './core/player.js';
-import { createWarm } from './core/warm.js';
+import { createWarm, roamers } from './core/warm.js';
 import { createPace } from './core/pace.js';
 import { createPool } from './core/pool.js';
 import { createGround } from './core/ground.js';
@@ -61,7 +61,7 @@ const mute = () => ({ unlock() {}, music() {}, sfx() {}, cry() {}, setVolume() {
 
 const after = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function boot() {
-  bar(0.05); resize(); let save = null, heard = false, late = null; const loading = loadSave(5000, (s) => late?.(s)).then((s) => { save = s; heard = true; });
+  bar(0.05); resize(); let save = null, heard = false, late = null; const loading = loadSave(5000, (s, where) => late?.(s, where)).then((s) => { save = s; heard = true; });
   const likely = regionOf(peekLocal()); REGIONS[likely].world().catch(() => {}); REGIONS[likely].story().catch(() => {});   // the files of the region last played in come along with the rest; if one of them does not, raise() asks again and says so
   const [{ loadOmens, makeOmen }, { makeHuman, loadHumans, forgetPeople }, { createAudio }, { createVfx }, { createBattleScene }, { createUI }, data, foes, { createProps }, { createWilds }] = await Promise.all([
     import('./creatures/index.js'), import('./humans/index.js'), import('./audio/index.js'), import('./vfx/index.js'), import('./battle/scene.js'),
@@ -94,7 +94,9 @@ async function boot() {
 
   let player, cam, story, props, silence = null, inBattle = false, fighting = false, zone = '', autosave = 0, talker = null, calm = 0; await loading;
   const adopt = () => { if (save) { G.state.settings = { ...G.state.settings, ...save.settings }; G.state.difficulty = save.difficulty || 'normal'; } };   // the title's Settings page shows the journey's own
-  let other = null; late = (s) => { if (playing) other = s; else { save = s; settle(true); adopt(); G.ui.title.update?.({ hasSave: true, save }); } };   // the cloud answered after we stopped waiting
+  /** The title shows another journey than it opened with. Whoever leads its party may be somebody nobody here has met: a journey from the Vitrine, on a device that stands on the isle. */
+  const retitle = async () => { const s = save; try { await loadOmens(known((s?.party || []).map((m) => m.id))); } catch (e) { console.warn('the title', e.message); } if (s === save && !begun) try { G.ui.title.update?.({ hasSave: !!save, save }); } catch (e) { console.error('the title', e); } };
+  let other = null, otherAt = '', forgot = false; late = (s, where) => { if (playing || begun) { other = s; otherAt = where; } else { save = s; settle(true, s, where); adopt(); retitle(); } };   // the cloud answered after we stopped waiting
   pace = createPace(G, { rescale: resize, busy: () => inBattle || !playing }); if (save?.settings?.quality) G.setQuality(save.settings.quality);
   const warm = createWarm(G, { who: () => { const c = cast(built); bodies.keep(c.bodies, c.bodies.length + 4); return { omens: c.bodies, humans: c.people.filter(hasHuman) }; }, pool, bodies, people });
   /** Make everybody ready, and draw the whole place once where nobody sees it. */
@@ -105,7 +107,7 @@ async function boot() {
 
   /* ---- hooks the story calls ---- */
   const markCaught = (id) => { G.state.seen[id] = G.state.caught[id] = true; };
-  const addMon = (m) => { markCaught(m.id); if (G.state.party.length < 6) G.state.party.push(m); else { data.restMon(m); G.state.box.push(m); G.ui.toast(`Your party is full, so ${data.displayName(m)} is resting with Oda. Swap in the Party menu.`, { icon: 'party', secs: 6 }); } G.ui.hud.setParty(G.state.party); };
+  const addMon = (m) => { markCaught(m.id); if (G.state.party.length < 6) G.state.party.push(m); else { data.restMon(m); G.state.box.push(m); G.ui.toast(`Your party is full, so ${data.displayName(m)} is resting with ${built === 'vitrine' ? 'Noor' : 'Oda'}.`, { icon: 'party', secs: 6 }); } G.ui.hud.setParty(G.state.party); };
   G.giveOmen = (id, level) => addMon(data.makeMon(id, level));
   G.giveItem = (id, n = 1) => { G.state.bag[id] = (G.state.bag[id] || 0) + n; };
   G.giveSalt = (n) => { G.state.salt += n; };
@@ -117,24 +119,26 @@ async function boot() {
     if (!playing) return 'none'; const held = going || story.busy || inBattle || fighting; if (held && !point) return 'none';
     const s = held ? point : mark(), where = await writeSave(s); G.state.savedAt = Math.max(G.state.savedAt || 0, s.savedAt || 0);
     if (where === 'none' && !told) { told = true; G.ui.toast('This browser won’t keep saves. The journey lasts until you close the page.', { icon: 'save', secs: 7 }); }
+    if (account && !forgot && account.state === 'again' && account.ready) { forgot = true; G.ui.toast('Google has forgotten your sign-in. The journey is safe here; sign in again on the Save page.', { icon: 'save', secs: 8 }); }
     return where;
   };
   /** The journey as it is now, as a line of text; and the way in for one from another device. On the title it is simply the one to continue, in the middle of a game the page starts over with it. */
   G.journeyCode = async () => { const s = JSON.parse(JSON.stringify(story.busy || inBattle || fighting ? point || G.state : mark())); s.savedAt = Date.now(); return toCode(s); };
-  G.takeJourney = async (s) => { const on = playing; playing = false; await takeSave(s); if (on) { location.reload(); return; } save = s; adopt(); G.ui.title.update?.({ hasSave: true, save }); };
+  G.takeJourney = async (s) => { const on = playing; playing = false; await takeSave(s); if (on) { location.reload(); return; } save = s; adopt(); await retitle(); };
   /* The web edition: a Google account that carries the journey from device to device. The buttons are js/ui/account.js. */
   G.site = !!globalThis.OOS_SITE; G.google = account && {
-    get state() { return account.state; }, get name() { return account.name; }, get mail() { return account.mail; }, get ready() { return account.ready; }, prepare: account.prepare,
+    get state() { return account.state; }, get name() { return account.name; }, get mail() { return account.mail; }, get ready() { return account.ready; }, get wrong() { return account.wrong; }, prepare: account.prepare,
     /** Sign in, and settle which journey the account keeps. Resolves to a line to show, or '' when the player closed the window. */
-    async signIn() {
+    async signIn() { try { return await this.enter(); } catch (e) { console.error('sign in', e); return 'You are signed in, but something came loose on the way. Reload the page: the journey is safe.'; } },
+    async enter() {
       let r; try { r = await account.signIn(); } catch (e) { console.warn('sign in', e); return account.why(e); }
       const on = playing, mine = on ? JSON.parse(JSON.stringify(story.busy || inBattle || fighting ? point || G.state : mark())) : save, { uid, same, remote } = r, tell = (s) => about(s) + (s.savedAt ? `, saved ${new Date(s.savedAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}` : ''); const loose = account.state === 'out', hi = `Signed in${account.name ? ` as ${account.name}` : ''}`;   // loose: the journey here belongs to no account yet
       let keep = mine && (same || loose) ? mine : null;
       if (keep && remote && !(same && keep.savedAt >= remote.savedAt) && remote.savedAt !== keep.savedAt) keep = same && !on ? null : (await G.ui.ask('Which journey should your Google account keep?', `On this device: ${tell(keep)}. In your Google account: ${tell(remote)}. The one you leave behind ${loose ? 'here stays on this device, for when nobody is signed in' : 'is written over'}.`, ['The one from my Google account', 'The one on this device'])) === 1 ? keep : null;
       else if (keep && !remote && loose) keep = (await G.ui.ask('Keep this journey in your Google account?', `${tell(keep)}. Then it follows you to every device where you sign in.`, ['Yes, keep it', 'No, start a new one'])) === 0 ? keep : null;
-      if (keep) { const w = await account.use(uid, keep, true); if (!on) { save = keep; adopt(); G.ui.title.update?.({ hasSave: true, save }); } else G.state.savedAt = keep.savedAt; return w === 'cloud' ? `${hi}. Your journey is saved with Google now.` : `${hi}. Google cannot be reached just now, so the journey is saved here until it can.`; }
+      if (keep) { const w = await account.use(uid, keep, true); if (!on) { save = keep; adopt(); await retitle(); } else G.state.savedAt = keep.savedAt; return w === 'cloud' ? `${hi}. Your journey is saved with Google now.` : `${hi}. Google cannot be reached just now, so the journey is saved here until it can.`; }
       if (on) playing = false; await account.use(uid, remote, false); if (on) { location.reload(); return ''; }
-      save = remote; adopt(); G.ui.title.update?.({ hasSave: !!save, save }); return remote ? `${hi}. ${remote.name || 'Wren'}’s journey is here.` : `${hi}. New journeys are saved with Google now.`;
+      save = remote; adopt(); await retitle(); return remote ? `${hi}. ${remote.name || 'Wren'}’s journey is here.` : `${hi}. New journeys are saved with Google now.`;
     },
     async signOut() { if (playing) await G.save(); playing = false; await account.signOut(); location.reload(); },
     async forget() { if (playing) await G.save(); playing = false; await account.forget(); location.reload(); },
@@ -213,8 +217,8 @@ async function boot() {
   G.openMenu = openMenu;
   /** A newer journey from another device turned up while this one was being played. */
   async function twoJourneys() {
-    const o = other; other = null; G.busy = true; const k = await G.ui.ask('Another journey has come in', `${o.name || 'Wren'} was last played on another device, more recently than this one. Which should the Ledger keep?`, ['Keep playing this one', 'Switch to the other']);
-    settle(k !== 1, o); if (k === 1) { playing = false; location.reload(); return; } G.busy = false; calm = 0.3; G.save();
+    const o = other, at = otherAt; other = null; G.busy = true; let k, t; do { t = performance.now(); k = await G.ui.ask('Another journey has come in', `${o.name || 'Wren'} was last played ${at === 'window' ? 'in another window of this browser' : 'on another device'}, more recently than this one. Which should the Ledger keep?`, ['Keep playing this one', 'Switch to the other']); } while (!k && performance.now() - t < 700);      // the page comes up in the middle of running and jumping: a key that was on its way down has not decided anything
+    settle(k !== 1, o, at); other = null; if (k === 1) { playing = false; location.reload(); return; } G.busy = false; calm = 0.3; G.save();
   }
   const applyVolumes = () => { G.audio.setVolume('music', G.state.settings.music); G.audio.setVolume('sfx', G.state.settings.sfx); };
 
@@ -234,7 +238,7 @@ async function boot() {
     try {
       say(0, 0.05)(1, REGIONS[to].hail[0]); await fetchRegion(to, say(0.05, 0.3));       // while the old land still stands: if the files do not come, nothing has happened
       afloat = true; talker = null; wilds.clear(); props?.dispose((body, someone, made) => (someone ? people : bodies).give(body, made)); story?.dispose?.(); silence?.(); story = props = silence = G.story = G.props = null; G.vfx.clear();
-      const c = cast(to), same = (id) => REGIONS[built].looks[id] === REGIONS[to].looks[id]; pool.flush(); bodies.keep(c.bodies); people.keep(c.people.filter(same)); forgetOthers([...c.bodies, ...c.people, 'hero']); forgetPeople([...c.people, 'hero']);
+      const c = cast(to), same = (id) => REGIONS[built].looks[id] === REGIONS[to].looks[id]; pool.keep([...roamers(await REGIONS[to].zones(), c.bodies, G.quality).keys()]); bodies.keep(c.bodies); people.keep(c.people.filter(same)); forgetOthers([...c.bodies, ...c.people, 'hero']); forgetPeople([...c.people, 'hero']);
       mirrors.drop(); raze(); G.world = G.land = null; G.ground.forget(); renderer.renderLists.dispose(); await after(30);
       await raise(to, say(0.32, 0.5)); await furnish(say(0.5, 1));
     } finally { afloat = false; lastT = performance.now(); await page.done(); }
@@ -244,6 +248,19 @@ async function boot() {
     if (!REGIONS[to] || to === built || going || !playing || inBattle || fighting) return false;
     going = to; race.quit(); G.ui.hud.prompt(null); await G.ui.fade(1, 0.6); const trip = cross(to); return story?.busy ? true : trip;
   };
+  /** The crossing is the longest wait in the game, so it begins early. At Captain Finch's first word the files of the other shore are fetched. Once it is settled that you sail (sure), whoever turns up over there is made
+   *  as well, one body at a time between two of her words, while the screen is black. What is not ready when she has finished is made on the way, as ever. */
+  const fetched = new Set(); let making = false;
+  G.ahead = async (to, sure = false) => {
+    if (!REGIONS[to] || to === built || !playing || inBattle) return; const from = built, stop = () => afloat || built !== from;
+    if (!fetched.has(to)) { fetched.add(to); try { await fetchRegion(to); } catch { fetched.delete(to); return; } } if (!sure || making || stop()) return; making = true;
+    try {
+      const c = cast(to), same = (id) => id !== 'hero' && hasHuman(id) && REGIONS[from].looks[id] === REGIONS[to].looks[id], zones = await REGIONS[to].zones(); if (stop()) return; bodies.keep(c.bodies, c.bodies.length + 4);
+      const jobs = [...c.bodies.map((id) => () => bodies.stock(id)), ...c.people.filter(same).map((id) => () => people.stock(id)), ...[...roamers(zones, c.bodies, G.quality)].flatMap(([id, n]) => Array.from({ length: n }, (_, i) => () => pool.stock(id, i + 1)))];
+      for (const job of jobs) { const t = Date.now(); job(); await after(Math.max(40, (Date.now() - t) * 1.5)); if (stop()) return; }
+    } catch (e) { console.warn('made on the way instead:', e.message); } finally { making = false; }
+  };
+  G.bus.on('story:line', ({ who }) => { if (who === 'finch' && !fetched.has(built === 'isle' ? 'vitrine' : 'isle')) G.ahead(built === 'isle' ? 'vitrine' : 'isle'); });
   async function cross(to) {
     const from = built, weather = G.state.weather; while (story.busy) await G.ui.wait(0.03);
     G.busy = player.locked = true; G.input.enabled = false; G.ui.hud.show(false); G.ui.touch?.show?.(false); G.audio.ambience('sea'); G.audio.music(null);
@@ -305,7 +322,7 @@ async function boot() {
     if (!afloat && !going && (playing || G.time > 4)) pace.frame(raw);
   }
   G.step = step; G.begin = begin; G.render = () => renderer.render(G.scene, G.camera); G.wildBattle = wildBattle;
-  addEventListener('visibilitychange', () => { if (document.hidden) G.save(); else if (playing) lookAgain(); });
+  addEventListener('visibilitychange', () => { if (document.hidden) G.save(); else lookAgain(); });      // the title may have stood open since yesterday, too
   addEventListener('pagehide', () => G.save());
   // phones take the graphics away from pages they think are idle: hold the game still and say so until they come back
   let lost = false, sorry = null;

@@ -7,7 +7,14 @@ import { makeOmen, loadOmens } from '../creatures/index.js';
 import { OMENS } from '../data/omens.js';
 import { MOVES } from '../data/moves.js';
 import { floorAt } from '../core/ground.js';
+import { hang } from '../vfx/chime.js';
+import { BELLS } from '../vfx/chime-bell.js';
+import { ringSpot } from '../ui/chime.js';
+import { view as pane } from '../core/view.js';
+import { TILT } from '../core/wilds.js';
 
+/** What the bell over an omen sounds like between its rings. */
+const CHIME = { wind: ['chime_wind'], crack: ['chime_crack'], seal: ['chime_seal'], land: ['chime_land'] };
 const V3 = THREE.Vector3, PI = Math.PI, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const HEAVY = new Set(['skybreaker', 'halcyonfall', 'legendstrike', 'anchordrop', 'bellcrash', 'kilnburst', 'thunderhide', 'kingtide', 'prismlance', 'forkcall', 'stormfront', 'ninebells', 'anvilfall', 'sunlance', 'quakewave', 'noonswallow']);
 const STAT = { might: 'Might', guard: 'Guard', focus: 'Focus', ward: 'Ward', pace: 'Pace' }, HARM = { status: 'ember', weather: 'gale', hazard: 'glass', shield: 'glass', recoil: 'fang', misfire: 'echo', trait: 'bloom' };
@@ -15,6 +22,7 @@ const STAT = { might: 'Might', guard: 'Guard', focus: 'Focus', ward: 'Ward', pac
 export function createBattleScene(G) {
   const cam = new Director(G), timers = [], dirv = new V3(), tmp = new V3();
   let b = null, model = { mine: null, foe: null }, view = { mine: null, foe: null }, spots = null, humans = [], fast = 1, heroHuman = null, foeHuman = null, acting = null, back = null, storm = false;
+  const rung = { n: 0, kind: 'chime' };   // how often the bell over the omen has rung, and which bell it is
   const ui = () => G.ui.battle, sfx = (id, o) => { try { G.audio?.sfx?.(id, o); } catch { /* sound must never stop a battle */ } }, cry = (id) => { try { G.audio?.cry?.(id); } catch { /* same */ } };
   /** Seconds of battle time; advanced only by update(). */
   const wait = (s) => new Promise((ok) => timers.push({ t: s, ok }));
@@ -37,7 +45,10 @@ export function createBattleScene(G) {
     impact: (s) => ({ off: s === 'mine' ? PI - .8 : .72, pitch: .12, fov: 36, min: 1.4, push: .08, who: (d) => d.hold(s, 1.5, 1.7) }),
     hero: (s) => ({ off: s === 'foe' ? .15 : PI - .1, pitch: -.02, fov: 40, min: 1.5, orbit: s === 'foe' ? .3 : -.3, who: (d) => d.hold(s, 2.1, 1.9) }),
     faint: (s) => ({ off: s === 'foe' ? .6 : PI - .75, pitch: .22, fov: 34, min: 1.2, push: .06, who: (d) => d.hold(s, 1.1, 1.5) }),
-    chime: () => ({ off: .32, pitch: .04, fov: 42, min: 1.6, push: .03, who: (d) => { d.hold('foe', 1, 1.6); const a = d.actors.foe; d.add(a.spot.x, a.spot.y + a.h + 2.5 * Math.min(1.8, Math.max(.8, a.h)), a.spot.z); } }),
+    // the bell over the omen: room for it from the ground to the bow on top, and for its lip to both sides
+    chime: () => ({ off: .32, pitch: .04, fov: 42, min: 1.6, push: .03, who: (d) => { if (!cam.tall) { const F = d.free; F.x0 = -.42; F.x1 = .42; F.y1 = .86; } /* up between the two plates */ d.hold('foe', 1, 1.1); const a = d.actors.foe, b = hang(a.h, a.w), p = a.spot; d.add(p.x, p.y + b.top, p.z); for (const s of [-1, 1]) d.add(p.x + Math.cos(cam.axis) * s * b.sz * .85, p.y + b.up, p.z - Math.sin(cam.axis) * s * b.sz * .85); } }),
+    // ringing it: the bell hangs before the lens, so the omen gets the part of the picture that the ring leaves free
+    ringing: () => ({ off: .32, pitch: .05, fov: 42, min: 1.6, push: .015, who: (d) => { const w = pane.w, h = pane.h, s = ringSpot(w, h), F = d.free; if (w < h * .95) { F.y1 = 1 - 2 * (s.y + s.r * 1.06) / h; F.y0 = -1 + 2 * Math.max(110, h * .215) / h; } else { F.x0 = 2 * (s.x + s.r * 1.12) / w - 1; F.x1 = .9; } d.hold('foe', 1.04, 1.1); } }),
     meet: (s) => ({ off: s === 'foe' ? .3 : PI - .4, pitch: .08, fov: 36, min: 1.5, orbit: .08, who: (d) => d.hold(s, 1.35, 1.3) }),
     person: (h) => ({ off: .28, pitch: .03, fov: 32, min: 1.6, push: .05, who: (d) => { const p = h.root.position; for (const [x, y] of [[-.55, .75], [.55, .75], [-.55, 1.95], [.55, 1.95]]) d.add(p.x + x, p.y + y, p.z); } }),
   };
@@ -46,7 +57,7 @@ export function createBattleScene(G) {
   const again = () => { if (api.active && took && cam.shot && (took[0] !== 'person' || took[1])) shoot(took[0], took[1], { ...took[2], cut: true }); };
   // effects ask for angles by name while a move is running
   const onCue = (name) => {
-    if (name === 'impact') { cam.punch(acting?.heavy ? .16 : .09); return; } if (name === 'ring') { sfx('chime_ring', { pitch: 1 + (api.ring = (api.ring || 0) + 1) * .06 }); cam.punch(.05); return; } if (name === 'caught') return sfx('catch'); if (name === 'escape') return sfx('chime_fail');
+    if (name === 'impact') { cam.punch(acting?.heavy ? .16 : .09); return; } if (name === 'ring') { sfx('chime_ring', { pitch: (1 + ++rung.n * .06) * (BELLS[rung.kind]?.pitch || 1) }); cam.punch(.05); return; } if (name === 'caught') return sfx('catch'); if (name === 'escape') return sfx('chime_fail'); if (CHIME[name]) return sfx(...CHIME[name]);
     if (!acting || name === acting.shot) return; if (name === 'cast' && (fast > 1 || acting.quick)) name = 'duel'; if (name === 'wide') name = 'sky'; if (name === acting.shot || !SHOT[name]) return; acting.shot = name; shoot(name, acting.side);
   };
 
@@ -62,7 +73,9 @@ export function createBattleScene(G) {
   function people() { const right = tmp.set(-dirv.z, 0, dirv.x); for (const [h, s, k] of [[heroHuman, 'mine', -1], [foeHuman, 'foe', 1]]) { if (!h) continue; const m = model[s], q = spots[s], r = (m?.radius || .5) + (s === 'foe' && m?.height > 3 ? 1 : 1.5), side = s === 'foe' && m?.height > 3 ? 3 : 1.5, p = h.root.position; for (const [a, e] of PLACE) { p.set(q.x + dirv.x * (r + e) * k - right.x * side * a, q.y, q.z + dirv.z * (r + e) * k - right.z * side * a); if (room(p.x, p.z, q.y)) break; } p.y = standAt(p.x, p.z, q.y); h.root.rotation.y = cam.axis + (s === 'mine' ? 0 : PI); h.root.visible = true; } }
   /** Stage light: after dark every fighter gets fill and a brighter edge, so nobody fights as a silhouette. */
   function light(m) { const k = Math.min(1, Math.max(0, G.world?.dark ?? 0, storm ? 1 : 0)); m?.root.traverse((o) => { const u = o.material?.userData; if (u?.lift) { u.lift.value = (storm ? 1.15 : .62) * k; u.rim0 ??= u.rim.value; u.rim.value = u.rim0 * (1 + 1.6 * k); } }); }
-  function lift(side) { const m = model[side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); G.vfx.release(m); if (G.bodies) G.bodies.give(m, m._grade); else m.dispose(); model[side] = null; cam.actors[side] = null; }
+  /** Fighters lean with the hill as they do out walking, so that nobody has two feet in the sand and two in the air. */
+  function lean(m, dt) { const u = m && G.ground?.under?.(m), f = m && (TILT[m.id] ?? .85); if (!u || !f) return; const r = m.root.rotation, k = dt ? 1 - Math.exp(-dt * 10) : 1, at = (v) => Math.max(-.3, Math.min(.3, v || 0)) * f; r.order = 'YXZ'; r.x += (-at(u.up) - r.x) * k; r.z += (at(u.side) - r.z) * k; }
+  function lift(side) { const m = model[side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); G.vfx.release(m); m.root.rotation.x = m.root.rotation.z = 0; if (G.bodies) G.bodies.give(m, m._grade); else m.dispose(); model[side] = null; cam.actors[side] = null; }
   function put(side, id) { lift(side); const m = G.bodies ? G.bodies.take(id) : makeOmen(id, { quality: G.quality }); m._grade = G.quality; model[side] = m; m.root.rotation.y = cam.axis + (side === 'mine' ? 0 : PI); light(m); G.scene.add(m.root); space(); seat('mine', model.mine); seat('foe', model.foe); m.root.position.copy(spots[side]); m.update(0); return m; }
   const aspectOf = (id) => OMENS[id]?.aspects?.[0] || 'dawn', chest = (m) => { const p = m.anchors?.chest ? m.anchors.chest.getWorldPosition(new V3()) : m.root.position.clone(); return p; }, above = (m) => { const p = m.root.position.clone(); p.y += m.height * 1.05; return p; };
   const command = (side) => { const h = side === 'mine' ? heroHuman : foeHuman; try { h?.play?.('command'); } catch { /* no such clip */ } };
@@ -107,7 +120,7 @@ export function createBattleScene(G) {
     async telling(e) { const m = model[e.side]; ui().telling(e.side, e.mode); if (!m) return; if (!e.mode) { m.setTelling(null); G.vfx.aura(m, null); sfx('debuff', { vol: .5 }); await wait(.3); return; } command(e.side); acting = { side: e.side, shot: 'hero', heavy: true }; shoot('hero', e.side); sfx('telling_' + e.mode); m.play('energy'); wait(1.5).then(() => { m.setTelling(e.mode); m.play('happy'); cry(m.id); }); await G.vfx.telling(m, e.mode); acting = null; await wait(.15); },
     async trait(e) { const m = model[e.side]; if (m) { m.flash(0xffd98a, .4); G.vfx.ambient.sparkle(above(m), 0xffd98a, 6); } sfx('cast_' + aspectOf(m?.id), { vol: .35 }); await ui().message(e.text); },
     async faint(e) { const m = model[e.side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); m.setTelling(null); shoot('faint', e.side); cry(m.id); sfx('faint'); await Promise.race([m.play('faint'), wait(1.8)]); if (!view[e.side]?.boss) { await G.vfx.depart(m, null, true); m.root.visible = false; } else await wait(.6); },
-    async chime(e) { const m = model.foe; if (!m) return; try { heroHuman?.play?.('ring'); } catch { /* no such clip */ } shoot('chime'); sfx('chime_throw'); api.ring = 0; G.vfx.status(m, null); await G.vfx.chime(spots.foe, e.rings, e.caught, m); if (e.caught) { m.root.visible = false; try { heroHuman?.play?.('cheer'); } catch { /* same */ } } else { m.play('happy'); G.vfx.status(m, view.foe?.status || null); } ui().chimeResult?.(e.rings, e.caught); await wait(.2); },
+    async chime(e) { const m = model.foe; if (!m) return; try { heroHuman?.play?.('ring'); } catch { /* no such clip */ } shoot('chime'); sfx('chime_throw'); rung.n = 0; rung.kind = e.chime; G.vfx.status(m, null); await G.vfx.chime(spots.foe, e.rings, e.caught, m, { kind: e.chime, aspect: aspectOf(m.id) }); if (e.caught) { m.root.visible = false; try { heroHuman?.play?.('cheer'); } catch { /* same */ } } else { m.play('happy'); G.vfx.status(m, view.foe?.status || null); } ui().chimeResult?.(e.rings, e.caught); await wait(.2); },
     async xp(e) { const v = view.mine; if (!v || e.index !== v.index) return; if (e.progress !== undefined) { if (e.level) await ui().xp?.(1); if (e.level) { v.level = e.level; v.hp = e.hp ?? v.hp; v.max = e.max ?? v.max; v.xp = e.progress; ui().refresh('mine', v); const m = model.mine; if (m) { shoot('self', 'mine'); m.play('happy'); G.vfx.burst(chest(m), aspectOf(m.id)); G.vfx.shift(m, true, 0x7ff0dc); } sfx('level'); await wait(.35); } await ui().xp?.(e.progress); v.xp = e.progress; } },
     async evolve(e) { await ui().message(null); let m = model.mine; if (!m || m.id !== e.from || !m.root.visible) m = put('mine', e.from); G.vfx.status(m, null); m.setTelling(null); acting = { side: 'mine', shot: 'hero', heavy: true }; shoot('hero', 'mine', { orbit: -.22 }); sfx('evolve'); cry(e.from); await G.vfx.evolve(m, () => { const n = put('mine', e.to); n.play('appear'); cry(e.to); }); acting = null; const live = b.state.mine.party[e.index]; if (view.mine) Object.assign(view.mine, { id: e.to, index: e.index }); if (live) ui().refresh('mine', live); model.mine?.play('happy'); await wait(.9); },
     async end(e) { if (e.result === 'win' || e.result === 'caught') { const m = model.mine; if (m?.root.visible) { shoot('self', 'mine'); m.play('happy'); } try { heroHuman?.play?.('cheer'); foeHuman?.play?.('defeat'); } catch { /* same */ } await wait(1); } else await wait(.5); },
@@ -118,13 +131,13 @@ export function createBattleScene(G) {
   async function run({ setup, spot, foeHuman: rival = null }) {
     b = api.last = createBattle(setup); b.hazards = { mine: null, foe: null }; storm = false; fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; G.vfx.clear(); G.vfx.onCue(onCue); back = { fov: G.camera.fov, humans: [] }; const at = (p) => new V3(p.x, p.y || 0, p.z); spots = { mine: at(spot.mine), foe: at(spot.foe), center: at(spot.center || spot.mine).lerp(at(spot.center || spot.foe), .5) }; spots.base = { mine: spots.mine.y, foe: spots.foe.y };
     dirv.subVectors(spots.foe, spots.mine).setY(0); if (dirv.lengthSq() < .01) dirv.set(0, 0, 1); dirv.normalize(); cam.axis = wrap(Math.atan2(dirv.x, dirv.z)); cam.flip = 1; heroHuman = G.player?.human || null; foeHuman = rival; view = { mine: null, foe: null }; for (const h of [heroHuman, foeHuman]) if (h) { const o = h.root; back.humans.push([h, o.position.clone(), o.rotation.y, o.visible, o.parent]); if (!o.parent) G.scene.add(o); try { h.play('idle'); } catch { /* same */ } }
-    const ids = new Set([...setup.mine.party.flatMap((m) => [m.id, OMENS[m.id]?.evolve?.to]), ...setup.foe.party.map((m) => m.id)].filter(Boolean)); cam.actors.mine = cam.actors.foe = { spot: spots.mine, h: 1, w: .5 }; cam.actors.foe = { spot: spots.foe, h: 1, w: .5 }; space(); G.scene.updateMatrixWorld(); cam.calls = 0; cam.sight.build(G.world?.group, spots.center, (x, z) => groundAt(x, z, spots.center.y)); shoot('wide'); api.active = true; let result = 'fled';
+    const ids = new Set([...setup.mine.party.flatMap((m) => [m.id, OMENS[m.id]?.evolve?.to]), ...setup.foe.party.map((m) => m.id)].filter(Boolean)); cam.actors.mine = cam.actors.foe = { spot: spots.mine, h: 1, w: .5 }; cam.actors.foe = { spot: spots.foe, h: 1, w: .5 }; space(); G.scene.updateMatrixWorld(); cam.calls = 0; cam.sight.build(G.world?.group, spots.center, (x, z) => groundAt(x, z, spots.center.y), G.world?.heightAt); shoot('wide'); api.active = true; let result = 'fled';
     try {
       await loadOmens([...ids]); G.vfx.warm(); const events = b.start(); ui().open({ mine: b.state.mine, foe: b.state.foe, kind: setup.kind || 'wild' }); ui().plate?.('mine', false); ui().plate?.('foe', false); await wait(.35);
       if (foeHuman) { shoot('person', foeHuman); try { foeHuman.play('command'); } catch { /* same */ } await wait(.5); } await play(events);
       while (!b.over) {
         if (b.state.mustSwitch) { shoot('command'); await ui().message(null); const index = await ui().chooseSwitch(b.state.mine.party, true, b.state.mine.active); if (index != null) await play(b.choose({ type: 'switch', index })); continue; }
-        await ui().message(null); const pick = ui().commands(b); shoot('command'); model.mine?.play('idle'); let a = await pick; if (!a) continue; if (a.type === 'chime' && a.quality == null) { shoot('chime'); a = { ...a, quality: await ui().chimeGame(setup.difficulty) }; } fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; await play(b.choose(a));
+        await ui().message(null); const pick = ui().commands(b); shoot('command'); model.mine?.play('idle'); let a = await pick; if (!a) continue; if (a.type === 'chime' && a.quality == null) { shoot('ringing'); a = { ...a, quality: await ui().chimeGame(setup.difficulty, a.id) }; } fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; await play(b.choose(a));
       }
       result = b.result; await ui().message(null);
     } catch (err) { console.error('battle scene', err); result = b.result || 'fled'; } finally { leave(); }
@@ -135,8 +148,8 @@ export function createBattleScene(G) {
   function aside() { const c = G.camera, e = c.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1; for (const h of [heroHuman, foeHuman]) { if (!h) continue; const p = h.root.position, dx = p.x - c.position.x, dz = p.z - c.position.z, l = Math.hypot(dx, dz); h.root.visible = cam.shot?.name === 'person' || cam.shot?.name === 'wide' || l > (h.root.visible ? 2.7 : 3) || -(dx * e[8] + dz * e[10]) / fl < -.3; } }
   function update(dt) {
     if (!api.active) return; const d = G.vfx.dt, t = dt * fast; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= t) <= 0) { const q = timers[i]; timers.splice(i, 1); q.ok(); }
-    model.mine?.update(d); model.foe?.update(d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); G.vfx.applyShake(G.camera);
+    model.mine?.update(d); model.foe?.update(d); lean(model.mine, d); lean(model.foe, d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); G.vfx.applyShake(G.camera);
   }
-  const api = { run, update, active: false, last: null, director: cam, again, get models() { return model; }, shoot };
+  const api = { run, update, active: false, last: null, director: cam, again, /** The ground they fight on, for whatever grows there. */ get ring() { return api.active && spots ? { x: spots.center.x, z: spots.center.z, r: spots.mine.distanceTo(spots.foe) / 2 + 2.6 } : null; }, get models() { return model; }, shoot };
   return api;
 }

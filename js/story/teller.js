@@ -13,6 +13,7 @@
 //   story.errands()                -> [{ id, text, how }]            // smaller things somebody has asked for, for the story page
 //   story.flag(id) / flag(id,true), story.has('juno1 !forgot'), story.sync(), story.onEnter(zoneId)
 //   story.safe                     Set of flags worth a save the moment they go up, even in the middle of a scene
+//   book.onLine(text, who)         a chapter may do something the moment a line is said, before it is written out; if it returns true the lens stays where that left it
 //   story.dispose()                when the boat leaves: stop listening to the bus
 //
 // ENTITIES  story.entities is a fixed list; each frame show the ones whose visible() is true, at e.pos facing e.yaw.
@@ -93,9 +94,9 @@ export function createTeller(G, book) {
       const node = Array.isArray(n) ? { who: n[0], text: n[1], if: n[2] } : n;
       if (!has(node.if)) continue;
       if (node.who?.[0] === '@') { await cue(node.who.slice(1)); continue; }
-      if (book.follow && node.who) follow(node.who);
       const opts = node.choices?.filter((c) => has(c.if));
       G.bus.emit('story:line', { who: node.who });
+      const kept = await book.onLine?.(fill(node.text, more), node.who); if (!kept && book.follow && node.who) follow(node.who);
       const i = await ui().dialogue.say({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), choices: opts?.map((c) => fill(c.text, more)) });
       if (!opts) continue;
       const c = opts[i ?? 0]; if (!c) continue;
@@ -116,7 +117,7 @@ export function createTeller(G, book) {
     if (busy) return false;
     busy = true; G.bus.emit('story:scene', { on: true }); ui().hud?.prompt?.(null);
     try { await fn(); } finally {
-      await hush(); await G.cutscene?.(null);
+      await hush(); await book.offstage?.(); await G.cutscene?.(null);
       busy = false; G.bus.emit('story:scene', { on: false }); if (!leaving) refresh();
     }
     if (next) { const go = next; next = null; await go(); }
@@ -126,12 +127,13 @@ export function createTeller(G, book) {
   const after = (fn) => { next = fn; };
   /** Leave for another region as soon as this scene is over. The boat takes this whole story away with it. */
   const sail = (region) => { leaving = true; after(async () => { await G.travel?.(region); leaving = false; }); };
-  const shot = (look, from, secs = 1.2, exact = false) => { framed = null; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs, exact }) : null; };
+  let held = [], shots = 0; const hold = (...ids) => { held = ids; return true; }, holds = (id) => held.includes(id) || !!framed && [framed[0], ...framed[1]].some((q) => { const p = entities.find((e) => e.id === id && e.kind === 'npc' && e.visible())?.pos; return q && p && Math.hypot(q.x - p.x, q.z - p.z) < 0.6; });      // whom a picture of a chapter's own making already shows
+  const shot = (look, from, secs = 1.2, exact = false) => { framed = null; held = []; shots++; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs, exact }) : null; };
   /** You and somebody in one picture (and whoever else is named), faces clear of the words; far apart, it shows only them. See framing.js. */
   const frame = createFraming(G); let framed = null;
   const two = (b, secs = 1.2, ...more) => { const s = frame(G.player?.pos, v3(b), more.map(v3)); if (!s) return null; const done = shot(s.look, s.from, secs, true); framed = [b, more]; return done; };
   /** Whoever speaks is in the picture: the lens goes to them, unless it is already holding them. (Chapters that set book.follow.) */
-  const follow = (who) => { const p = entities.find((q) => q.id === who && q.kind === 'npc' && q.visible())?.pos; if (p && !(framed && [framed[0], ...framed[1]].some((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 0.6))) two(p, 0.9); };
+  const follow = (who) => { if (held.includes(who)) return; const p = entities.find((q) => q.id === who && q.kind === 'npc' && q.visible())?.pos; if (p && !(framed && [framed[0], ...framed[1]].some((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 0.6))) two(p, 0.9); };
   const turned = () => { if (busy && framed) two(framed[0], 0.25, ...framed[1]); };
   G.bus.on?.('resize', turned);   // the phone was turned in the middle of a talk
   const toast = (key, more, icon) => ui().toast(fill(TOASTS[key], more), { icon });
@@ -153,6 +155,8 @@ export function createTeller(G, book) {
     toast('salt', { n }, 'salt');
   };
   const heal = async () => { await G.healParty?.(); sfx('heal'); };
+  /** Mends whoever is hurt without being asked, and says so. */
+  const tend = async () => { if ((G.state.party || []).some((m) => m.status || m.hp < (m.stats?.vigor ?? 0))) { await heal(); toast('heal', {}, 'mend'); } };
 
   /* ---------------------------------------------------------------- battles */
   /** `at`: who you were talking to, so the two of you are framed again the moment the battle is over. */
@@ -256,7 +260,7 @@ export function createTeller(G, book) {
     dispose() { G.bus.off?.('resize', turned); },
   });
   return {
-    G, book, flag, has, list, ui, fill, starter, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, sail, shot, two, toast, setTime, setWeather, refresh, goal, giveItem, giveSalt, heal, battle, duel, chat,
+    G, book, flag, has, list, ui, fill, starter, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, sail, shot, hold, held: holds, shots: () => shots, frame, two, toast, setTime, setWeather, refresh, goal, giveItem, giveSalt, heal, tend, battle, duel, chat,
     openChest, takeShard, trade, entities, add, npc, trig, shards, chests, arm, settle, moved, story,
   };
 }

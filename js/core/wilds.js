@@ -1,10 +1,11 @@
 // Omens roaming the land: spawn around the player, wander, notice, charge or bolt.
 import * as THREE from 'three';
 import { OMENS } from '../data/omens.js';
+import { wildLevel } from '../data/foes.js';
 const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: 'calm', sulkie: 'curious', gorselope: 'shy', cairnling: 'calm', nettlewick: 'shy', tollkin: 'curious', stokit: 'curious',
   tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious' };
 const tmp = new THREE.Vector3(), BODY = 0.35;
-const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
+export const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
 export function createWilds(G, makeMon, pool) {
   const list = []; let cool = 2;
   const zoneAt = (x, z) => (G.world.zones || []).find((q) => q.contains(x, z));
@@ -29,8 +30,8 @@ export function createWilds(G, makeMon, pool) {
       if (!zone?.spawns?.length) continue;
       const h = G.world.heightAt(x, z); if (h < 0.25 || Math.abs(h - p.y) > 9) continue;
       const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
-      const s = pick(zone); if (!s) return;
-      const level = s.min + Math.floor(Math.random() * (s.max - s.min + 1)), model = pool.take(s.omen);
+      let s = pick(zone); for (let k = 0; s && k < 5 && !pool.count(s.omen); k++) s = pick(zone); if (!s) return;      // somebody whose body is ready, if there is one: making a new one stops the game for a moment
+      const level = wildLevel(s, G.state.region === 'vitrine' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), model = pool.take(s.omen);
       model.root.position.set(x, y, z); model.root.rotation.y = Math.random() * 6.283; G.scene.add(model.root); model.play('appear');
       list.push({ id: s.omen, mon: makeMon(s.omen, level), model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
     }

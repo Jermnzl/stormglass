@@ -17,7 +17,7 @@ const LABELS = [
   { text: 'The Mirage', short: 'The|Mirage', kind: 'zone', at: [POOL.x, POOL.z], n: [[44, 80], [2, 82]], e: [[36, 74], [8, 78]] },
   // whoever gave this bay its name, that name has been rubbed out of the paper, and nobody can say when. Read the first Keeper's book, and you can put it back yourself.
   { text: 'The Tidewife’s Bay', short: 'The Tidewife’s|Bay', kind: 'water', far: true, at: [8, 60], n: [[2, 70], [-10, -64], [60, 66]], e: [[10, 58], [8, -66], [30, 56]], rubbed: (f) => !f.vroom, hand: (f) => f.vroom },
-  { text: 'The slipway', kind: 'small', near: 1.8, at: [SLIPWAY.x, SLIPWAY.z] }, { text: 'The jetty', kind: 'small', near: 1.8, at: [(JETTY.x0 + JETTY.x1) / 2, JETTY.z] }, { text: 'Topmast', kind: 'small', near: 1.5, at: [TOPMAST.x, TOPMAST.z] }, { text: 'Boat-yard', kind: 'small', near: 1.8, at: [PLACES.boatyard.x, PLACES.boatyard.z] }, { text: 'Practice dune', kind: 'small', near: 2.2, at: [(PRACTICE.top[0] + PRACTICE.end[0]) / 2, (PRACTICE.top[1] + PRACTICE.end[1]) / 2] },
+  { text: 'The slipway', kind: 'small', near: 1.8, at: [SLIPWAY.x, SLIPWAY.z] }, { text: 'The jetty', kind: 'small', near: 1.8, at: [(JETTY.x0 + JETTY.x1) / 2, JETTY.z] }, { text: 'Topmast', kind: 'small', near: 1.5, at: [TOPMAST.x, TOPMAST.z] }, { text: 'Boatyard', kind: 'small', near: 1.8, at: [PLACES.boatyard.x, PLACES.boatyard.z] }, { text: 'Practice dune', kind: 'small', near: 2.2, at: [(PRACTICE.top[0] + PRACTICE.end[0]) / 2, (PRACTICE.top[1] + PRACTICE.end[1]) / 2] },
 ];
 const ONE = ['one', 'two', 'three', 'four', 'five'];
 

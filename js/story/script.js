@@ -763,7 +763,7 @@ export const STORY = [
 ];
 /** Who is who. Shown once you have met them. */
 export const PEOPLE = [
-  { id: 'oda', if: 'start', text: 'Bell-maker in Lowbell. Mends your omens and makes chimes.' },
+  { id: 'oda', if: 'start', text: 'Bell-maker in Lowbell. Mends your omens for free, and makes chimes.' },
   { id: 'kid', if: 'start', text: 'Eight years old. Found you on the beach.' },
   { id: 'juno', if: 'metJuno', text: 'Your rival. Looking for her big brother, Cal.' },
   { id: 'sable', if: 'metSable', text: 'One of the Unsworn. Used to be a famous champion.' },
@@ -781,11 +781,16 @@ export const WORDS = [
   { word: 'Bright and Dark', text: 'Once in a battle you can retell an omen’s story. Bright makes it hit harder. Dark makes it tougher, and its hits heal it.' },
   { word: 'The Lull', if: '!forgot', text: 'The gentle omen behind every twelfth wave. It calms the sea, so people can get home.' },
   { word: 'The Lull', if: 'forgot !vtell', text: 'The omen that the lamp burned. Everyone has forgotten it, except you.' },
-  { word: 'Keeper', text: 'Somebody who looks after a great lighthouse.' },
+  { word: 'Keeper', text: 'Somebody who looks after a great lamp.' },
   { word: 'The great lamps', if: 'metMaro !vtell', text: 'They have to be fed. Every few years each lamp burns an omen, and everyone forgets that omen.' },
   { word: 'The Unsworn', if: 'metSable', text: 'Champions who quit. They put lighthouses out, to save the omens.' },
   { word: 'Stormglass', text: 'Glass made by lightning. Bring the shards to Oda, and she makes chimes from them.' },
-  { word: 'Salt', text: 'Money. You win it in battles, and Bett takes it for medicine and chimes.' },
+  { word: 'Salt', text: 'Money. You win it in battles, and you can buy medicine and chimes with it.' },
+  { word: 'Healing', if: 'oath', text: 'Oda mends your omens for free, in her bell-yard in Lowbell. Look for the green flag on your map.' },
+  { word: 'Vigour', text: 'How much strength an omen has left. When it’s all gone, the omen falls.' },
+  { word: 'Might and guard', text: 'Might is for hitting with claws, horns and rocks. Guard makes those blows hurt less.' },
+  { word: 'Focus and ward', text: 'Focus is for hitting with light, sound, fire and water. Ward makes those blows hurt less.' },
+  { word: 'Pace', text: 'How quick an omen is. The quicker one goes first.' },
   { word: 'The Wrackline', text: 'The long beach between the town and the lighthouse.' },
 ];
 

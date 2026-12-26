@@ -65,7 +65,7 @@ export function chartPage(kit, maps, ctx) {
   function letter(V) {
     const g = cv.getContext('2d'), out = [], z = v.k / home.k, M = maps.walked(), c = maps.log(), keep = [], side = home.a ? 'e' : 'n', t = tools.getBoundingClientRect(), r0 = view.getBoundingClientRect(); g.setTransform(1, 0, 0, 1, 0, 0);
     if (t.width && t.right > r0.left && t.left < r0.right && t.bottom > r0.top && t.top < r0.bottom) { const a = rect(tools), b = rect(view); keep.push([a.left - b.left - 7, a.top - b.top - 7, a.left - b.left + a.width + 1, a.top - b.top + a.height + 1]); }
-    { const [x, y] = meOn(V); keep.push([x - 14, y - 14, x + 14, y + 14]); } for (const m of all) { const [x, y] = V.at(m.x, m.z), big = ['story', 'ask', 'errand'].includes(m.kind); if (big) keep.push([x - 11, y - 32, x + 11, y + 4]); else if (m.kind === 'person' && z > 1.6) keep.push([x - 9, y - 17, x + 9, y + 2]); }
+    { const [x, y] = meOn(V); keep.push([x - 14, y - 14, x + 14, y + 14]); } for (const m of all) { const [x, y] = V.at(m.x, m.z), big = ['story', 'ask', 'errand', 'heal'].includes(m.kind); if (big) keep.push([x - 11, y - 32, x + 11, y + 4]); else if (m.kind === 'person' && z > 1.6) keep.push([x - 9, y - 17, x + 9, y + 2]); }
     { const o = options(), [x, y] = V.at(...o.rose), r = o.roseSize * (1 + (z - 1) * 0.35) + 4; keep.push([x - r, y - r, x + r, y + r]); }
     const soft = R.soft(V);
     const lay = (L, kind, spots, ink, must) => {
@@ -98,9 +98,9 @@ export function chartPage(kit, maps, ctx) {
     for (const s of [wide, fine]) if (s) { const q = v.k / s.V.k, [X, Y] = V.at(...s.V.back(0, 0)); if (s === wide && fine && fine.V.k === v.k && Math.abs(fine.V.cx - v.cx) + Math.abs(fine.V.cz - v.cz) < 1e-6) continue; g.drawImage(s.c, X, Y, s.V.w * q, s.V.h * q); }
     g.textAlign = 'center'; g.lineJoin = 'round';
     for (const L of shown) if (L.kind === 'deep') letters(g, V, L);
-    const s = clamp(0.95 * (v.k / 1.9) ** 0.3, 0.92, 1.35), order = { person: 1, ask: 3, errand: 3, story: 4 }, off = [];
+    const s = clamp(0.95 * (v.k / 1.9) ** 0.3, 0.92, 1.35), order = { person: 1, heal: 2, ask: 3, errand: 3, story: 4 }, off = [];
     for (const m of [...all].sort((a, b) => (order[a.kind] || (a.found ? 0 : -1)) - (order[b.kind] || (b.found ? 0 : -1)) || a.z - b.z)) {
-      const [X, Y] = V.at(m.x, m.z), pin = ['story', 'ask', 'errand'].includes(m.kind); if (X < 12 || Y < 12 || X > w - 12 || Y > H - 6) { if (pin) off.push([m, X, Y]); continue; }
+      const [X, Y] = V.at(m.x, m.z), pin = ['story', 'ask', 'errand', 'heal'].includes(m.kind); if (X < 12 || Y < 12 || X > w - 12 || Y > H - 6) { if (pin) off.push([m, X, Y]); continue; }
       maps.mark(g, m.kind === 'person' && z < 1.6 ? { ...m, kind: 'folk' } : m, X, Y, pin ? 1.5 : s);
     }
     for (const L of shown) if (L.kind !== 'deep') letters(g, V, L);
@@ -161,9 +161,9 @@ export function chartPage(kit, maps, ctx) {
 
   /* ---------------------------------------------------------------- the legend */
   const key = (kind, s = 2, y = 40, m = {}) => { const c = make(44, 44), g = c.getContext('2d'); maps.mark(g, { kind, ...m }, 22, y, s); c.className = 'keypic'; c.setAttribute('aria-hidden', 'true'); return c; };
-  const count = (kind, n, of, name) => h('li', key(kind, 2.9, 36), h('span', h('b', `${n} of ${of}`), ` ${name}`)), line = (kind, name, s, y) => h('li.' + kind, key(kind, s, y), h('span', name));
+  const count = (kind, n, of, name) => h('li', key(kind, 2.9, 36), h('span', h('b', `${n} of ${of}`), ` ${name}`)), line = (kind, name, s, y) => h('li.sign-' + kind, key(kind, s, y), h('span', name));
   const wants = all.some((m) => m.kind === 'ask'), owed = all.some((m) => m.kind === 'errand'), F = R.finds, tally = (k, list) => count(F[k].kind, list?.length || 0, F[k].of, F[k].many), side = h('div.legend', h('ul.tally', tally('stone', st.stones), tally('shard', st.shards), tally('chest', st.chests)),
-    h('ul.signs', line('you', 'You', 2, 23), goal && line('story', 'Errand', 2.1, 41), wants && line('ask', 'Someone to ask', 2.1, 41), owed && line('errand', 'A kindness owed', 2.1, 41), all.some((m) => m.kind === 'person') && line('folk', 'Townsfolk', 3.1, 37), line('chestless', 'Not found yet', 2.9, 36), R.options(G, maps.log()).wind && line('wind', 'Wind to ride', 3, 36)));
+    h('ul.signs', line('you', 'You', 2, 23), goal && line('story', 'Errand', 2.1, 41), all.some((m) => m.kind === 'heal') && line('heal', 'Healer', 2.1, 41), wants && line('ask', 'Someone to ask', 2.1, 41), owed && line('errand', 'A kindness owed', 2.1, 41), all.some((m) => m.kind === 'person') && line('folk', 'Townsfolk', 3.1, 37), line('chestless', 'Not found yet', 2.9, 36), R.options(G, maps.log()).wind && line('wind', 'Wind to ride', 3, 36)));
   function describe() { return R.about + (maps.walked().canvas ? ' Ground you have not walked is only in pencil.' : ''); }
   const task = !errand.text ? null : goal ? h('button.errand.cut', { 'aria-label': `Your errand: ${errand.text}. Show it on the chart.`, onclick: () => { if (v) { kit.sfx('ui_move'); lookAt(goal); } } }, errand.text) : h('p.errand.cut', errand.text);
   return [h('header.chartat', h('h2', R.name), task), h('div.charting', view, side, tools)];

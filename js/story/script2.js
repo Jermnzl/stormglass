@@ -8,7 +8,7 @@
 //   Everybody here has their own way of losing somebody. Posy writes it down. Rhona laughs. Old Brack waits. Noor counts cups. Juno shouts.
 //
 // Stage directions stand among the lines: ['@name'] (js/story/two.js, `cues`; a person's name alone turns the camera to them).
-// More tokens than chapter one has: {board} how to get on the slipboard with whatever you play on, {partner} your first omen as it is called now, {par} Tully's best time
+// More tokens than chapter one has: {board} how to get on the slipboard with whatever you play on, {steer} how to turn it, {partner} your first omen as it is called now, {par} Tully's best time
 import * as ONE from './script.js';
 
 /** Everybody, both chapters. The first chapter's list is added to, not copied: the interface reads either. */
@@ -106,7 +106,8 @@ export const SCENES = {
     ]),
     ['noor', 'She laughs, and she holds up an empty collar. Then she asks if you know whose it was.'],
     ['noor', 'Nobody ever does. So she lets them go, and she waits for the next one.'],
-    ['noor', 'If your omens get hurt, bring them to me. A bucket from the bottom of the well puts most things right.'],
+    ['noor', 'If your omens get hurt, bring them to me. I’ll mend them for free, as often as you like.'],
+    ['noor', 'A bucket from the bottom of the well puts most things right. The green flag on your map is me.'],
   ],
 
   // 3 vboard
@@ -122,7 +123,7 @@ export const SCENES = {
     ['tully', 'If you can do that, you can keep the board. I don’t want money. Just tell people who made it.'],
   ],
   hoopsAsk: [
-    ask('tully', 'Ready? To turn, you lean. Lean the way you want to go.', [
+    ask('tully', 'Ready? {steer} to lean, and lean the way you want to go.', [
       { text: 'Ready!', id: 'go' },
       { text: 'In a minute.', id: 'later', then: [['tully', 'All right! Take your time! I’ll just stand here. Bouncing.']] },
     ]),
@@ -407,7 +408,7 @@ export const SCENES = {
 
   // 8 vharrow
   readyAsk: [
-    ask('posy', 'I’ve mended your omens. Will you stay here with me, for a bit?', [
+    ask('posy', 'I’ll mend your omens. And will you stay here with me, for a bit?', [
       { text: 'I’m staying.', id: 'go' },
       { text: 'I’ll be back in a minute.', id: 'later', then: [['posy', 'All right. Quick, though. Please.']] },
     ]),
@@ -460,7 +461,7 @@ export const SCENES = {
     { text: 'Go and rest first.', id: 'later', then: [['posy', 'I’ll read her my notes! ALL of them! That’ll take ages!']] },
   ])],
   rhonaWin: [
-    [null, 'Glarion lies down. The fire in its ribs sinks to a glow.'],
+    [null, 'Glarion lies down. The fire in his ribs sinks to a glow.'],
     ['@rhona'], ['rhona', 'Ha. …Well. There it is. You’ve won, cub.'],
     ['rhona', 'I won, too. Three times. Now look up, and see what you get for it.'],
   ],
@@ -566,7 +567,7 @@ export const SCENES = {
   ],
   caravan: [
     [null, 'The caravan comes in at midnight. Forty people, all of them grey with dust, and all of them safe.'],
-    [null, 'The woman driving the first cart opens her eyes at last. She looks just like Tully.'],
+    [null, 'The woman driving the first cart rubs the dust from her eyes. She looks just like Tully. It’s Tully’s mum.'],
     [null, 'They all saw the light. And somehow, they all heard the story.'],
     ask(null, 'The smallest one walks right up to you. “Who’s the Lull?” she says. “Tell it again.”', [
       { text: '“There was once an omen called the Lull…”' },
@@ -928,6 +929,7 @@ export const HOME = {
     { if: 'vsail !vend', says: [[['fisher', 'A place with no sea? What do they fish for? …Oh. Oh, that’s awful.']]] },
   ],
   gran: [
+    { if: 'vend !odaTold', says: [[['gran', 'You’ve got news, love, I can tell. Go and see Oda first. She’s been listening for you.']]] },
     { if: 'odaTold', says: [
       [['gran', 'I got to the end of my song today, love. I’d forgotten what it feels like, to get to the end.']],
       [['gran', 'My Edric always came home on the twelfth wave. I’d lost that bit. Fancy losing that bit.']],
@@ -963,7 +965,10 @@ export const HOME = {
 export const EXTRAS = {
   // the boat, both ways
   boatOut: [
-    ask('finch', 'Back to the Vitrine? The dog’s already on board.', [
+    ['finch', 'The wind’s good. And the dog’s already on board.', '!vjuno'],
+    ['finch', 'The wind’s good. And the dog’s already on board.', 'vdogDone'],
+    ['finch', 'The wind’s good. But I still haven’t got my dog back. He’s out in that desert somewhere.', 'vjuno !vdogDone'],
+    ask('finch', 'Shall I take you back to the Vitrine?', [
       { text: 'Yes, let’s go.', id: 'go', then: [['finch', 'Mind the third plank. And the cook.']] },
       { text: 'Not yet.', id: 'later', then: [['finch', 'Whenever you like. The desert isn’t going anywhere.']] },
     ]),
@@ -984,9 +989,9 @@ export const EXTRAS = {
   ],
   vhealed: [['noor', 'There. Good as wet.']],
   noorDone: [['noor', 'Use it before you need it. That’s my advice about most things.']],
-  glass4: [['noor', 'Four shards of stormglass. I used to blow glass, when the Kiln was open. Give me a minute.']],
+  glass4: [['noor', 'Four shards of stormglass! Oda Quill makes chimes out of those. I’ve got some of hers. I’ll swap you.']],
   glass8: [
-    ['noor', 'Eight! My hands still remember how. I wasn’t sure they would.'],
+    ['noor', 'Eight! I used to blow glass, when the Kiln was open. My hands still remember how.'],
     ['noor', 'These are noonglass chimes. Not many omens say no to one of those.'],
   ],
   glass12: [
@@ -1047,7 +1052,7 @@ export const EXTRAS = {
   ],
   raceBest: [['tully', '{secs} seconds! That’s your best EVER! I’ve got to go and make a faster board.']],
   raceGood: [['tully', '{secs} seconds! Still faster than me. I’m fine about it. I’m FINE.']],
-  raceSlow: [['tully', '{secs} seconds! Mine’s {par}. Stay low, and don’t turn so much. Again?']],
+  raceSlow: [['tully', '{secs} seconds! Mine’s {par}. Keep pushing forward, and don’t turn so much. Again?']],
   raceMissed: [['tully', 'You missed {n} of the gates! You have to go THROUGH them. That’s sort of the point.']],
   raceQuit: [['tully', 'You stopped! Did you fall off? Did it hurt? Can I see?']],
   // battles again, for fun
@@ -1108,7 +1113,7 @@ export const LOOKS = {
   crates: [
     { if: 'vend', says: [[null, 'Empty crates, all the way up to the roof. Somebody has drawn a happy face on each one.']] },
     { if: 'vsable', says: [[null, 'Hundreds of little boxes, all open. There are scratches on the inside of the lids.']] },
-    { if: '', says: [[null, '“LIVE OMENS, FOR THE LAMPS.” Something inside it sneezes.']] },
+    { if: '', says: [[null, 'The label says “LIVE OMENS, FOR THE LAMPS”. Something in the nearest crate sneezes.']] },
   ],
   cage: [{ if: '', says: [[null, 'An iron cage, with a big book inside it. The lock is a round glass eye, like the one on the door.']] }],
   biscuit: [{ if: '', says: [[null, 'Biscuit leans on your leg, with his whole weight. Then he bites your bootlace.']] }],
@@ -1147,6 +1152,7 @@ export const OBJECTIVES = {
   vcage: 'Read the order book',
   vkiln: 'Warn Posy, up at the Burning Glass',
   vkeeper: 'See what Posy wants to show you',
+  vnotes: 'Read the four notes on the wall',
   vstorm: 'Stand by Posy, next to the lamp',
   vharrow: 'Tell the lamp a story',
   vtell: 'Tell Old Brack about the Tidewife',
@@ -1167,8 +1173,9 @@ export const HOW = {
   vdoor: 'The door is open. Go in, and find out what’s in the crates.',
   vsable: 'The order book is in the cage, at the back of the Kiln. Turn the mirrors to light up its glass eye.',
   vcage: 'The cage is open, at the back of the Kiln. The book says where every crate goes.',
-  vkiln: 'The Lioness is going to break the lamp tonight! The stair up the high rock is just south of the Kiln.',
+  vkiln: 'The Lioness is going to break the lamp tonight! Go back through Echo Cut. The stair up the high rock is south-east of there.',
   vkeeper: 'Talk to Posy, at the top of the stair.',
+  vnotes: 'They’re on the far wall of Posy’s room. Walk up to them, and have a look.',
   vstorm: 'Talk to Posy when you’re ready. She mends your omens first. It’s the hardest battle yet.',
   vharrow: 'The lamp is out, and the caravan is lost in the dark.',
   vtell: 'He’s in his boat on the dry sea bed, just west of Drydock. Tell him why the sea went out.',
@@ -1183,7 +1190,7 @@ export const ERRANDS = [
   { id: 'race', if: 'vjuno !vraceWon', text: 'Beat Tully’s time', how: 'Talk to Tully in the boatyard, or ring the bell on top of the Topmast, the highest dune.' },
   { id: 'shards', if: 'vtown', count: 'shards', of: 12, text: 'Find stormglass shards', how: 'Noor used to blow glass. Take her four, eight or twelve, and see what she makes.' },
   { id: 'oda', if: 'vend !odaTold', text: 'Tell Oda about the Lull', how: 'Captain Finch can sail you home to Gannet’s Rest. Oda is in her bell-yard.' },
-  { id: 'names', if: 'vend !name4', text: 'Visit Posy', how: 'She tells the lamp a story every night, and sometimes it gives her back a name.' },
+  { id: 'names', if: 'vend !name4', text: 'Visit Posy', how: 'She’s up at the Burning Glass. Now and then the lamp gives her back a lost name, so look in more than once.' },
 ];
 
 export const STORY = [
@@ -1202,7 +1209,7 @@ export const STORY = [
 ];
 export const PEOPLE = [
   { id: 'finch', if: 'metFinch', text: 'Captain of the Patient Anne. You saved her ship, so she takes you wherever you like.' },
-  { id: 'noor', if: 'vtown', text: 'Looks after the well in Drydock. Mends your omens.' },
+  { id: 'noor', if: 'vtown', text: 'Looks after the well in Drydock. Mends your omens for free.' },
   { id: 'tully', if: 'metTully', text: 'Thirteen. Builds boats in a town with no sea, and slipboards for the dunes.' },
   { id: 'brack', if: 'vtown', text: 'Eighty years old. Sits in his boat on the sand, waiting for the tide.' },
   { id: 'crispin', if: 'vtown', text: 'Bett Crake’s brother. Sells things from a cart. Proud of his moustache.' },
@@ -1210,8 +1217,10 @@ export const PEOPLE = [
   { id: 'rhona', if: 'vlioness', text: 'The Lioness, one of the Unsworn. Used to be a champion.' },
 ];
 export const WORDS = [
+  { word: 'Healing', if: 'vland', text: 'In the Vitrine, Noor mends your omens for free, by the well in Drydock. On Gannet’s Rest, Oda does. Look for the green flag on your map.' },
   { word: 'The Vitrine', if: 'vsail', text: 'The desert of sand and glass. It used to be a bay.' },
-  { word: 'Slipboard', if: 'vtown', text: 'A board for riding on soft sand. It’s fastest downhill.' },
+  { word: 'Slipboard', if: 'vtown', text: 'A board for riding on soft sand. It’s fastest downhill. It won’t run in town, or on rock.' },
+  { word: 'Stormglass', if: 'vland', text: 'Glass made by lightning. In the Vitrine, take the shards to Noor. On Gannet’s Rest, take them to Oda.' },
   { word: 'The Burning Glass', if: 'vtown', text: 'The great lamp of the Vitrine. At night, the caravans steer by it.' },
   { word: 'The Kiln', if: 'vjuno', text: 'An old glassworks. Crates of omens were sent from there to all the lamps.' },
   { word: 'The candle with three wicks', if: 'vbook', text: 'The stamp on every crate and every order. Nobody knows whose it is.' },

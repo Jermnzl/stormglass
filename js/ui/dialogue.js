@@ -1,5 +1,5 @@
 // Speech on torn sailcloth. The words type themselves out; press to finish the line, press again for the next.
-import { h, clear, every, clamp } from './dom.js';
+import { h, clear, curl, every, clamp } from './dom.js';
 import { icon } from './icons.js';
 import { CAST } from './lore.js';
 
@@ -23,7 +23,7 @@ export function createDialogue(kit) {
 
   function say(line) {
     openPanel();
-    const c = CAST[line.who], full = line.text, talk = !!line.who;
+    const c = CAST[line.who], full = curl(line.text), talk = !!line.who;
     el.classList.toggle('narr', !talk); el.classList.toggle('black', !talk && kit.dark?.() > 0.97); el.classList.remove('asking'); aloud.textContent = (talk ? `${line.name || c?.name || ''}: ` : '') + full; who.hidden = face.hidden = !talk; clear(choices); more.hidden = true;
     if (talk) { clear(who, line.name || c?.name || ''); if (speaking !== line.who) clear(face, pics.person(line.who)); } speaking = line.who || null;
     const rate = { 1: 26, 2: 46, 3: 120 }[kit.setting('textSpeed', 2)];

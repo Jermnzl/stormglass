@@ -15,6 +15,8 @@ import * as BOOK from './script2.js';
 import * as ITEMS from '../data/items.js';
 import { displayName } from '../data/omens.js';
 import { createTeller } from './teller.js';
+import { createActing } from './acting.js';
+import { createCaravan } from '../vfx/caravan.js';
 
 const { SCENES, EXTRAS, STONES, LOOKS, CARDS, HOME, ERRANDS } = BOOK;
 export const BEATS = ['vsail', 'vland', 'vtown', 'vboard', 'vjuno', 'vposy', 'vkiln', 'vkeeper', 'vharrow', 'vtell', 'vend'];
@@ -29,9 +31,9 @@ const aboard = async (G, to) => (G.ui.travel ? G.ui.travel(to) : true);
 
 /* ==================================================================== the Vitrine */
 export function createStory(G) {
-  const book = { ...BOOK, region: 'vitrine', beats: BEATS, objective, tick, cues: {}, tokens: { board: () => ({ touch: 'Tap the board button', gamepad: 'Press the left shoulder button' }[G.input?.device] || 'Press B'), partner, par: () => par() } };
+  const book = { ...BOOK, region: 'vitrine', beats: BEATS, objective, tick, cues: {}, tokens: { board: () => ({ touch: 'Tap the board button', gamepad: 'Press the left shoulder button' }[G.input?.device] || 'Press B'), steer: () => ({ touch: 'Push the stick', gamepad: 'Push the left stick' }[G.input?.device] || 'Press A or D'), partner, par: () => par() } };
   const t = createTeller(G, book), { flag, has, list, ui, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, shot, two, toast, setTime, setWeather, refresh, goal, giveItem, heal, battle, duel, chat, add, trig, arm } = t;
-  let falls = 0, called = true, mirage = -1, tale = null, tide = null;
+  let falls = 0, called = true, mirage = -1, tale = null, tide = null, looking = false, telling = false, caravan = null; const shown = { hare: false, kite: null, mirror: false, free: 0 };      // looking: loose in Posy's room, with something to read. telling: they are all sitting round you. shown: who is only there for a few lines
   const par = () => Math.round(G.race?.par || 40), storming = () => flag('vstorm') && !flag('vtell');
   /** Your first omen as it is called today; if it is resting on the isle, whoever walks in front. */
   function partner() { const own = LINES[t.starter()], party = G.state.party || [], m = party.find((q) => own.includes(q.id)) || party[0]; return m ? displayName(m) : 'your first one'; }
@@ -42,11 +44,13 @@ export function createStory(G) {
   const wind = (id) => G.audio?.ambience?.(id);
   /** Back to whatever plays here when nobody is talking. */
   const air = () => { const p = G.player?.pos; music(G.region?.song?.(p && G.world?.zoneAt?.(p.x, p.z)?.id, G.state.time ?? 12, flag) || 'vroute'); wind(G.region?.ambience || 'wind'); };
-  const act = (id, clip) => G.props?.get?.(id)?.actor?.play?.(clip);
   const wait = async (secs) => { await ui().wait?.(secs); };
   /** Drive something from 0 to 1 while everybody waits. */
   const over = async (secs, fn) => { for (let k = 0; k < 1 && ui().wait; k += 0.05 / secs) { fn(clamp(k)); await wait(0.05); } fn(1); };
-  const evening = (h) => setTime(Math.max(G.state.time ?? 0, h));
+  /** Not before this hour. If that is a long way off, the light changes behind shut eyes. */
+  const evening = async (h) => { const now = G.state.time ?? 0; if (now >= h) return; const far = h - now > 0.6; if (far) await ui().fade(1, 0.35); setTime(h); if (far) { act.pose('glarion', prowling() ? 'sleep' : null); await wait(0.25); await ui().fade(0, 0.6); } };
+  /** Turn to where the way goes on, and the lens behind you. */
+  const outward = (p) => { const me = G.player?.pos; p = v3(p); if (!me || !p) return; G.player.face?.(p); if (G.cam) G.cam.yaw = Math.atan2(p.x - me.x, p.z - me.z) + Math.PI; };
   const lampwise = () => { G.world?.setLampColour?.(flag('vtell') ? LAMP_TOLD : flag('vstorm') ? LAMP_LOW : null); G.world?.setBeacon?.(!flag('vharrow') || flag('vtell')); };
 
   /* ---------------------------------------------------------------- places this chapter works out for itself */
@@ -54,54 +58,95 @@ export function createStory(G) {
   /** A point `k` of the way from one place to another. */
   const between = (a, b, k, y = 0) => { a = v3(a); b = v3(b); return a && b && { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k + y, z: a.z + (b.z - a.z) * k }; };
   /** A thing you are bending over: seen past you, from whichever side is free. up: how high the middle of it is. */
-  function peek(p, up, secs = 0.7) {
-    const q = v3(p), me = G.player?.pos, W = G.world, T = G.THREE; if (!q || !me) return null; const a0 = Math.atan2(me.x - q.x, me.z - q.z), at = (d) => ({ x: q.x + Math.sin(a0 + d) * 2.3, y: q.y + up + 1.1, z: q.z + Math.cos(a0 + d) * 2.3 }), look = { x: q.x, y: q.y + up - 0.3, z: q.z }, V = (o, y = 0) => new T.Vector3(o.x, o.y + y, o.z);
-    const free = (l) => { const f = V(l, -0.3); W.resolve(f, 0.25, -9); return Math.hypot(f.x - l.x, f.z - l.z) < 0.02 && W.raycastCamera(V(l), V(look)) > 1.8; }; return shot(look, at((T && W.resolve && W.raycastCamera && [0.9, -0.9, 1.3, -1.3, 0.6, -0.6, 1.8, -1.8].find((d) => free(at(d)))) ?? 0.9), secs, true);
+  function peek(p, up, secs = 0.7, r = 2.3) {
+    const q = v3(p), me = G.player?.pos, W = G.world, T = G.THREE; if (!q || !me) return null; const a0 = Math.atan2(me.x - q.x, me.z - q.z), at = (d) => ({ x: q.x + Math.sin(a0 + d) * r, y: q.y + up + (r > 2 ? 1.1 : 0.8), z: q.z + Math.cos(a0 + d) * r }), look = { x: q.x, y: q.y + up - 0.3, z: q.z }, V = (o, y = 0) => new T.Vector3(o.x, o.y + y, o.z);
+    const free = (l) => { const f = V(l, -0.3); W.resolve(f, 0.25, -9); return Math.hypot(f.x - l.x, f.z - l.z) < 0.02 && W.raycastCamera(V(l), V(look)) > r * 0.78; }; return shot(look, at((T && W.resolve && W.raycastCamera && [0.9, -0.9, 1.3, -1.3, 0.6, -0.6, 1.8, -1.8].find((d) => free(at(d)))) ?? 0.9), secs, true);
   }
   const door = () => v3(P().glassDoor) || v3(P().arena), flame = () => v3(P().lamp) || rise(door(), 17);
   const pool = () => v3(P().mirage) || off(P().topmast, 14, 20), desk = () => v3(P().book) || off(P().kilnHall, 3, -3);
+  const tells = () => telling || flag('vtell'), stage = (x, z) => off(door(), -z, x);                                      // where everybody is once you sit down to tell it, and from then on. stage: metres east of her door, and south of it
   const seat = () => off(door(), 1.1, -3.4);                                                                        // where you sit to tell it: in front of the lamp, a little to one side
   const ashore = () => off(P().landing || P().spawn, -1.5, 1.7);                                                    // Juno, off the boat before anybody else
   const watcher = () => { const s = npcAt('sable', 'kilnHall'); return s && flag('vsable') ? { ...s, x: s.x - 4.3, z: s.z + 0.7 } : s; };                // Sable, once you are done with each other: in the middle of the hall, out of the way of the last mirror
-  const study = () => (flag('vkeeper') && !flag('vroom') && P().room ? off(P().room, 0.4, 1.2) : { ...off(door(), -0.4, -1.5), ry: door().ry + Math.PI });       // Posy among her notes, or beside her lamp, looking out over the sand
+  const study = () => (flag('vkeeper') && !flag('vroom') && P().room ? off(P().room, 1.3, 1.3) : { ...(tells() ? stage(-2.3, 1.5) : stage(-3.5, 3.8)), ry: door().ry + Math.PI });       // Posy among her notes; at the head of her old tortoise; or beside her lamp, looking out over the sand
   const lair = () => off(P().kilnYard, 0, -6.5), prowl = () => off(P().kilnYard, 1.9, -4);                          // the lion across your way out of the Kiln, and Rhona beside it
-  const ledge = () => npcAt('junoTop', 'arena', -2, 2);                                                             // Juno, up by the lamp
-  const challenger = () => { const a = off(P().arena, 0, flag('vharrow') ? 3 : -2.4); return a && { ...a, ry: 1.57 }; };      // at the head of the stair; later, closer to the light
+  const ledge = () => (tells() ? stage(-3.6, -2.8) : npcAt('junoTop', 'arena', -2, 2));                                                             // Juno, up by the lamp
+  const challenger = () => { const a = tells() ? stage(-7.2, 1.8) : off(P().arena, 0, flag('vharrow') ? 3 : -2.4); return a && { ...a, ry: 1.57 }; };      // at the head of the stair; later, closer to the light
   const boat = () => { const b = v3(P().brack), n = npcAt('brack', 'landing', 16, 16); return b ? { ...n, x: b.x, y: b.y, z: b.z, ry: b.ry || n.ry } : n; };
   const strand = (side, fwd) => { const b = boat(); return { ...off(b, side, fwd) }; };                             // on the dry sand round Brack's boat
   const dogLost = () => flag('vjuno') && !flag('vdogDone'), prowling = () => (flag('vkiln') && !flag('vlioness') && !flag('vkeeper')) || (flag('vlion') && !flag('vshore'));
 
+  /** The lens lower or higher in an upright picture, where the words take the lower third. */
+  const low = (tall, wide) => ((G.camera?.aspect || 1.6) < 1 ? tall : wide); let lit1 = false;
+  /** Right behind you, looking up at the glass, with room for the words. */
+  const glass = (secs = 0.9) => { const s = seat(), f = flame(), k = low(1.36, 0.82); if (s && f) { const from = { x: s.x - (f.x - s.x) * k, y: s.y + 1, z: s.z - (f.z - s.z) * k }; shot(between(from, { ...f, y: s.y + (f.y - s.y) * low(0.57, 0.62) }, 0.3), from, secs, true); } return t.hold('hero'); };
+  /** Things that are there for a few lines only. */
+  const nearDesk = () => { const d = desk(), h = v3(P().kilnHall), a = Math.atan2(h.x - d.x, h.z - d.z), V = G.THREE; for (const [q, r] of [[0, 0], [2.4, 0.5], [-2.4, 0.5], [0, 0.6], [0.8, 1.15], [-0.8, 1.15]]) { const p = { x: d.x + Math.sin(a + q) * r, y: d.y, z: d.z + Math.cos(a + q) * r }, me = G.player?.pos; if (me && Math.hypot(me.x - p.x, me.z - p.z) < 0.7) continue; if (V && G.world.resolve) { const g = new V.Vector3(p.x, p.y + 0.2, p.z); G.world.resolve(g, 0.35, -1); if (Math.hypot(g.x - p.x, g.z - p.z) > 0.05) continue; } return p; } return off(d, 1, 1); };
+  const kids = (n, f) => [...Array(n)].map((_, i) => f(i, i / Math.max(1, n - 1)));
+  const places = {
+    lair, notes: (k) => { const r = v3(P().room); if (!r) return null; if (k === 1.5) return { x: r.x + 3.7, y: r.y + 2.2, z: r.z }; const [a, h] = [[-0.72, 2.5], [-0.24, 2.05], [0.26, 2.55], [0.74, 2.1]][k]; return { x: r.x + Math.cos(a) * 3.74, y: r.y - 0.17 + h, z: r.z - Math.sin(a) * 3.74 }; },       // the four that matter, as js/vitrine/tower.js hangs them
+    eyeAt: () => v3(G.world?.eyes?.find((e) => e.opens === 'kiln')), mirrorAt: () => v3(G.world?.mirrors?.find((m) => m.puzzle === 'yard')), glass, seat, strand,
+    /** The land you have come to, over your shoulders: the dry sea bed, and the town at the end of it. */
+    townward: () => { const l = v3(P().landing); return [{ x: l.x + 30, y: l.y + 3.6, z: l.z - 20.6 }, { x: l.x - low(3.4, 1.8), y: l.y + 2.5, z: l.z + low(4, 2.8) }]; },
+    /** The desert at night, from the edge of the rock. */
+    sea: () => { const a = v3(P().arena); return [{ x: a.x - 70, y: a.y - 7, z: a.z - 4 }, { x: a.x - 9.6, y: a.y + 2.6, z: a.z - 6.4 }]; },
+    /** Old Brack's boat and everybody round it. 1: from the side, with the water coming in. */
+    harbour: (k) => { const b = boat(); return k ? [{ x: b.x - 0.6, y: b.y + 0.5, z: b.z }, { x: b.x - 2.6, y: b.y + 2.3, z: b.z + low(10.5, 9) }] : [{ x: b.x + 1.2, y: b.y + low(0.5, 1), z: b.z + 1.2 }, { x: b.x - low(8.6, 7), y: b.y + 2.7, z: b.z - low(3.4, 2.8) }]; },
+    stair: () => off(P().arena, 0, -5), telling: tells, dark: () => !lit1, lionUp: () => { act.play('glarion', 'roar'); hear('lion', 'halcyr', { vol: 0.6 }); },
+    hare: (on) => { if (on !== undefined) { shown.hare = on; t.moved(); } return shown.hare; }, mirror: (on) => { shown.mirror = on; t.moved(); },
+    kite() { shown.kite ||= nearDesk(); t.moved(); const k = shown.kite; act.look('hero', rise(k, 0.4)); peek(k, low(0.45, 0.65), 0.9, 1.5); return t.hold(); },       // close by: there is not much room in a cage
+    /** The last of the crates: three of them run for the door, past the two of you and out into the sun. */
+    loose() {
+      const d = v3(P().kilnDoor), h = v3(P().kilnHall); if (!d || !h) return false; shown.free = 1; t.moved(); sfx('chest', { vol: 0.6 }); act.mood('sable', 'joy');
+      for (const [k, s] of [[2, 0.15], [3, 0.55], [4, 1]]) ui().wait?.(s)?.then(() => { if (shown.free) { shown.free = k; t.moved(); } });
+      act.look(['sable', 'hero'], rise(d, 1)); return act.view({ x: d.x + 0.6, y: d.y + low(0.2, 0.7), z: d.z - 0.6 }, { x: h.x + 1.5, y: h.y + 1.7, z: h.z - 0.4 }, 0.9);
+    },
+    /** She goes over to Rhona with a pin in her hand. */
+    pin: () => { const r = challenger(); act.mark('posy', { ...stage(-6.4, 2.3), ry: -1 }); return r; },
+    toLamp: () => [[stage(-2.4, 4.2), { ...stage(-1.2, 2.8), ry: -1.57 }], [stage(-3.4, 2.6), { ...stage(-2.3, 1.5), ry: -1.57 }]],
+    /** road: down below, coming in out of the dark. ring: up here, sitting round you. */
+    caravan(how) {
+      if (!G.THREE || !G.scene) return false; try { caravan ||= createCaravan(G); } catch (e) { console.warn('the caravan', e); return true; }
+      if (how === 'road') { const r = G.world.layout?.RUNS?.find((q) => q.id === 'to the stair')?.pts.slice(1) || [[46, 1.4], [67, 11.4]]; caravan.road([[23, -15], ...r.map(([x, z]) => [x, z])], 8); shot(act.pt(60, 8.6, low(0.9, 1.6)), act.pt(72.6, 12.6, 2.2), 0, true); return true; }
+      const s = seat(), busyAt = ['juno', 'posy', 'rhona', 'glarion', 'aeonstead'].map((id) => act.where(id)).filter(Boolean), free = ([x, z]) => busyAt.every((q, i) => Math.hypot(q.x - x, q.z - z) > (i > 2 ? 2.3 : 0.9)), ring = (r, n, w) => kids(n, (i, k) => { const a = -Math.PI / 2 + (k - 0.5) * w; return [s.x + Math.sin(a) * r, s.z + Math.cos(a) * r]; }), to = ([x, z]) => [x, z, Math.atan2(s.x - x, s.z - z), G.world.heightAt(x, z) + 0.1];
+      G.movePlayer?.(s, -Math.PI / 2); G.playerAnim?.('sit'); G.player.gaze = { x: s.x - 1.4, y: s.y + 0.8, z: s.z }; const small = [[s.x - 1, s.z + 0.95], ...[...ring(2.5, 7, 2.6), ...ring(3.4, 11, 2.7), ...ring(4.3, 14, 2.7)].filter(([x, z]) => Math.abs(z - s.z) > (s.x - x) * 0.32 && Math.abs(z - s.z - 0.95) > 0.6)].filter(free).slice(0, 22), tall = [...ring(5.6, 11, 2.9), ...ring(6.6, 15, 2.9)].filter(free).filter(([, z]) => Math.abs(z - s.z) > 3.3).slice(0, 18);
+      caravan.both(tall.map(to), small.map(to)); return act.group(['hero'], act.stage(-9, -0.4), { secs: 0, low: 1, pitch: 17, near: 7, turn: [0] });
+    },
+    crowd() { const b = boat(), top = (z) => { const x = b.x + 6.9; return [x, b.z + z, -1.57, G.world.heightAt(x, b.z + z)]; }; if (!G.THREE || !G.scene) return; try { caravan ||= createCaravan(G); caravan.both(kids(18, (i) => [top(-1.5 + i * 0.86)[0] + (i % 3) * 0.5, ...top(-1.5 + i * 0.86).slice(1)]), kids(22, (i) => { const x = b.x - 1.4 + (i % 8) * 0.62 + (i % 3) * 0.1, z = b.z + 4.6 + Math.floor(i / 8) * 0.95; return [x, z, Math.atan2(b.x - x, b.z - z)]; })); } catch (e) { console.warn('the caravan', e); } },
+    children() { const b = boat(); caravan?.splash(kids(22, (i) => [b.x - 5.6 + (i % 5) * 1.3, b.z + 2.9 + Math.floor(i / 5) * 1.05, 0.5 + (i % 3) * 0.25]), true); sfx('splash'); return shot(...places.harbour(1), 0.9, true) && t.hold(); }, afloat: () => { const b = boat(); return act.view({ x: b.x - 0.5, y: b.y + 0.9, z: b.z - low(0.9, 0.5) }, { x: b.x + 0.9, y: b.y + 4.2, z: b.z - low(4.7, 4.3) }, 1.2, 'brack'); },       // from up on the quay: the boat, him in it, and all of them out there in the water
+  };
+  const act = createActing({ ...t, busy: () => G.story?.busy !== false }, places); Object.assign(book, { follow: true, onLine: act.onLine, offstage: () => act.clear() });
+
   /* ---------------------------------------------------------------- stage directions in the script */
   Object.assign(book.cues, {
     async doors() { await hush(); const g = v3(P().slipGate); if (g) shot(rise(off(g, 0, 4), 2.4), rise(off(g, -2.2, -7), 0.4), 1); G.world?.setGate?.('slipway', true); sfx('gate'); await wait(1); },
-    /** She has stopped looking at the others: she looks at what is in her hands, and then at you. */
-    collar() { for (let i = 0; i < 2; i++) G.bus.emit('story:line', { who: 'rhona' }); two(challenger(), 0.9); },
-    async unlock() { await hush(); G.world?.setGate?.('kiln', true); sfx('gate'); await wait(1); },
+    collar() { },       // acting.js: she is down on one knee with it
+    async unlock() { await hush(); const d = v3(P().kilnDoor), y = v3(P().kilnYard); if (d && y) shot(rise(d, 1.4), between(d, y, 0.75, 0.2), 0.8); await wait(0.6); G.world?.setGate?.('kiln', true); sfx('gate'); await wait(1.3); },
     lion() { const l = lair(); if (G.mirrors) G.mirrors.dim = true; hear('lion', 'halcyr', { vol: 0.5 }); if (l) shot(rise(l, 2), between(l, G.player?.pos || P().kilnYard, 1.5), 0.9); },      // over your shoulder and far enough off for all of him
-    async gone() { await hush(); await ui().fade(1, 0.35); flag('vlioness', true); shot(rise(lair(), 0.1), between(lair(), G.player?.pos || P().kilnYard, 0.78), 0); await wait(0.5); await ui().fade(0, 0.9); },
+    async gone() { await hush(); await ui().fade(1, 0.35); act.clear(); flag('vlioness', true); { const y = v3(P().kilnYard); if (y) G.movePlayer?.(off(y, -1.4, 0.6), y.ry + Math.PI); } shot(rise(lair(), 0.1), between(lair(), G.player?.pos || P().kilnYard, 0.78), 0); await wait(0.5); await ui().fade(0, 0.9); },
     async gift() { await hush(); await giveItem('burninglens', 1); },
-    wall() { const w = v3(P().notes), r = P().room; if (w && r) shot({ ...off(r, 1.7, 3.25), y: w.y - 0.1 }, { ...off(r, -1.6, 0.3), y: w.y - 0.3 }, 1.1, true); },       // two of the four, the last one with nothing on it, past the two of you
-    book() { const b = v3(P().firstBook), r = v3(P().room); if (b && r) shot(rise(b, 0.2), between(b, r, 0.5, -0.1), 1); },
+    wall() { const w = v3(P().notes), r = P().room; if (w && r) shot({ x: w.x - 0.4, y: w.y - low(0.55, 0.3), z: w.z }, { x: r.x - low(2.6, 1.2), y: w.y - 0.05, z: r.z + 0.5 }, 1.1, true); },       // the whole of it
+    book() { const b = v3(P().firstBook), r = v3(P().room); if (b && r) shot(rise(b, low(-0.1, 0.02)), { x: b.x + (r.x - b.x) * 0.5, y: b.y + 0.75, z: b.z + (r.z - b.z) * 0.5 }, 1, true); },
     lamp() { const f = flame(); if (f) shot(f, rise(off(P().arena, -4.5, 4), -0.2), 1.3); },      // from the side where nobody lies about
     async enter() { await hush(); music(null); hear('lion', 'halcyr', { vol: 0.6 }); flag('vlion', true); G.bus.emit('story:refresh'); await wait(0.3); },
     async lampout() { await hush(); music(null); book.cues.lamp(); await wait(1.2); hear('lampout', 'erase'); G.world?.setBeacon?.(false); await wait(1.5); },
     bells() { hear('caravan', 'bells', { vol: 0.25 }); }, knock() { sfx('knock'); },
     async sit() {
-      const s = seat(), f = flame(); await hush(); await ui().fade(1, 0.9); if (s && f) G.movePlayer?.(s, Math.atan2(f.x - s.x, f.z - s.z)); G.playerAnim?.('sit');
-      const d = door(); if (d) shot({ ...off(d, -1.2, -3.75), y: d.y + 1.95 }, { ...off(d, -6.5, -12.25), y: d.y + 1.05 }, 0, true);       // first you, very small, with Posy and her old tortoise behind you
+      await hush(); await ui().fade(1, 0.9); act.clear(); telling = true; t.moved(); const s = seat(), f = flame(); if (s && f) G.movePlayer?.(s, Math.atan2(f.x - s.x, f.z - s.z)); G.playerAnim?.('sit'); act.pose('aeonstead', 'sleep'); act.pose('glarion', 'sleep'); act.look('rhona', f); await wait(0.1);
+      act.group(['hero', 'posy', 'aeonstead'], act.stage(-12, -4), { secs: 0, low: 0.8, pitch: 5 });       // first you, very small, with Posy and her old tortoise beside you
       const V = (p) => (G.THREE && p ? new G.THREE.Vector3(p.x, p.y, p.z) : p); tale = G.vfx?.telltale?.(V(f), { from: V(rise(s, 0.95)), hold: true }) || null; await ui().fade(0, 1.6);
     },
     /** Then the glass itself, from right behind you, where the words will go. */
-    verse1() { const s = seat(), f = flame(); if (s && f) shot({ ...f, y: s.y + (f.y - s.y) * 0.62 }, { x: s.x - (f.x - s.x) * 0.8, y: s.y - 0.7, z: s.z - (f.z - s.z) * 0.8 }, 0); tale?.verse?.('It comes in small, and it carries you home.'); hear('thread', 'shard', { vol: 0.5 }); },
-    verse2() { tale?.verse?.('It lay down across the harbour mouth, and held its breath.'); hear('thread', 'shard', { vol: 0.6, pitch: 1.12 }); },
+    verse1() { lit1 = true; glass(0); tale?.verse?.('It comes in small, and it carries you home.'); hear('thread', 'shard', { vol: 0.5 }); },
+    verse2() { act.pose('rhona', 'sit'); tale?.verse?.('It lay down across the harbour mouth, and held its breath.'); hear('thread', 'shard', { vol: 0.6, pitch: 1.12 }); },
     song() { music('vtell'); },
     async catch() {
-      await hush(); tale?.verse?.('The Lull.'); await wait(0.9); hear('lampcatch', 'beacon'); G.world?.setLampColour?.(LAMP_TOLD); G.world?.setBeacon?.(true); setWeather('clear'); wind('wind'); music('vtell');
+      await hush(); glass(0.8); tale?.verse?.('The Lull.'); await wait(0.9); hear('lampcatch', 'beacon'); G.world?.setLampColour?.(LAMP_TOLD); G.world?.setBeacon?.(true); setWeather('clear'); wind('wind'); music('vtell');
       if (tale) { const all = tale; tale = null; all.go?.(); await all; } else await wait(2.5);
     },
-    desert() { const f = flame(), d = door(); if (f) shot({ x: f.x - 90, y: d.y - 9, z: f.z + 4 }, rise(off(P().arena, -3.5, -4.4), 1.9), 2.6); },       // from the head of the stair: nobody between you and the wave
+    desert() { const [to, from] = places.sea(); act.look(['hero', 'posy', 'juno', 'rhona'], to); shot(to, from, 0, true); },       // from the edge of the rock: nobody between you and the wave
     async tide() { await hush(); await wait(1.4); sfx('wave', { vol: 0.6 }); wind('shore'); tide = over(3.4, (k) => G.world?.setTide?.(k)); await wait(0.5); },
-    shore() { music('vtell'); const b = boat(); shot(rise(b, 0.5), rise(off(b, 7, 3.4), 1.6), 2.6); },
+    shore() { music('vtell'); shot(...places.harbour(1), 2.6, true); },
     async ebb() { await tide; sfx('wave', { vol: 0.35 }); tide = over(4, (k) => G.world?.setTide?.(1 - k)); },
   });
 
@@ -112,9 +157,9 @@ export function createStory(G) {
       await ui().card(CARDS.vland); wind('shore'); music('vtown');
       await two(npcAt('finch', 'landing', 1.2, -2), 0, ashore()); await ui().fade(0, 1.4);
       await talk('landing'); await hush();
-      await ui().fade(1, 0.5); flag('vland', true); await G.cutscene?.(null); await wait(0.5); await ui().fade(0, 0.7);
+      await ui().fade(1, 0.5); act.clear(); flag('vland', true); air(); outward(P().cistern); await G.cutscene?.(null); await wait(0.5); await ui().fade(0, 0.7);
     },
-    async vtown() { await talk('noor1'); await hush(); flag('vtown', true); },
+    async vtown() { await talk('noor1'); await hush(); flag('vtown', true); await t.tend(); },
     async vboard() {
       if (!flag('metTully')) { await talk('tully1'); flag('metTully', true); }
       if ((await talk('hoopsAsk')) === 'go') after(() => ride('practice', beats.hoops));
@@ -131,51 +176,53 @@ export function createStory(G) {
       if (!flag('metJunoAgain')) { await talk('vjuno'); flag('metJunoAgain', true); }
       if ((await talk('vjunoAsk')) === 'later') { arm('vjuno'); return; }
       const r = await battle('vjuno', j);
-      await talk(r === 'win' ? 'vjunoWin' : 'vjunoLoss'); await heal(); await talk('vjunoAfter'); await hush();
+      await talk(r === 'win' ? 'vjunoWin' : 'vjunoLoss'); await heal(); await talk('vjunoAfter'); await hush(); shown.hare = false; outward(rise(off(j, 0, 0) && P().slipGate && { ...v3(P().slipGate), x: v3(P().slipGate).x + 9 }, 0));
       await giveItem('strongsalve', 2); flag('vjuno', true); toast('gate', {}, 'gate');
     },
     async vposy() {
       two(npcAt('posy', 'cutMouth')); await talk('posy1'); await hush();
-      await ui().fade(1, 0.4); flag('vposy', true); await wait(0.4); await ui().fade(0, 0.7);
+      await ui().fade(1, 0.4); act.clear(); flag('vposy', true); outward({ x: 40, z: -29.5 }); await wait(0.4); await ui().fade(0, 0.7);
     },
     async vyard() {
-      const d = v3(P().kilnDoor), y = v3(P().kilnYard); if (d && y) shot(rise(d, 2), between(d, y, 1.5, 1.2), 1.2);
-      await talk('yard'); flag('vyard', true);
+      await talk('yard'); flag('vyard', true); outward(P().kilnDoor);
     },
     async vdoor() {
-      const d = v3(P().kilnDoor), y = v3(P().kilnYard); if (d && y) shot(rise(d, 1.4), between(d, y, 0.6, 0.2), 0.9);
-      await talk('door'); flag('vdoor', true); toast('kiln', {}, 'gate');
+      await talk('door'); flag('vdoor', true); outward(P().kilnDoor); toast('kiln', {}, 'gate');
     },
     async vsable() {
-      const s = npcAt('sable', 'kilnHall'); two(s); music('vkiln');
+      const s = npcAt('sable', 'kilnHall'); music('vkiln'); if (flag('metSableAgain')) two(s);
       if (!flag('metSableAgain')) { await talk('hall'); flag('metSableAgain', true); } else await talk('vsableAgain');
       const r = await battle('vsable', s);
       if (r !== 'win') { await talk('vsableLoss'); await heal(); arm('vsable'); return; }
-      await talk('vsableWin'); await heal(); await hush(); await ui().fade(1, 0.35); flag('vsable', true); await wait(0.35); await ui().fade(0, 0.7);
+      await talk('vsableWin'); await heal(); await hush(); await ui().fade(1, 0.35); act.clear(); shown.free = 0; flag('vsable', true); outward(desk()); await wait(0.35); await ui().fade(0, 0.7);
     },
     async vcage() { sfx('gate'); G.world?.setGate?.('book', true); flag('vcage', true); toast('book', {}, 'gate'); },
     async vbook() {
       if (!flag('vcage')) return look('cage')();
       peek(desk(), 0.95); if (flag('vkiln')) return void (await talk('bookAgain'));
       if (!flag('vbook')) { await talk('book'); flag('vbook', true); }
-      if (!flag('vkitelet')) { await talk('kitelet'); await hush(); G.audio?.cry?.('kitelet'); flag('vkitelet', true); await G.giveOmen?.('kitelet', 18); }
-      two(watcher(), 0.9); await talk('warning'); await heal(); flag('vkiln', true); G.world?.setGate?.('stair', true); toast('stair', {}, 'gate');
+      if (!flag('vkitelet')) { await talk('kitelet'); await hush(); G.audio?.cry?.('kitelet'); shown.kite = null; flag('vkitelet', true); await G.giveOmen?.('kitelet', 18); }
+      two(watcher(), 0.9); await talk('warning'); await heal(); flag('vkiln', true); G.world?.setGate?.('stair', true); G.player?.face?.(v3(P().kilnDoor)); toast('stair', {}, 'gate');
     },
-    async vlioness() { evening(17.8); music(null); await talk('lioness'); air(); },
+    async vlioness() { music(null); await evening(17.8); act.pose('glarion', 'sleep'); await talk('lioness'); air(); },
     async vkeeper() {
-      evening(18.2); const p = v3(P().arenaFoe) || v3(P().arena); two(p);
+      await evening(18.2); const p = v3(P().arenaFoe) || v3(P().arena); two(p);
       if (!flag('metPosyAgain')) { await talk('posy2'); flag('metPosyAgain', true); } else await talk('posyAgain');
       if ((await talk('posyAsk')) !== 'fight') { arm('vkeeper'); return; }
       const r = await battle('vposy', p);
       if (r !== 'win') { await talk('posyLoss'); await heal(); arm('vkeeper'); return; }
       await talk('posyWin'); await heal(); await hush(); await ui().fade(1, 0.6); flag('vkeeper', true); await beats.vroom(true);
     },
+    /** Her room. Once you have seen the wall you are let loose in it: the four notes that matter are yours to go up to and read. */
     async vroom(dark) {
-      const r = v3(P().room); await hush(); if (dark !== true) await ui().fade(1, 0.6); music('forgot'); if (r) G.movePlayer?.(r, r.ry); G.bus.emit('story:refresh');
-      two(study(), 0); await ui().fade(0, 0.9); await talk('room'); await talk('firstBook'); flag('vroom', true); music(null); await talk('dust1'); await hush();
-      const a = v3(P().arena); await ui().fade(1, 0.5); setTime(19.6); setWeather('squall', true); wind('squall'); book.cues.bells(); G.world?.setLampColour?.(LAMP_LOW);
-      if (a) { G.movePlayer?.(off(door(), 1.4, -3), -1.57); shot({ x: a.x - 70, y: a.y + 3, z: a.z + 6 }, rise(door(), 1.2), 0); }
-      flag('vstorm', true); await ui().fade(0, 0.9); await talk('dust2');
+      const r = v3(P().room), i = SCENES.room.findIndex((n) => n[0] === '@wall'), at = SCENES.room.findIndex((n, k) => k > i && n[0] === '@wall'); await hush(); if (dark !== true) await ui().fade(1, 0.6); music('forgot'); if (r) G.movePlayer?.(r, r.ry); G.bus.emit('story:refresh');
+      two(study(), 0); await ui().fade(0, 0.9); await say(SCENES.room.slice(0, at)); if (!r || !P().notes) return beats.vwall(at); looking = at; outward(P().notes);
+    },
+    async vwall(at = looking) {
+      looking = false; await say(SCENES.room.slice(at || 0)); await talk('firstBook'); music(null); await talk('dust1'); await hush();
+      const a = v3(P().arena), d = door(); await ui().fade(1, 0.5); act.clear(); shown.mirror = false; flag('vroom', true); setTime(19.6); setWeather('squall', true); wind('squall'); book.cues.bells(); G.world?.setLampColour?.(LAMP_LOW); flag('vstorm', true);
+      if (a) { G.movePlayer?.(stage(-5.7, 2.6), -1.57); act.look(['hero', 'posy', 'juno'], { x: a.x - 60, y: a.y + 8, z: a.z }); shot({ x: a.x - 70, y: a.y + 1, z: a.z + 6 }, { x: a.x + 7, y: a.y + 2.3, z: a.z - 1.4 }, 0, true); }
+      await ui().fade(0, 0.9); await talk('dust2'); outward(study());
     },
     async vharrow() {
       const post = challenger();
@@ -185,7 +232,7 @@ export function createStory(G) {
         await heal(); await talk('paper'); await talk('rhona1'); flag('metRhona', true);
       } else { two(post); await talk('rhonaAgain'); }
       /** The lion lies down in the middle of the floor and she stands beside him. Done while it is still dark after the battle, so that nobody is seen to jump. */
-      const down = () => { if (flag('vharrow')) return; flag('vharrow', true); G.bus.emit('story:refresh'); act('glarion', 'sleep'); const a = P().arena; shot({ ...off(a, 0.6, -0.9), y: a.y + 0.9 }, { ...off(a, 2.5, 8.1), y: a.y + 2 }, 0, true); };
+      const down = () => { if (flag('vharrow')) return; flag('vharrow', true); G.bus.emit('story:refresh'); act.pose('glarion', 'sleep'); const a = P().arena; shot({ ...off(a, 0.6, -0.9), y: a.y + 0.9 }, { ...off(a, 2.5, 8.1), y: a.y + 2 }, 0, true); };
       for (;;) {
         const won = ({ result }) => { if (result === 'win') down(); }; G.bus.on?.('battle:back', won); const r = await battle('vrhona'); G.bus.off?.('battle:back', won);
         if (r === 'win') break; two(post, 0);
@@ -197,21 +244,20 @@ export function createStory(G) {
     async vtell() {
       await talk('dark');
       await talk('tale1'); await talk('thread1'); await talk('tale2'); await talk('thread2'); await talk('tale3');
-      await talk('caught'); await hush(); G.playerAnim?.('idle'); await talk('after'); await hush();
-      await ui().fade(1, 1); setTime(0.2); book.cues.bells(); two(study(), 0); await wait(0.8); await ui().fade(0, 1.2); await talk('caravan'); await hush();
+      await talk('caught'); await hush(); lit1 = false; G.playerAnim?.('idle'); act.pose('aeonstead', null); act.look(['hero', 'posy', 'juno', 'rhona'], null); await talk('after'); await hush();
+      await ui().fade(1, 1); act.clear(); act.pose('glarion', 'sleep'); setTime(0.2); book.cues.bells(); await places.caravan('road'); await wait(0.8); await ui().fade(0, 1.2); await talk('caravan'); await hush();
       G.bus.emit('story:restore'); await ui().menu?.restore?.(); await talk('pageBack'); await hush(); toast('ledger', {}, 'ledger');
       flag('vtell', true); await beats.vdawn();
     },
     /** The morning after. Then the board is yours again, and so is the whole desert between here and Old Brack. */
     async vdawn() {
-      await heal(); await ui().fade(1, 0.9); setTime(6.4); setWeather('clear'); lampwise(); music('vtell'); G.movePlayer?.(off(door(), 0.4, -3.6), 1.57); G.bus.emit('story:refresh');
-      shot(flame(), rise(off(P().arena, -3, -2), 0.6), 0); await ui().fade(0, 1.6); await talk('dawn'); flag('name1', true); flag('vdawn', true); await hush(); wind('wind');
+      await heal(); await ui().fade(1, 0.9); act.clear(); caravan?.hide(); G.playerAnim?.('idle'); setTime(6.4); setWeather('clear'); lampwise(); music('vtell'); G.movePlayer?.(off(door(), 0.4, -3.6), 1.57); G.bus.emit('story:refresh');
+      shot(flame(), rise(off(P().arena, 5, -1), 0.6), 0); await ui().fade(0, 1.6); await talk('dawn'); flag('name1', true); flag('vdawn', true); outward(P().arena); await hush(); wind('wind');
     },
     async vend() {
-      const b = boat(), me = strand(-0.6, 2.6); await hush(); await ui().fade(1, 0.9); flag('vshore', true); setTime(7.3); music(null); G.movePlayer?.(me, Math.atan2(b.x - me.x, b.z - me.z)); G.bus.emit('story:refresh');
-      two(b, 0); await ui().fade(0, 1.2); await talk('sea'); await hush(); await tide;
+      const b = boat(), me = strand(-0.6, 2.6); await hush(); await ui().fade(1, 0.9); flag('vshore', true); setTime(7.3); music(null); G.movePlayer?.(me, Math.atan2(b.x - me.x, b.z - me.z)); G.bus.emit('story:refresh'); places.crowd(); shot(...places.harbour(), 0, true); await ui().fade(0, 1.2); await talk('sea'); await hush(); await tide;
       await ui().fade(1, 1.2); await ui().card(CARDS.vend); music(null); wind(null); await talk('office'); await hush();
-      setTime(8); flag('vend', true); air(); await ui().fade(0, 1.4);
+      setTime(8); act.clear(); caravan?.dispose(); caravan = null; flag('met_brack', true); flag('vend', true); air(); outward(P().cistern); await ui().fade(0, 1.4);
     },
   };
 
@@ -229,7 +275,7 @@ export function createStory(G) {
   /* ---------------------------------------------------------------- people */
   /** The first time you stop in front of somebody they say who they are, whatever else is going on. */
   const greet = async (who) => { if (flag('met_' + who)) return chat(who); await talk(who + '1'); flag('met_' + who, true); };
-  const stall = async (who, title, stock) => { await hush(); await ui().menu?.shop?.(ITEMS.STALLS?.[who] || stock, { who, title }); };
+  const stall = async (who, title, stock) => { await hush(); return (await ui().menu?.shop?.(ITEMS.STALLS?.[who] || stock, { who, title })) !== 0; };      // false: they only looked
   const people = {
     async finch() {
       if (flag('vdogFound') && !flag('vdogDone')) { hear('bark', 'ui_tick'); await talk('dogBack'); flag('vdogDone', true); await hush(); return void (await giveItem('leadsinker', 1)); }
@@ -243,7 +289,7 @@ export function createStory(G) {
       await chat('noor');
       const pick = await talk('vheal');
       if (pick === 'heal') { await hush(); await heal(); toast('heal', {}, 'salve'); await talk('vhealed'); }
-      else if (pick === 'buy') { await stall('noor', 'Noor’s shelf', ['strongsalve', 'wakebell']); await talk('noorDone'); }
+      else if (pick === 'buy') { if (await stall('noor', 'Noor’s shelf', ['strongsalve', 'wakebell'])) await talk('noorDone'); }
     },
     async tully() {
       if (flag('vtown') && !flag('vboard')) return beats.vboard();
@@ -260,6 +306,7 @@ export function createStory(G) {
     async posy() {
       if (!flag('vposy')) return beats.vposy();
       if (flag('vkiln') && !flag('vkeeper')) return beats.vkeeper();
+      if (looking) return void (await say(SCENES.room.slice(looking - 2, looking)));       // she says once more which ones she means
       if (flag('vkeeper') && !flag('vroom')) return beats.vroom();
       if (storming() && !flag('vharrow')) return beats.vharrow();
       const n = [2, 3, 4].find((k) => !flag('name' + k));
@@ -281,7 +328,7 @@ export function createStory(G) {
     async crispin() {
       await greet('crispin');
       const pick = await talk('cart');
-      if (pick === 'buy') { await stall('crispin', 'Rare, or old, or both', ['brasschime', 'strongsalve', 'wakebell', 'honeycomb']); await talk('cartDone'); }
+      if (pick === 'buy') { if (await stall('crispin', 'Rare, or old, or both', ['brasschime', 'strongsalve', 'wakebell', 'honeycomb'])) await talk('cartDone'); }
       else if (pick === 'fight') await duel('vcrispin', 'crispinFight', 'crispinWin', 'crispinLoss');
     },
     async biscuit(e) {
@@ -300,18 +347,25 @@ export function createStory(G) {
   }
 
   /* ---------------------------------------------------------------- the list of everything you can walk up to */
-  const npc = (id, at, more) => t.npc(id, at, { act: people[id], ...more }), thing = (id, prompt, at, act, more) => add({ id, kind: 'door', prompt, at, act, ...more });
-  npc('finch', () => npcAt('finch', 'landing', 1.2, -2), { marker: () => (flag('vdogFound') && !flag('vdogDone') ? 'errand' : null) });
-  npc('noor', () => npcAt('noor', 'cistern', 0, 1.4), { marker: () => (flag('vland') && !flag('vtown') ? 'story' : null) });
-  npc('tully', () => npcAt('tully', 'boatyard', 1, 1), { marker: () => (flag('vtown') && !flag('vboard') ? 'story' : null) });
+  const npc = (id, at, more) => { const e = t.npc(id, () => act.marks[id] || at(), { act: people[id], ...more }); if (!e.seated) Object.defineProperty(e, 'seated', { get: () => !!act.poses[id] }); return e; }, thing = (id, prompt, at, act, more) => add({ id, kind: 'door', prompt, at, act, ...more });
+  const onSand = (id, side, fwd, at) => () => (flag('vshore') && !flag('vend') ? { ...strand(side, fwd), ry: Math.PI / 2 } : at());      // the last morning: everybody has come down to the boat
+  npc('finch', onSand('finch', 4, 1.1, () => npcAt('finch', 'landing', 1.2, -2)), { marker: () => (flag('vdogFound') && !flag('vdogDone') ? 'errand' : null) });
+  npc('noor', onSand('noor', 2.6, -0.4, () => npcAt('noor', 'cistern', 0, 1.4)), { prompt: 'Talk to Noor. She mends omens', marker: () => (flag('vland') && !flag('vtown') ? 'story' : null) });
+  npc('tully', onSand('tully', 3.2, 2.4, () => npcAt('tully', 'boatyard', 1, 1)), { marker: () => (flag('vtown') && !flag('vboard') ? 'story' : null) });
   npc('brack', boat, { anim: 'sit', seated: true, radius: 2.8, marker: () => (flag('vdawn') && !flag('vend') ? 'story' : null) });
-  npc('crispin', () => npcAt('crispin', 'cistern', 8, 4));
-  npc('juno', () => (!flag('vland') ? ashore() : flag('vend') ? npcAt('juno', 'slipGate') : flag('vshore') ? strand(1.6, 2.2) : flag('vstorm') ? ledge() : npcAt('juno', 'slipGate')), { look: 'B', marker: () => (flag('vboard') && !flag('vjuno') ? 'story' : null) });
-  npc('posy', () => (!flag('vposy') ? npcAt('posy', 'cutMouth') : flag('vshore') && !flag('vend') ? strand(-1.9, 2) : flag('vkeeper') ? study() : v3(P().arenaFoe) || off(P().arena, 0, 6)), { visible: () => flag('vjuno'), marker: () => (!flag('vposy') || (flag('vkiln') && !flag('vharrow')) ? 'story' : null) });
+  npc('crispin', onSand('crispin', 3.4, -1.5, () => npcAt('crispin', 'cistern', 8, 4)));
+  npc('juno', () => (!flag('vland') ? ashore() : flag('vend') ? npcAt('juno', 'slipGate') : flag('vshore') ? strand(2.4, 2.9) : flag('vstorm') ? ledge() : npcAt('juno', 'slipGate')), { look: 'B', marker: () => (flag('vboard') && !flag('vjuno') ? 'story' : null) });
+  npc('posy', () => (!flag('vposy') ? npcAt('posy', 'cutMouth') : flag('vshore') && !flag('vend') ? strand(-1.9, 2) : flag('vkeeper') ? study() : v3(P().arenaFoe) || off(P().arena, 0, 6)), { visible: () => flag('vjuno'), marker: () => (!flag('vposy') || (flag('vkiln') && !flag('vharrow') && !looking) ? 'story' : null) });
+  { const e = t.entities.find((q) => q.id === 'posy'); Object.defineProperty(e, 'prompt', { enumerable: true, get: () => (looking ? null : 'Talk to Posy') }); }       // with her notes to read she is in the way of nothing
   npc('sable', watcher, { visible: () => flag('vposy'), marker: () => (flag('vdoor') && !flag('vsable') ? 'story' : null) });
   npc('rhona', () => (flag('vlion') ? challenger() : prowl()), { visible: prowling, marker: () => (flag('vlion') && !flag('vharrow') ? 'story' : null) });
-  add({ id: 'glarion', kind: 'omen', omen: 'glarion', radius: 0, prompt: null, at: () => (flag('vlion') ? off(P().arena, 1.4, flag('vharrow') ? -1.5 : -6.5) : lair()), face: () => G.player?.pos || P().arena, visible: prowling });
-  add({ id: 'aeonstead', kind: 'omen', omen: 'aeonstead', radius: 0, prompt: null, at: () => off(door(), -3.4, -1.2), face: () => P().arena, visible: () => flag('vstorm') });
+  add({ id: 'glarion', kind: 'omen', omen: 'glarion', radius: 0, prompt: null, at: () => (tells() ? stage(-13.2, 4.6) : flag('vlion') ? off(P().arena, 1.4, flag('vharrow') ? -1.5 : -6.5) : lair()), face: () => (tells() ? door() : G.player?.pos || P().arena), visible: prowling });
+  add({ id: 'aeonstead', kind: 'omen', omen: 'aeonstead', radius: 0, prompt: null, at: () => act.marks.aeonstead || (tells() ? stage(-1.2, 2.8) : stage(-2.4, 5)), face: () => P().arena, visible: () => flag('vkiln') });
+  // there for a few lines only
+  const extra = (id, omen, at, on, more) => add({ id, kind: 'omen', omen, radius: 0, prompt: null, at, face: () => G.player?.pos, visible: on, ...more });
+  extra('hare', 'harkhare', () => { const j = npcAt('juno', 'slipGate'), me = G.player?.pos || v3(P().slipGate), d = Math.hypot(me.x - j.x, me.z - j.z) || 1, ux = (me.x - j.x) / d, uz = (me.z - j.z) / d; return { x: j.x + ux * 0.5 - uz * 1.1, y: j.y, z: j.z + uz * 0.5 + ux * 1.1 }; }, () => shown.hare);
+  extra('kitelet', 'kitelet', () => shown.kite, () => !!shown.kite); extra('reflectre', 'reflectre', () => { const b = v3(P().firstBook), r = v3(P().room); return b && r && { x: r.x - 1.9, y: r.y, z: r.z + 1.5 }; }, () => shown.mirror);
+  for (const [i, omen, side, back] of [[1, 'harkhare', -1, 12.5], [2, 'tesserwing', -0.7, 13.5], [3, 'moltumble', -1.15, 12]]) { const d = () => v3(P().kilnDoor), a = () => { const h = v3(P().kilnHall); return Math.atan2(d().x - h.x, d().z - h.z); }; const e = extra('free' + i, omen, () => { const q = d(), w = a(); e.way = w; return { x: q.x - Math.sin(w) * back + Math.cos(w) * side, y: q.y, z: q.z - Math.cos(w) * back - Math.sin(w) * side }; }, () => shown.free === i, { exit: 'leap', face: d }); }
   const dog = add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => (dogLost() ? off(pool(), 0, 0.6) : npcAt('biscuit', 'landing', -1.4, 0.6)), follow: () => flag('vdogFound') && !flag('vdogDone'), marker: () => (dogLost() && flag('vdog') && !flag('vdogFound') ? 'errand' : null), act: people.biscuit });
   Object.defineProperty(dog, 'prompt', { enumerable: true, get: () => (dog.follow() ? null : 'Pat Biscuit') });       // at your heels he is in the way of everything else you want to press
 
@@ -319,8 +373,8 @@ export function createStory(G) {
   thing('crates', 'Look at the crates', () => off(P().kilnHall, -3.4, 2), look('crates'), { visible: () => flag('vdoor') });
   thing('orderBook', 'Look at the order book', desk, beats.vbook, { visible: () => flag('vsable'), marker: () => (flag('vcage') && !flag('vkiln') ? 'story' : null) });
   thing('stairGate', 'Read the note', () => v3(P().stairFoot), look('stairGate'));
-  thing('notes', 'Read Posy’s notes', () => v3(P().notes), look('notes'), { visible: () => flag('vroom') });
-  thing('firstBook', 'Read the first Keeper’s book', () => v3(P().firstBook), look('firstBook'), { visible: () => flag('vroom') });
+  thing('notes', 'Read Posy’s notes', () => v3(P().notes), () => (looking ? beats.vwall() : look('notes')()), { visible: () => flag('vroom') || !!looking, marker: () => (looking ? 'story' : null) });
+  thing('firstBook', 'Read the Keeper’s book', () => v3(P().firstBook), look('firstBook'), { visible: () => flag('vroom') });
   thing('raceBell', 'Look at the race bell', () => v3(P().topmast), async () => { if ((await talk('raceBell')) === 'go') { sfx('bell'); flag('raceTold', true); after(() => ride('race', raced)); } }, { visible: () => flag('vjuno') && !storming() });
   for (let i = 0; i < 5; i++) add({ id: 'window' + (i + 1), kind: 'stone', index: i, prompt: 'Look at the old window', at: () => v3(P().stones?.[i]), done: () => list('stones').includes(i), act: pane });
   t.shards(); t.chests((i) => (i === 5 ? { visible: () => mirage > 0.5 || list('chests').includes(5) } : {}));       // the sixth is only there while the pool is
@@ -331,6 +385,7 @@ export function createStory(G) {
   trig('vsable', () => v3(P().kilnHall), 5.5, () => flag('vdoor') && !flag('vsable'), () => beats.vsable());
   trig('vlioness', () => v3(P().kilnYard), 8, () => flag('vkiln') && !flag('vlioness') && !flag('vkeeper'), () => beats.vlioness());
   trig('vkeeper', () => v3(P().arena), 6, () => flag('vkiln') && !flag('vkeeper'), () => beats.vkeeper());
+  trig('vroom', () => v3(P().glassDoor), 3, () => flag('vkeeper') && !flag('vroom') && !looking, () => beats.vroom());       // came away before she had shown it you
   trig('vend', boat, 5, () => flag('vdawn') && !flag('vend'), () => beats.vend());
 
   /** Light has come to rest on an eye. The yard's puzzle wants Posy's mirror, so it cannot be solved before she has lent it. */
@@ -344,16 +399,20 @@ export function createStory(G) {
   function tick() {
     const h = G.state.time ?? 12, k = Math.round(Math.min(clamp((h - 10.7) / 0.6), clamp((15.3 - h) / 0.6)) * 20) / 20;
     if (k !== mirage) { mirage = k; G.world?.setMirage?.(k); }
+    if (looking && P().room && G.player && Math.hypot(G.player.pos.x - P().room.x, G.player.pos.z - P().room.z) > 5) looking = false;
+    if (flag('vkiln') && !flag('vlioness') && !flag('vkeeper')) { const a = act.rig('glarion'); if (a?.cur?.name === 'idle') a.play('sleep'); }       // asleep across your way out, long before you see him
   }
 
   /* ---------------------------------------------------------------- objectives */
+  /** At the foot of the stair, on it or above it: from there on the errand is at the top, and the arrow no longer turns you back down. */
+  const climbing = () => { const p = G.player?.pos, f = v3(P().stairFoot), a = v3(P().arena); return !!(p && f && a) && (p.y > a.y - 3 || Math.hypot(p.x - f.x, p.z - f.z) < 5 || (p.y > f.y + 0.8 && Math.hypot(p.x - (f.x + 8), p.z - (f.z - 2)) < 11)); };
   function objective() {
     if (flag('vend')) return goal('vend', null);
     if (flag('vtell')) return goal('vtell', boat());
     if (flag('vharrow')) return goal('vharrow', door());
     if (flag('vstorm')) return goal('vstorm', flag('vlion') ? challenger() : study());
-    if (flag('vkeeper')) return goal('vkeeper', study());
-    if (flag('vkiln')) return goal('vkiln', (G.player?.pos?.y ?? 0) > (v3(P().arena)?.y ?? 20) - 3 ? P().arenaFoe || P().arena : P().stairFoot);
+    if (flag('vkeeper')) return looking ? goal('vnotes', P().notes) : goal('vkeeper', study());
+    if (flag('vkiln')) return goal('vkiln', climbing() ? P().arenaFoe || P().arena : P().stairFoot);
     if (flag('vsable')) return goal(flag('vcage') ? 'vcage' : 'vsable', desk());
     if (flag('vdoor')) return goal('vdoor', P().kilnHall);
     if (flag('vyard')) return goal('vyard', P().kilnYard);
@@ -380,6 +439,7 @@ export function createStory(G) {
     sync();
     if (!flag('vland')) return scene(beats.vland);
     if (flag('vharrow') && !flag('vdawn')) return scene(async () => { if (flag('vtell')) return beats.vdawn(); G.movePlayer?.(P().arena, 1.57); await ui().fade(0, 0.8); await beats.vtell(); });
+    if (flag('vkeeper') && !flag('vroom')) return scene(beats.vroom);       // the page was closed while she was showing you her room, and its door is shut to anybody outside
     t.settle([['vjuno', 'metJunoAgain'], ['vsable', 'metSableAgain'], ['vkeeper', 'metPosyAgain']]);
     await ui().fade(0, 0.8);
   }
@@ -387,7 +447,8 @@ export function createStory(G) {
   const story = t.story({ start, sync, errands, safe: SAFE }), { onEnter, dispose } = story;
   return Object.defineProperties(story, {
     onEnter: { value(zone) { if (zone !== 'glass') called = true; onEnter(zone); } },
-    dispose: { value() { G.bus.off?.('mirror:open', lit); dispose(); } },
+    acting: { value: act },
+    dispose: { value() { caravan?.dispose(); G.bus.off?.('mirror:open', lit); dispose(); } },
   });
 }
 
@@ -404,10 +465,16 @@ export function harbour(t, people, things) {
     async ring() { await hush(); sfx('bell'); await wait(1); sfx('bells'); await wait(0.6); },
     async twelfth() { await hush(); await wait(0.9); sfx('wave', { vol: 0.3 }); music(G.audio?.ids?.music?.includes('vtell') ? 'vtell' : 'town'); await wait(0.6); },
   });
+  // Juno comes running down the jetty while the captain is still talking, and waits by the boat from then on
+  const act = createActing({ ...t, busy: () => G.story?.busy !== false }, {}), beside = () => { const f = at(); return { x: f.x + 1.1, y: f.y, z: f.z - 1.9, ry: 0.2 }; };
+  const runs = (text) => {
+    if (!/^Somebody is running down the jetty/.test(text)) return false; const b = beside(), from = { ...b, z: b.z - 9.5 }; act.mark('juno', from); act.mood('juno', 'joy');
+    G.ui?.wait?.(0.1)?.then(() => { if (G.story?.busy) act.walk('juno', [{ ...b, z: b.z - 3 }, b], { v: 5, clip: 'run' }); }); return act.view({ x: b.x, y: b.y + 1, z: b.z - 3 }, { x: b.x + 0.5, y: b.y + 2, z: b.z + 5.4 }, 0.7);
+  };
   people.finch = async () => {
     if (!flag('vsail')) {
-      if (!flag('metFinch')) { await say(SCENES.finch1); flag('metFinch', true); } else await say(SCENES.finchAgain);
-      if ((await say(SCENES.finchAsk)) !== 'go') return;
+      if (!flag('metFinch')) { book.onLine = (text, who) => (runs(text) || (who === 'juno' && !t.held(who) ? act.group(['juno'], G.player?.pos, { low: 0.6 }) : false)); try { await say(SCENES.finch1); } finally { book.onLine = null; } flag('metFinch', true); act.clear(); t.two(at(), 0.9); } else await say(SCENES.finchAgain);
+      if ((await say(SCENES.finchAsk)) !== 'go') return; G.ahead?.('vitrine', true);
       await hush(); await ui().fade(1, 1.2); music(null); G.audio?.ambience?.('sea+wind'); await say(SCENES.voyage); await hush();
       flag('vsail', true); t.sail('vitrine');
     } else if ((await say(EXTRAS.boatOut)) === 'go') { await hush(); if (await aboard(G, 'vitrine')) t.sail('vitrine'); }
@@ -425,6 +492,7 @@ export function harbour(t, people, things) {
   t.npc('finch', at, { act: () => people.finch(), visible: () => flag('end'), marker: () => (!flag('vsail') ? 'story' : null) });
   t.add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => { const f = at(); return { ...f, x: f.x + 1.7, z: f.z + 1.1 }; }, visible: () => flag('end') && (!flag('vjuno') || flag('vdogDone')), act: async (e) => { e.happy?.(); await say(LOOKS.biscuit[0].says); } });
   return {
+    juno: () => act.marks.juno || (flag('metFinch') && !flag('vsail') ? beside() : null),
     objective() {
       if (!flag('vsail')) return t.goal('end', at());                       // chapter one's own last errand: it still says the chapter is done, and now it says where the next one starts
       if (!flag('vend')) return t.goal('vhome', at(), {}, BOOK);

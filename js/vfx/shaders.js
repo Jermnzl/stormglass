@@ -88,7 +88,7 @@ export const FLAT_MODES = {
     a = max(1. - st(1., d), ra); col = mix(uC1, uC2, max(1. - st(.88, d), max(st(0., l1 * .5 - f1), st(0., l2 * .5 - f2)) * step(1.14, d))); col = mix(col, uC3, ra * (1. - st(.06, max(l1 - f1, l2 - f2))) * .75);
     float cs = nz(vec2(an * 3., .3 + uT * .012)).b * .6 + nz(vec2(an * 8., .7 - uT * .02)).b * .4, e = (d - 1.) / (.2 + 1.7 * cs * cs * uP.z), cor = (1. - st(1., e)) * step(.98, d) * step(.01, uP.z); col = mix(col, mix(uC1, uC2, 1. - st(.42, e)), cor); a = max(a, cor * mix(.5, 1., 1. - st(.42, e)) * uP.z);
     float dk = (1. - st(1.02, length(p - vec2(.86, .5) * R * 2.3 * o) / max(R, .001))) * (1. - st(1.05, d)) * step(.001, uP.x); col = mix(col, vec3(.006, .005, .014), dk); a = max(a, dk); col = mix(col, vec3(1.), line(d - 1.04, .035) * uP.z);`,
-  cloud: `float n = nz(p * uP.x + vec2(uT * .03, uP.y)).r; float s = nz(p * uP.x * 1.9 - vec2(uT * .05, uP.y)).r; float e = r + (n - .5) * .55 + smoothstep(.72, 1., r) * .3; a = (1. - st(.84 * uK, e)); col = mix(uC3, uC1, st(.5, s)); col = mix(col, uC2, st(.82, s) * uP.z); col = mix(col, uC1 * .5, st(.76 * uK, e));`,
+  cloud: `float n = nz(p * uP.x + vec2(uT * .03, uP.y)).r; float s = nz(p * uP.x * 1.9 - vec2(uT * .05, uP.y)).r; float e = r + (n - .5) * .55 + smoothstep(.72, 1., r) * .3; a = (1. - st(.84 * uK, e)); if (uP.w > 0.) a *= smoothstep(0., 1.3, vW.y - uP.w + 1000. + (n - .5) * 1.8); /* P.w = height of the ground + 1000: thins out down there, instead of ending in a ruled line where it meets a floor */ col = mix(uC3, uC1, st(.5, s)); col = mix(col, uC2, st(.82, s) * uP.z); col = mix(col, uC1 * .5, st(.76 * uK, e));`,
 };
 
 // ---- shells: cylinders, cones, domes, spheres and solid glass. vUv.x = around, vUv.y = up
@@ -239,7 +239,7 @@ void main(){ vec4 p = vec4(position, 1.); vec3 n = normal; vL = LUM;
 const VCOMMON = 'varying vec2 vUv; varying vec3 vN, vV, vW; varying float vI; uniform vec4 uP; uniform float uK, uT;\n';
 const V_DECAL = VCOMMON + `attribute float aH; void main(){ vUv = uv; vI = 0.; vec4 w = modelMatrix * vec4(position, 1.); w.y += aH; vW = w.xyz; vN = vec3(0., 1., 0.); vV = cameraPosition - vW; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z -= .0007 * gl_Position.w; }`;
 const V_BILL = VCOMMON + `uniform float uRot, uPush; uniform vec2 uStretch, uOff; void main(){ vUv = uv; vI = 0.; vec4 c = modelMatrix * vec4(0., 0., 0., 1.); float s = length(modelMatrix[0].xyz); vec4 mv = viewMatrix * c; float ca = cos(uRot), sa = sin(uRot); vec2 q = (position.xy * uStretch + uOff) * s; q = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
-  float k = 1. - uPush / max(-mv.z, uPush * 1.5 + .01); mv.xyz *= k; mv.xy += q * k; vW = c.xyz; vN = vec3(0., 0., 1.); vV = vN; gl_Position = projectionMatrix * mv; }`;
+  float k = 1. - uPush / max(-mv.z, uPush * 1.5 + .01); mv.xyz *= k; mv.xy += q * k; vW = vec3(c.x, dot(viewMatrix[1].xyz, mv.xyz - viewMatrix[3].xyz), c.z); vN = vec3(0., 0., 1.); vV = vN; gl_Position = projectionMatrix * mv; }`;
 const V_SHELL = VCOMMON + `void main(){ vUv = uv; vI = 0.; vec4 p = vec4(position, 1.); vec3 n = normal;
   #ifdef FLAME
     float fl = sin(uv.y * 9. - uT * 13. + uv.x * 12.566) * .09 + sin(uv.y * 17. - uT * 19. + uv.x * 25.13) * .05; p.xz *= 1. + fl * uv.y * 1.6;

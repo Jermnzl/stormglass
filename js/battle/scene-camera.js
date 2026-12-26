@@ -5,12 +5,12 @@ import { view } from '../core/view.js';
 import { Sight } from './scene-sight.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const RAYS = [[0, .5], [-1, .5], [1, .5], [0, .92], [0, .12]];
+const RAYS = [[0, .5], [-1, .5], [1, .5], [0, .95], [0, .12], [-1, .95], [1, .95], [-.8, .15], [.8, .15]];
 /** How far a body really reaches to its sides and front to back, and how tall it stands, from the boxes of its parts at rest. Wings and legs go well past the radius that omens are spaced by. */
-const box = new THREE.Box3(), part = new THREE.Box3(), inv = new THREE.Matrix4(), NONE = { x: 0, z: 0, top: 0 };
+const box = new THREE.Box3(), part = new THREE.Box3(), inv = new THREE.Matrix4(), own4 = new THREE.Matrix4(), NONE = { x: 0, z: 0, top: 0 };
 function span(rig) {
   if (rig._span) return rig._span; rig.root.updateWorldMatrix(true, true); if (Math.abs(rig.root.matrixWorld.determinant()) < 1e-6) return NONE; /* still growing out of nothing */ inv.copy(rig.root.matrixWorld).invert(); box.makeEmpty();
-  rig.root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.userData.isOutline || o.material?.transparent) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(part.copy(g.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv)); });
+  rig.root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.userData.isOutline || o.material?.transparent) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(part.copy(g.boundingBox).applyMatrix4(own4.multiplyMatrices(inv, o.matrixWorld))); /* in one step: a box carried into the world and back grows up to twice as wide when the pair stands at a slant */ });
   return (rig._span = box.isEmpty() ? NONE : { x: Math.max(-box.min.x, box.max.x), z: Math.max(-box.min.z, box.max.z), top: box.max.y });
 }
 const f = new V3(), r = new V3(), u = new V3(), want = new V3(), mid = new V3(), near1 = new V3(), look = new V3(), m4 = new THREE.Matrix4(), qWant = new THREE.Quaternion();
@@ -52,6 +52,7 @@ export class Director {
    */
   play(o) {
     this.shot = { off: .5, pitch: .2, fov: 38, min: 1.1, ui: 'say', drift: 0, push: 0, cut: true, rate: 3.2, ...o }; if (this.tall && this.shot.fov >= 66) this.shot.fov = 78; else if (view.h < 320 && this.shot.fov < 60) this.shot.fov *= 1.28; /* a colossus needs the width, and a sliver of a screen a wider lens than a step back */ this.t = 0; this.pull = 1; this.tight = false; this.measure(this.shot.ui); const s = this.shot; this._rise(s);
+    this._gather(s); if (!this.n) { s.cut = false; want.copy(this.pos); qWant.copy(this.quat); return; }
     const off0 = s.off, pitch0 = s.pitch; this._choose(s);
     // a great beast in a small room: nothing shows the pair of them. Then the foe comes first, seen from beside your own
     if (s.name === 'command' && (this.hidden > .34 || this.clarity < .2) && this.actors.foe?.h < 3 && this.actors.mine?.h > 1.2) { const c0 = this.clarity, keep = [this.flip, s.off, s.pitch, s.near, s.min]; this.tight = true; s.min = Math.max(3.6, this.actors.foe.h * 2.4); s.off = off0; s.pitch = pitch0; s.near = 0; this._choose(s); if (this.clarity < c0 + .15) { this.tight = false; [this.flip, s.off, s.pitch, s.near, s.min] = keep; this.clarity = c0; } }
@@ -70,7 +71,7 @@ export class Director {
   }
   /** Share of sight lines from the held omens to a camera position that are open, 0..1, worst omen counts. */
   _open(c) {
-    let worst = 1; r.subVectors(c, mid).setY(0).normalize(); const sx = -r.z, sz = r.x; for (const k of ['mine', 'foe']) { const a = this.actors[k]; if (!a || !this.held[k] || (this.tight && k === 'mine')) continue; const q = a.spot, w = a.w * .75; let ok = 0; for (const [side, up] of RAYS) if (this.sight.clear(q.x + sx * w * side, q.y + a.h * up + .06, q.z + sz * w * side, c, Math.min(1.2, a.w * .9 + .15))) ok++; worst = Math.min(worst, ok / RAYS.length); }
+    let worst = 1; r.subVectors(c, mid).setY(0).normalize(); const sx = -r.z, sz = r.x; for (const k of ['mine', 'foe']) { const a = this.actors[k]; if (!a || !this.held[k] || (this.tight && k === 'mine')) continue; const q = a.spot, rig = a.h < 3 && this.G.battles?.models?.[k], w = rig ? Math.max(a.w * .75, Math.min(span(rig).x, span(rig).z) * .8) : a.w * .75; let ok = 0; for (const [side, up] of RAYS) if (this.sight.clear(q.x + sx * w * side, q.y + a.h * up + .06, q.z + sz * w * side, c, Math.min(1.2, a.w * .9 + .15))) ok++; worst = Math.min(worst, ok / RAYS.length); }
     return worst;
   }
   /** Has stepping closer pushed part of a held omen out of the picture? */
@@ -87,8 +88,8 @@ export class Director {
     for (const i of [-.85, -.45, 0, .45, .85]) for (const j of [-.25, .15, .55]) { const x = f.x + rx * i * th + ux * j * tv, y = f.y + uy * j * tv, z = f.z + rz * i * th + uz * j * tv; for (let t = .35; t < 4; t += .26) { const X = c.x + x * t, Y = c.y + y * t, Z = c.z + z * t; if ((t < 2.7 && this.sight.solid(X, Y, Z)) || body(X, Y, Z)) { n++; break; } } } return n / 15;
   }
   /** How much of the foe your own omen hides from here, 0..1: lines from the lens to nine places on it, against the box your omen really fills, wings, horns and all. */
-  _hide(c) {
-    const a = this.actors.mine, b = this.actors.foe; if (!a || !b || (b.h > 3 && (!this.tall || a.h < 2.2))) return 0; /* hardly anybody hides a colossus */ const rm = this.G.battles?.models, qa = rm?.mine && span(rm.mine), qb = rm?.foe && span(rm.foe), ax = Math.max(a.w, qa ? qa.x : 0) * .84, az = Math.max(a.w, qa ? qa.z : 0) * .84, at = Math.max(a.h, qa ? qa.top : 0) * .95, bw = Math.max(b.w, qb ? Math.min(qb.x, b.w * 1.6) : 0) * .75, cs = Math.cos(this.axis), sn = Math.sin(this.axis);
+  _hide(c, front = 'mine', back = 'foe') {
+    const a = this.actors[front], b = this.actors[back]; if (!a || !b || (b.h > 3 && a.h < 2.2)) return 0; /* hardly anybody hides a colossus: only another great beast does */ const rm = this.G.battles?.models, qa = rm?.[front] && span(rm[front]), qb = rm?.[back] && span(rm[back]), ax = Math.max(a.w, qa ? qa.x : 0) * .84, az = Math.max(a.w, qa ? qa.z : 0) * .84, at = Math.max(a.h, qa ? qa.top : 0) * .95, bw = Math.max(b.w, qb ? Math.min(qb.x, b.w * 1.6) : 0) * .75, cs = Math.cos(this.axis), sn = Math.sin(this.axis);
     const dx = b.spot.x - c.x, dz = b.spot.z - c.z, l = Math.hypot(dx, dz) || 1, px = -dz / l * bw, pz = dx / l * bw, ox = c.x - a.spot.x, oz = c.z - a.spot.z, X = ox * cs - oz * sn, Z = ox * sn + oz * cs, Y = c.y - a.spot.y; let n = 0;
     for (let i = -1; i <= 1; i++) for (const up of [.15, .55, .95]) {
       const ex = dx + px * i, ey = b.spot.y + b.h * up - c.y, ez = dz + pz * i, ux = ex * cs - ez * sn, uz = ex * sn + ez * cs; let t0 = 0, t1 = 1;
@@ -100,27 +101,27 @@ export class Director {
     const a = this.held.mine ? this.actors.mine : this.actors.foe, o = this.held.mine ? this.actors.foe : this.actors.mine; if (!a || !o || o.h > 3) return 0;
     const dx = a.spot.x - c.x, dz = a.spot.z - c.z, L = Math.hypot(dx, dz) || 1, ox = o.spot.x - c.x, oz = o.spot.z - c.z, t = (ox * dx + oz * dz) / L; if (t < -o.w || t > L) return 0;
     if (c.y + (a.spot.y + a.h * .2 - c.y) * Math.max(0, t) / L > o.spot.y + o.h) return 0; /* looking over its head */
-    const gap = Math.abs(ox * dz - oz * dx) / L, rig = this.G.battles?.models?.[this.held.mine ? 'foe' : 'mine'], q = rig ? span(rig) : NONE, need = Math.max(o.w * 1.25, Math.min(q.x, q.z) * .95) + a.w * Math.max(0, t) / L + .15; return gap < need ? .25 + .75 * (1 - gap / need) : 0;
+    const gap = Math.abs(ox * dz - oz * dx) / L, rig = this.G.battles?.models?.[this.held.mine ? 'foe' : 'mine'], q = rig ? span(rig) : NONE, along = Math.min(1, Math.abs(dx * Math.sin(this.axis) + dz * Math.cos(this.axis)) / L), need = Math.max(o.w * 1.25, (q.x * along + q.z * Math.sqrt(1 - along * along)) * .88 /* spread wings count at their full width from behind, a long body at its full length from the side */) + a.w * Math.max(0, t) / L + .15; return gap < need ? .25 + .75 * (1 - gap / need) : 0;
   }
   /** Try both sides of the line, wider and narrower, then steeper, then nearer, and keep the clearest view. */
   _choose(s) {
     const BOTH = [1, .6, 1.4, 2.1], ONE = [1, .6, 1.4, 2.1, 3.2]; this._gather(s); let best = -9, pick = null; const w = this.G.world, off = s.off, pitch = s.pitch;
     for (const near of [0, .3, .5]) { for (const dp of [0, .2, .42]) for (const m of this.held.mine === this.held.foe && !this.tight ? BOTH : ONE) for (const fl of [1, -1]) {
-      const o = clamp(off * m, .1, s.name === 'command' ? 1.45 : Math.PI - .1); /* you choose from your own side of the field */ this.solve(this.axis + (o + (s.orbit || 0) * .8) * fl, pitch + dp, s.fov, s.min, want); this._mid(); want.lerp(mid, near); let v = this._open(want), at = want, hid = 0; if (w?.raycastCamera) { const L = want.distanceTo(mid), q = w.raycastCamera(mid, want) / Math.max(.1, L); v = Math.min(v, q); if (q < .98) { at = near1.copy(want).lerp(mid, 1 - Math.max(.25, q)); if (this._lost(at, s.fov)) v -= .6; } }
-      if (near && this._lost(want, s.fov)) v -= .7; if (!this.sight.room(want)) v -= .5; v -= this._clutter(at, s.fov); if (this.held.mine !== this.held.foe) { for (const q of this.sight.people) if (q) { const dx = q.root.position.x - mid.x, dz = q.root.position.z - mid.z, l = Math.hypot(dx, dz); if (l > .4 && l < 6 && (dx * f.x + dz * f.z) / l / Math.max(.2, Math.hypot(f.x, f.z)) > .93) v -= .3; } /* nobody stands growing out of an omen's head */ v -= this._blocked(want); } else { if (s.name === 'command') hid = this._hide(at); v -= Math.max(this._stack(want), hid); } if (this.actors.foe?.h < 3) v -= clamp((want.distanceTo(mid) - (this.tall ? 11 : (view.h < 320 ? 9 : 7.5) + ((this.actors.mine?.w || 0) + this.actors.foe.w) * .7)) * .08, 0, 3); /* never solve a tight corner by backing off into the sky */ v -= (this.held.mine && this.held.foe ? (fl === 1 ? 0 : .3) : fl === this.flip ? 0 : .05) + (m === 1 ? 0 : .06) + dp * .3 + near * .5; if (v > best + 1e-4) { best = v; pick = [fl, o, dp, near]; this.hidden = hid; } if (v > .985) break; } if (best > .8) break; }
+      const o = clamp(off * m, .1, s.name === 'command' ? 1.45 : Math.PI - .1); /* you choose from your own side of the field */ this.solve(this.axis + (o + (s.orbit || 0) * .8) * fl, pitch + dp, s.fov, s.min, want); this._mid(); want.lerp(mid, near); let v = 1, at = want, hid = 0; if (w?.raycastCamera) { const L = want.distanceTo(mid), q = w.raycastCamera(mid, want) / Math.max(.1, L); v = Math.min(v, q); if (q < .98) { at = near1.copy(want).lerp(mid, 1 - Math.max(.25, q)); if (this._lost(at, s.fov)) v -= .6; } } v -= 1 - this._open(at); /* from where the lens will really be */
+      if (near && this._lost(want, s.fov)) v -= .7; if (!this.sight.room(want)) v -= .5; v -= this._clutter(at, s.fov); if (this.held.mine !== this.held.foe) { for (const q of this.sight.people) if (q) { const dx = q.root.position.x - mid.x, dz = q.root.position.z - mid.z, l = Math.hypot(dx, dz); if (l > .4 && l < 6 && (dx * f.x + dz * f.z) / l / Math.max(.2, Math.hypot(f.x, f.z)) > .93) v -= .3; } /* nobody stands growing out of an omen's head */ v -= this._blocked(want); } else { hid = s.name === 'command' ? this._hide(at) : s.name === 'wide' ? 0 : Math.max(this._hide(at), this.actors.foe?.h > 3 ? 0 : this._hide(at, 'foe', 'mine')); /* while one of them strikes, neither may stand in front of the other */ v -= Math.max(this._stack(want), hid); } if (this.actors.foe?.h < 3) v -= clamp((want.distanceTo(mid) - (this.tall ? 11 : (view.h < 320 ? 9 : 7.5) + ((this.actors.mine?.w || 0) + this.actors.foe.w) * .7)) * .08, 0, 3); /* never solve a tight corner by backing off into the sky */ v -= (this.held.mine && this.held.foe ? (fl === 1 ? 0 : .3) : fl === this.flip ? 0 : .05) + (m === 1 ? 0 : .06) + dp * .3 + near * .5; if (v > best + 1e-4) { best = v; pick = [fl, o, dp, near]; this.hidden = hid; } if (v > .985) break; } if (best > .8) break; }
     if (pick) { this.flip = pick[0]; s.off = pick[1]; s.pitch += pick[2]; s.near = pick[3]; } this.clarity = best;
   }
   _gather(s) { this.n = 0; this.held.mine = this.held.foe = false; s.who(this); }
-  _mid() { mid.set(0, 0, 0); for (let i = 0; i < this.n; i++) { mid.x += this.pts[i * 3]; mid.y += this.pts[i * 3 + 1]; mid.z += this.pts[i * 3 + 2]; } mid.multiplyScalar(1 / Math.max(1, this.n)); }
+  _mid() { mid.set(0, 0, 0); for (let i = 0; i < this.n; i++) { mid.x += this.pts[i * 3]; mid.y += this.pts[i * 3 + 1]; mid.z += this.pts[i * 3 + 2]; } mid.multiplyScalar(1 / Math.max(1, this.n)); const g = this.sight.land?.(mid.x, mid.z); if (g > mid.y - .45 && g < mid.y + 1.2) mid.y = g + .45; /* a swell between the two: look over it, not from inside it */ }
   _place() {
-    const s = this.shot, yaw = this.axis + (s.off + (s.orbit || 0) * this.t + Math.sin(this.t * .45) * s.drift) * this.flip, pitch = s.pitch + Math.sin(this.t * .31) * s.drift * .3; this._gather(s); this.solve(yaw, pitch, s.fov, s.min, want); this._mid();
-    look.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); const dist = Math.max(.1, look.dot(mid) - look.dot(want)); want.addScaledVector(look, dist * clamp((s.near || 0) + (this.tall && this.held.mine && this.held.foe ? Math.min(.02, s.push * this.t) : s.push * this.t), 0, .62)); const w = this.G.world;
+    const s = this.shot, yaw = this.axis + (s.off + (s.orbit || 0) * this.t + Math.sin(this.t * .45) * s.drift) * this.flip, pitch = s.pitch + Math.sin(this.t * .31) * s.drift * .3; this._gather(s); if (!this.n) return; /* the omen it was about has just been called back: stay, there is nothing to work out a place from */ this.solve(yaw, pitch, s.fov, s.min, want); this._mid();
+    look.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); const dist = Math.max(.1, look.dot(mid) - look.dot(want)); const go = this.tall && this.held.mine && this.held.foe ? Math.min(.02, s.push * this.t) : s.push * this.t, near = s.near || 0; want.lerp(mid, near); /* the way _choose measured it */ want.addScaledVector(look, dist * clamp(go, 0, .62 - near)); const w = this.G.world;
     if (w?.raycastCamera) { const len = want.distanceTo(mid), got = w.raycastCamera(mid, want); if (got < len * .98) want.lerp(mid, 1 - Math.max(.25, got / len)); } const floor = w?.heightAt ? w.heightAt(want.x, want.z) : 0; if (isFinite(floor) && Math.abs(floor - this.ground) < 4) want.y = Math.max(want.y, floor + .3); else want.y = Math.max(want.y, this.ground + .25);
     m4.lookAt(want, r.copy(want).add(look), UP); qWant.setFromRotationMatrix(m4);
   }
   punch(k = .1) { this.kick = Math.max(this.kick, k); }
   update(dt) {
-    if (!this.shot) return; this.t += dt; const s = this.shot; this._place(); const k = s.cut && this.t < .05 ? 1 : 1 - Math.exp(-dt * (s.cut ? 9 : s.rate)); this.pos.lerp(want, k); this.quat.slerp(qWant, k); this.fov += (s.fov - this.fov) * k; this.kick *= Math.exp(-dt * 5.5); this.apply();
+    if (!this.shot) return; this.t += dt; const s = this.shot; this._place(); const k = s.cut && this.t < .05 ? 1 : 1 - Math.exp(-dt * (s.cut ? 9 : s.rate)); this.pos.lerp(want, k); const g = this.sight.land?.(this.pos.x, this.pos.z); if (g > this.pos.y - .2 && g < this.ground + 4) this.pos.y = g + .2; /* gliding from one picture to the next, over a rise */ this.quat.slerp(qWant, k); this.fov += (s.fov - this.fov) * k; this.kick *= Math.exp(-dt * 5.5); this.apply();
   }
   apply() { const c = this.G.camera, fov = this.fov * (1 - this.kick); c.position.copy(this.pos); c.quaternion.copy(this.quat); if (Math.abs(c.fov - fov) > .001) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 }

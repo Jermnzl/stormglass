@@ -44,7 +44,7 @@ export function createMenu(kit) {
   /* ================================================================ frame */
   /** On the board with the clock running, the menu button stops it first and asks. True: that was all they wanted. */
   async function paused() {
-    const r = G.race, timed = r.on === 'race', k = await kit.ask('The clock has stopped', timed ? `${r.hit} of ${r.of} gates, ${lap(r.secs)} seconds. It starts again when you do.` : `${r.hit} of ${r.of} hoops so far.`, ['Carry on', timed ? 'Give up the race' : 'Give up this ride', 'Open the menu']);
+    const r = G.race, timed = r.on === 'race', k = await kit.ask(timed ? 'The clock has stopped' : 'Taking a break', timed ? `${r.hit} of ${r.of} gates, ${lap(r.secs)} seconds. It starts again when you do.` : `${r.hit} of ${r.of} hoops so far.`, ['Carry on', timed ? 'Give up the race' : 'Give up this ride', 'Open the menu']);
     if (k === 1) wait(0.08).then(() => G.race?.quit?.()); return k < 2;            // once main.js has let go of the page
   }
   async function openMenu(tab = 'party') {
@@ -55,7 +55,7 @@ export function createMenu(kit) {
     const purse = tabs.querySelector('.purse');
     const back = () => { if (sub) { const s = sub; sub = null; s(); } else close(); };
     const shutBtn = h('button.iconbtn.cut.shut', { 'aria-label': 'Close the menu', svg: icon('close'), onclick: () => close() });
-    const shut = nav.open({ el, back, first: () => page.querySelector('.chartview, .split [aria-current=true]') || page.querySelector('.body button, .body input, .split button, .btn') || tabs.querySelector('[aria-selected=true]'), key: (e) => { if (live?.key(e)) return true; if (['Tab', 'KeyM'].includes(e.code) && e.target.tagName !== 'INPUT') { if (e.code === 'KeyM') { close(); return true; } step(e.shiftKey ? -1 : 1); return true; } }, pad: (n, x, y) => { if (n === 'dir') return !!live?.dir(x, y); if (n === 'l') step(-1); if (n === 'r') step(1); if (n === 'start') close(); return false; } }, false);
+    const shut = nav.open({ el, back, first: () => page.querySelector('.chartview, .split [aria-current=true], .sets [aria-checked=true]') || page.querySelector('.body button, .body input, .split button, .btn') || tabs.querySelector('[aria-selected=true]'), key: (e) => { if (live?.key(e)) return true; if (['Tab', 'KeyM'].includes(e.code) && e.target.tagName !== 'INPUT') { if (e.code === 'KeyM') { close(); return true; } step(e.shiftKey ? -1 : 1); return true; } }, pad: (n, x, y) => { if (n === 'dir') return !!live?.dir(x, y); if (n === 'l') step(-1); if (n === 'r') step(1); if (n === 'start') close(); return false; } }, false);
     const step = (d) => { const i = TABS.findIndex((t) => t[0] === cur); show(TABS[(i + d + TABS.length) % TABS.length][0]); };
     function close() { kit.sfx('close'); shut(); el.remove(); open = null; G.bus?.emit('menu', { open: false }); ok(); }
     function show(id, keep) {
@@ -87,18 +87,18 @@ export function createMenu(kit) {
     const teach = (slot) => pick(`Swap out ${MOVES[m.moves[slot].id].name}`, spare.map((id) => moveCard({ id, uses: Math.ceil(MOVES[id].uses / 2) }, () => id, true)), 'Remembered moves come back with half their uses.').then((k) => { if (k != null) { swapMove(m, slot, spare[k]); ctx.redraw(); } });
     const charm = m.charm && ITEMS[m.charm];
     const setCharm = () => { const own = Object.keys(S().bag).filter((id) => ITEMS[id]?.kind === 'charm' && S().bag[id] > 0);
-      pick(`A charm for ${displayName(m)}`, [...own.map((id) => itemRow(id, S().bag[id])), m.charm && h('button.row.cut', h('span', { svg: icon('close') }), h('span.grow', h('span.pl', 'Take the charm back')))].filter(Boolean), own.length ? '' : `No spare charms. Chests and ${regionOf(G) === 'vitrine' ? 'Crispin' : 'Bett'} Crake are your best chances.`)
+      pick(`A charm for ${displayName(m)}`, [...own.map((id) => itemRow(id, S().bag[id])), m.charm && h('button.row.cut', h('span', { svg: icon('close') }), h('span.grow', h('span.pl', 'Take the charm back')))].filter(Boolean), own.length ? '' : `No spare charms. Chests and ${regionOf(G) === 'vitrine' ? 'Ambrose' : 'Bett'} Crake are your best chances.`)
         .then((k) => { if (k == null) return; if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = own[k] || null; if (own[k]) spend(own[k]); kit.sfx('ui_ok'); ctx.redraw(); }); };
     return h('div.omen',
-      h('div.headline', pics.omen(m.id), h('h3', displayName(m)), h('p.lv', `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'fully told' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
+      h('div.headline', pics.omen(m.id), h('h3', displayName(m)), h('p.lv', `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'top level' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
       h('div.acts', i < 0 && h('button.btn.cut.dark.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), party.length < 6 ? 'Bring along' : 'Swap into the party'), i > 0 && h('button.btn.cut.dark', { onclick: () => shift(-1) }, h('span', { svg: icon('up') }), i === 1 ? 'Lead with this one' : 'Move up'), i >= 0 && S().box?.length > 0 && h('button.btn.cut.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), `Swap with ${nurse()}`), i >= 0 && i < party.length - 1 && h('button.btn.cut', { onclick: () => shift(1) }, h('span', { svg: icon('down') }), 'Move down')),
-      h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', 'eager') : t.down === s ? h('b.down', 'loath') : ''))))),
+      h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', '+10%') : t.down === s ? h('b.down', '−10%') : ''))))),
       h('dl.facts', h('div', h('dt', 'Trait'), h('dd', h('b', TRAITS[m.trait].name), '. ', TRAITS[m.trait].desc)), h('div', h('dt', 'Temper'), h('dd', h('b', t.name), '. ', t.desc)),
         h('div', h('dt', 'Tellings'), h('dd', m.tellingSeen?.bright && m.tellingSeen?.dark ? 'You have told this one both ways.' : m.tellingSeen?.bright ? 'You have told the bright version.' : m.tellingSeen?.dark ? 'You have told the dark version.' : 'Not yet told in battle.'))),
       h('button.row.cut', { onclick: setCharm }, h('span', { svg: icon('charm') }), h('span.grow', h('span.pl', charm ? charm.name : 'No charm'), h('span.sub', charm ? charm.desc : 'Give it something to hold.'))),
       spare.length ? h('p', 'Choose a move to swap it for one it remembers.') : null, moves);
   }
-  const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Shifts the odds' : 'Power ' + mv.power}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
+  const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Support' : 'Power ' + mv.power}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
   const PAGES = {
     party(ctx) {
       const party = S().party || [];
@@ -115,7 +115,7 @@ export function createMenu(kit) {
       const bag = Object.entries(S().bag || {}).filter(([id, n]) => n > 0 && ITEMS[id]), of = (...k) => bag.filter(([id]) => k.includes(ITEMS[id].kind)), note = h('p', { role: 'status' });
       const use = async (id) => {
         const it = ITEMS[id]; if (it.kind === 'chime') { clear(note, 'Chimes are for wild omens. Ring one in battle, once it is tired.'); return; }
-        const party = S().party, k = await pick(it.kind === 'charm' ? `Who should hold the ${it.name}?` : `Who needs the ${it.name}?`, party.map((m) => monRow(m)), it.desc); if (k == null) return;
+        const party = S().party, k = await pick(it.kind === 'charm' ? `${it.name}: who should hold it?` : `${it.name}: who needs it?`, party.map((m) => monRow(m)), it.desc); if (k == null) return;
         const m = party[k]; let said; if (it.kind === 'charm') { if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = id; spend(id); said = `${displayName(m)} tucks it away.`; } else { said = useItem(m, id); if (said) spend(id); else said = `${displayName(m)} doesn’t need it.`; }
         kit.sfx('heal'); G.ui?.hud.setParty(party); ctx.redraw(); G.ui?.toast(said, { icon: id });
       };
@@ -138,10 +138,10 @@ export function createMenu(kit) {
         set('Music', null, slide('music', s.music ?? 0.6, 0, 1, 0.05, pc, 'Music volume')), set('Sounds', null, slide('sfx', s.sfx ?? 0.8, 0, 1, 0.05, pc, 'Sound volume')),
         kit.nav.device === 'touch' && set('Screen', 'If turning the phone does nothing, turn the game', seg('turn', view.side ? 'side' : 'auto', [['auto', 'Follow phone'], ['side', 'Sideways']])),
         kit.nav.device === 'touch' && document.fullscreenEnabled && set('Full screen', 'Hides the bars around the game. If they come back, tap the game', seg('full', view.full, [['side', 'Sideways'], ['always', 'Always'], ['never', 'Never']])),
-        set('Graphics', 'Low is kindest to a phone', seg('quality', s.quality || 'med', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']])),
+        set('Graphics', kit.nav.device === 'touch' ? 'Low is kindest to a phone' : 'Go lower if the picture stutters', seg('quality', s.quality || 'med', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']])),
         set('Battle speed', null, seg('battleSpeed', s.battleSpeed || 1, [[1, 'Steady'], [2, 'Double']])), set('Text speed', null, seg('textSpeed', s.textSpeed || 2, [[1, 'Slow'], [2, 'Even'], [3, 'Fast']])),
         set('Reduce flashes', 'Softens lightning and screen flashes', seg('reduceFlash', !!s.reduceFlash, [[false, 'Off'], [true, 'On']])),
-        set('Camera', 'How far a swipe turns it', slide('camera', s.camera ?? 1, 0.4, 2, 0.1, (v) => '×' + (+v).toFixed(1), 'Camera sensitivity')),
+        set('Camera', kit.nav.device === 'touch' ? 'How far a swipe turns it' : 'How fast it turns', slide('camera', s.camera ?? 1, 0.4, 2, 0.1, (v) => '×' + (+v).toFixed(1), 'Camera sensitivity')),
         ctx?.close && G.unstick && set('Stuck somewhere?', 'Carries you to the nearest open ground', h('button.btn.cut', { onclick: () => { ctx.close(); setTimeout(() => G.unstick(), 80); } }, 'Carry me back')),
         G.site ? [installPart(kit, set), sharePart(kit, set)] : h('claude-share', { hidden: true }, h('button.btn.cut', 'Share the game'))))];
     },
@@ -150,8 +150,8 @@ export function createMenu(kit) {
       const when = (t) => (t ? new Date(t).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : 'Not saved yet'), line = h('p', { role: 'status' }), at = h('dd', when(S().savedAt));
       const where = h('p'), tell = (r) => clear(where, G.google ? 'Without an account, or to give a journey to somebody else, take it along as a code:' : r === 'cloud' ? 'This journey is saved to your Claude account: open the game on another device with the same account and press Continue. Or take it along as a code:' : 'This journey is kept on this device only. To carry on somewhere else, take its code with you:'); tell('local'); G.save?.().then(tell);
       const go = h('button.btn.cut.go', { onclick: async () => { go.disabled = true; clear(line, 'Writing it down…'); const r = await (G.save?.(true) ?? 'none'); go.disabled = false; tell(r); kit.sfx(r === 'none' ? 'ui_back' : 'save'); clear(at, when(S().savedAt));
-        clear(line, { cloud: G.google ? 'Saved with Google. You can pick this up on any device where you sign in.' : 'Saved. You can pick this up on your phone or your computer.', local: 'Saved in this browser, on this device.' }[r] || 'This browser would not let the game save. Private windows often refuse; try a normal one.'); nav.refocus(go); } }, h('span', { svg: icon('save') }), 'Save now');
-      return [head('Save'), h('div.body', h('div.stack', h('dl.facts', h('div', h('dt', 'Sworn as'), h('dd', S().name || 'Wren')), h('div', h('dt', 'Now at'), h('dd', [G.player && G.world?.zoneAt?.(G.player.pos.x, G.player.pos.z)?.name, nameOf(G)].filter((q, i, l) => q && l.indexOf(q) === i).join(', '))), h('div', h('dt', 'At sea for'), h('dd', clock(S().playSecs))), h('div', h('dt', 'Last saved'), at)), h('div.acts', { style: { 'margin-top': '14px' } }, go), line, h('p.empty', 'The game also saves by itself after battles, finds and story moments.'),
+        clear(line, { cloud: G.google ? 'Saved with Google. You can pick this up on any device where you sign in.' : 'Saved. You can pick this up on your phone or your computer.', local: 'Saved in this browser, on this device.', held: 'This journey has gone on in another window. Close these pages and choose which one to keep.' }[r] || 'This browser would not let the game save. Private windows often refuse; try a normal one.'); nav.refocus(go); } }, h('span', { svg: icon('save') }), 'Save now');
+      return [head('Save'), h('div.body', h('div.stack', h('dl.facts', h('div', h('dt', 'Name'), h('dd', S().name || 'Wren')), h('div', h('dt', 'Place'), h('dd', [G.player && G.world?.zoneAt?.(G.player.pos.x, G.player.pos.z)?.name, nameOf(G)].filter((q, i, l) => q && l.indexOf(q) === i).join(', '))), h('div', h('dt', 'Played'), h('dd', clock(S().playSecs))), h('div', h('dt', 'Last saved'), at)), h('div.acts', { style: { 'margin-top': '14px' } }, go), line, h('p.empty', 'The game also saves by itself after battles, finds and story moments.'),
         G.google && accountPart(kit), h('h3.grp', G.google ? 'Journey code' : 'Play on another device'), where,
         h('div.acts', h('button.btn.cut.dark', { onclick: async () => showCode(kit, await G.journeyCode()) }, 'Show my code'), h('button.btn.cut', { onclick: async () => { const s = await enterCode(kit, S()); if (s) { clear(line, 'Bringing it here…'); G.takeJourney(s); } } }, 'Enter a code'))))];
     },
@@ -167,13 +167,13 @@ export function createMenu(kit) {
       root.insertBefore(el, root.lastChild); const shut = nav.open({ el, back: () => end(null), first: () => rows[0] });
     });
   }
-  /** Somebody's stock. title: what is written over it; without one it is Bett's, or Crispin's handcart. */
+  /** Somebody's stock. Resolves to how many things were bought. title: what is written over it; without one it is Bett's, or Ambrose's handcart. */
   function shop(stock, { who = 'salvor', title = who === 'crispin' ? 'Off the handcart' : 'Off the wrecks' } = {}) {
-    return new Promise((ok) => {
+    let sold = 0; return new Promise((ok) => {
       const purse = h('p'), note = h('p', { role: 'status' }), list = h('div.list.stack');
       const draw = () => { clear(purse, `You have ${S().salt || 0} salt.`); clear(list, stock.map((id) => { const it = ITEMS[id], b = itemRow(id, null, () => buy(id)); b.append(h('span.n', `${it.price} salt`)); if ((S().salt || 0) < it.price) b.style.opacity = 0.6; return b; })); };
-      const buy = (id) => { const it = ITEMS[id], i = stock.indexOf(id); if ((S().salt || 0) < it.price) { clear(note, `That is ${it.price - (S().salt || 0)} salt more than you have.`); kit.sfx('ui_back'); return; } S().salt -= it.price; S().bag[id] = (S().bag[id] || 0) + 1; kit.sfx('coin'); clear(note, `Bought. You now have ${S().bag[id]}.`); const y = list.scrollTop; draw(); list.scrollTop = y; nav.refocus(list.children[i]); };
-      const end = () => { shut(); el.remove(); ok(); }, el = h('div.pickmon', { role: 'dialog', 'aria-label': `${CAST[who]?.name || 'Bett Crake'}’s stock` }, h('div.in.cut.ruled', h('div', h('h2', title), purse), list, h('div.acts', { style: { 'align-items': 'center' } }, h('button.btn.cut.dark', { onclick: end }, 'Done'), note)));
+      const buy = (id) => { const it = ITEMS[id], i = stock.indexOf(id); if ((S().salt || 0) < it.price) { clear(note, `That is ${it.price - (S().salt || 0)} salt more than you have.`); kit.sfx('ui_back'); return; } S().salt -= it.price; S().bag[id] = (S().bag[id] || 0) + 1; sold++; kit.sfx('coin'); clear(note, `Bought. You now have ${S().bag[id]}.`); const y = list.scrollTop; draw(); list.scrollTop = y; nav.refocus(list.children[i]); };
+      const end = () => { shut(); el.remove(); ok(sold); }, el = h('div.pickmon', { role: 'dialog', 'aria-label': `${CAST[who]?.name || 'Bett Crake'}’s stock` }, h('div.in.cut.ruled', h('div', h('h2', title), purse), list, h('div.acts', { style: { 'align-items': 'center' } }, h('button.btn.cut.dark', { onclick: end }, 'Done'), note)));
       draw(); root.insertBefore(el, root.lastChild); const shut = nav.open({ el, back: end, first: () => list.firstChild });
     });
   }

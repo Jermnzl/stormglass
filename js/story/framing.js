@@ -30,7 +30,7 @@ export function createFraming(G) {
   /** Everybody standing about, as posts of their own height, and the few real posts that are not solid. */
   function gather() {
     crowd = []; const me = G.player?.human; if (G.player?.pos) crowd.push({ x: G.player.pos.x, y: G.player.pos.y, z: G.player.pos.z, h: me?.cur?.name === 'sit' ? SAT : me?.height || HERO, r: 0.3 });
-    for (const n of G.props?.live?.values?.() || []) if (n.e.kind === 'npc' && n.root.visible) { const q = n.root.position; crowd.push({ x: q.x, y: q.y, z: q.z, h: n.actor.height, r: Math.max(0.28, n.actor.radius * 0.9) }); }
+    for (const n of G.props?.live?.values?.() || []) if (n.e.kind === 'npc' && n.root.visible) { const q = n.root.position; crowd.push({ x: q.x, y: q.y, z: q.z, h: n.actor.height, r: Math.max(0.28, n.actor.radius * 0.9) }); } else if (n.e.kind === 'omen' && n.root.visible) { const q = n.root.position; crowd.push({ x: q.x, y: q.y, z: q.z, h: n.actor.height * 0.8, r: n.actor.radius * 0.8, thing: true, id: n.e.id }); }
     for (const { post } of Object.values(G.world?.layout?.NPCS || {})) if (post) { const [x, z, r, h] = post; crowd.push({ x, z, r, h, y: G.world.heightAt?.(x, z) ?? 0, thing: true }); }
     return crowd;
   }
@@ -39,7 +39,7 @@ export function createFraming(G) {
    * a: you. b: whom you talk to. more: others who speak in this scene. All are points; whoever stands there is looked up.
    * Returns { from, look } for G.cutscene (exact: `from` is the lens itself), or null where there is nobody to look at.
    */
-  return function frame(a, b, more = []) {
+  function frame(a, b, more = []) {
     if (!a || !b) return null; if (G.THREE && !p1) { p1 = new G.THREE.Vector3(); p2 = new G.THREE.Vector3(); }
     gather(); const A = near(a, HERO), B = near(b, 1.65, A), tall = (G.camera?.aspect || 1.6) < 1, f = SHAPE[tall ? 'tall' : 'wide'], others = more.filter(Boolean).map((p) => near(p, 1.2, A)), dx = B.x - A.x, dz = B.z - A.z, gap = Math.hypot(dx, dz), alone = gap > (tall ? 3.2 : 3.8) || gap < 0.2, line = gap < 0.2 ? 0 : Math.atan2(dx, dz);
     let best = null, top = -9;
@@ -52,5 +52,19 @@ export function createFraming(G) {
     }
     const d = alone ? 2.2 : Math.max(1.6, Math.hypot(best.x - (A.x + B.x) / 2, best.z - (A.z + B.z) / 2));
     return { from: { x: best.x, y: best.y, z: best.z }, look: { x: best.x + best.fx * d, y: best.y + best.fy * d, z: best.z + best.fz * d }, clear: top };
+  }
+  /**
+   * Several at once, seen from about where `from` is. who: [{ x, y, z, h, r, low }], low: how much of them from the top down has to be in the picture (0..1).
+   * The lens goes as far back as it must, and round to either side if somebody or something is in the way.
+   */
+  frame.group = (who, from, { pitch, near: close = 1, turn = [0, 14, -14, 28, -28, 45, -45, 62, -62] } = {}) => {
+    if (G.THREE && !p1) { p1 = new G.THREE.Vector3(); p2 = new G.THREE.Vector3(); } gather(); const tall = (G.camera?.aspect || 1.6) < 1, f = SHAPE[tall ? 'tall' : 'wide'], n = who.length, cx = who.reduce((a, q) => a + q.x, 0) / n, cz = who.reduce((a, q) => a + q.z, 0) / n, line = Math.atan2(cx - from.x, cz - from.z); let best = null, top = -99;
+    for (const [i, deg] of turn.entries()) {
+      const yaw = line + deg * RAD, s = Math.sin(yaw), c = Math.cos(yaw), pts = []; for (const { x, y, z, h, r = 0.3, low = 0.5, over = 0 } of who) pts.push([x, y + h + 0.1 + over, z], [x - c * r, y + h * 0.75, z + s * r], [x + c * r, y + h * 0.75, z - s * r], [x, y + h * (1 - low), z]);
+      const L = lens(pts, yaw, (pitch ?? f.tilt) * RAD, f, close); let v = 0; for (const q of who) { const own = crowd.find((o) => Math.hypot(o.x - q.x, o.z - q.z) < 0.4) || null; for (const [k, w] of [[1, 0.6], [0.62, 0.4]]) if (open(q.x, q.y + (q.h - 0.12) * k, q.z, L, own)) v += w / n; } for (const o of crowd) if (!who.some((q) => Math.hypot(o.x - q.x, o.z - q.z) < 0.4) && Math.hypot(o.x - L.x, o.z - L.z) < o.r + 0.75 && L.y < o.y + o.h + 0.4) v -= 0.5; else if (!o.thing) for (const q of who) { const dx = q.x - L.x, dz = q.z - L.z, l2 = dx * dx + dz * dz, k = ((o.x - L.x) * dx + (o.z - L.z) * dz) / l2; if (o !== crowd.find((c) => Math.hypot(c.x - q.x, c.z - q.z) < 0.4) && !who.some((c) => Math.hypot(o.x - c.x, o.z - c.z) < 0.4) && k > 0.05 && k < 0.9 && Math.hypot(L.x + dx * k - o.x, L.z + dz * k - o.z) < o.r + (q.r || 0.3) * k * 0.9) v -= 0.3; }      // nobody's shoulder right in front of the lens
+      const g = G.world?.heightAt?.(L.x, L.z); if (g !== undefined && L.y < g + 0.6) v -= 0.6; v -= i * 0.03; if (v > top) { top = v; best = L; } if (v > 0.99) break;
+    }
+    const d = Math.min(4, Math.max(1.6, Math.hypot(best.x - cx, best.z - cz) * 0.5)); return { from: { x: best.x, y: best.y, z: best.z }, look: { x: best.x + best.fx * d, y: best.y + best.fy * d, z: best.z + best.fz * d }, clear: top };
   };
+  return frame;
 }

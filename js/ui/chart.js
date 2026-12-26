@@ -4,7 +4,7 @@ import { h, clamp, every } from './dom.js';
 import { view } from '../core/view.js';
 import { icon } from './icons.js';
 import { CAST, stampOf } from './lore.js';
-import { here, regionOf } from './place.js';
+import { here, mender, regionOf } from './place.js';
 import { smooth, vnoise } from '../world/util.js';
 import { isle } from './chart-isle.js';
 import { beyond } from '../core/yonder.js';
@@ -16,6 +16,7 @@ const TAG = (c) => [['M0 0-5.4-5.800V-17H5.400V-5.800Z', c, 0], ['M0 0-5.400-5.8
 const DROP = 'M.2-9.600 3.700-3.400.1.6-3.600-3.700Z', SLATEUP = 'M-2.500.5-3.200-5.400-1.500-9.200 1.600-8.400 3-4.200 2.300.5Z', BOX = 'M-4.700.3V-4.900C-4.700-7.600 4.700-7.600 4.700-4.900V.3Z', GHOST = ['#f4faf6d9', 1.25, '#24384a', [1.5, 1.9]];
 const PICS = {
   story: [...TAG(RED), ['M0-15 2.700-11.300 0-7.600-2.700-11.300Z', '#fff', 0]], ask: [...TAG(AQUA), ['M-2.300-12.600C-2.300-15.300 2.500-15.300 2.300-12.700 2.200-11 .1-11 0-9.200M0-6.900V-6.800', null, 2, INK]], errand: [...TAG(BRASS), ['M-3-7.700C-2.200-8.900-2.300-13.700 0-14 2.300-13.700 2.200-8.900 3-7.700Z', INK, 0]],
+  heal: [...TAG('#1a7f55'), ['M-1.300-15.300H1.300V-12.800H3.800V-10.300H1.300V-7.800H-1.300V-10.300H-3.800V-12.800H-1.300Z', '#fff', 0]],
   shard: [[DROP, AQUA, 0], ['M.2-9.600.1.6-3.600-3.700Z', '#ffffff8c', 0], [DROP, null, 1.3]],
   stone: [[SLATEUP, '#9ba6a4', 1.3], ['M-1.100-6.700 1-4.900-1-3.200 1-1.600', null, 1.7, '#38c9b4']],
   chest: [['M-4.900-4.500-4-7.900H4L4.900-4.500Z', '#5e3d28', 1.2], ['M-4.600.3V-4H4.600V.3Z', '#9a6c46', 1.2], ['M-3.900-4H3.900V-2.900H-3.900Z', '#2a2118', 0], ['M-2.700.3V-2.600M2.700.3V-2.600', null, 1.5, BRASS]],
@@ -85,6 +86,7 @@ export function createChart(kit) {
       if (e.kind !== 'npc' || !e.visible() || !e.pos) continue; const m = e.marker?.(); if (m === 'story' && target) continue;
       const who = e.human; if (hush.includes(who) || (!m && M.at(e.pos.x, e.pos.z) < 0.5)) continue; out.push({ x: e.pos.x, z: e.pos.z, kind: m || 'person', who, name: CAST[who]?.name || '' });
     }
+    { const m = mender(G), i = m ? out.findIndex((q) => q.who === m.who) : -1; if (m && !m.mark && !(target && Math.hypot(target.x - m.pos.x, target.z - m.pos.z) < 3)) { if (i >= 0) out.splice(i, 1); out.push({ x: m.pos.x, z: m.pos.z, kind: 'heal', who: m.who, name: `${CAST[m.who].name.split(' ')[0]} mends omens here, for free` }); } }
     if (target) out.push({ x: target.x, z: target.z, kind: 'story', goal: true, name: 'Your errand' }); return out;
   }
 
@@ -106,10 +108,12 @@ export function createChart(kit) {
     else { const [x, y] = coin.V.at(pos.x, pos.z), r = reach + 3; g.imageSmoothingQuality = 'high'; g.drawImage(coin.c, x - r * S, y - r * S, r * 2 * S, r * 2 * S, -r * q, -r * q, r * 2 * q, r * 2 * q); }
     g.restore();
     const far = []; for (const m of list) {
-      const dx = (m.x - pos.x) * q, dz = (m.z - pos.z) * q, x = dx * cs - dz * sn, y = dx * sn + dz * cs, d = Math.hypot(x, y), pin = ['story', 'ask', 'errand'].includes(m.kind);
-      if (d > R - 12) { if (pin) far.push([m, Math.atan2(y, x)]); continue; } mark(g, m, C + x, C + y, pin ? 2.6 : 2);
+      const dx = (m.x - pos.x) * q, dz = (m.z - pos.z) * q, x = dx * cs - dz * sn, y = dx * sn + dz * cs, d = Math.hypot(x, y), pin = ['story', 'ask', 'errand'].includes(m.kind) || m.urgent;
+      const out = d > R - 12, tall = pin || m.kind === 'heal'; if (out || (tall && Math.hypot(x, y - 32) > R - 10)) { if (pin || (tall && !out)) far.push([m, Math.atan2(y, x)]); continue; } /* a pennant whose head would be under the brass hangs on the rim instead */ mark(g, m, C + x, C + y, pin || m.kind === 'heal' ? 2.6 : 2);
     }
-    for (const [m, t] of far.sort((p, r) => (p[0].kind === 'story') - (r[0].kind === 'story'))) mark(g, { kind: m.kind, tilt: t - Math.PI / 2 }, C + Math.cos(t) * (R - 1), C + Math.sin(t) * (R - 1), 2.7);   // too far to show: the pennant's point says which way
+    // two that lie the same way stand side by side on the rim: the errand keeps its place, the others move over
+    const kept = []; for (const f of far.sort((p, r) => (r[0].kind === 'story') - (p[0].kind === 'story'))) { for (const k of kept) { const by = Math.atan2(Math.sin(f[1] - k), Math.cos(f[1] - k)); if (Math.abs(by) < 0.4) f[1] = k + (by < 0 ? -0.4 : 0.4); } kept.push(f[1]); }
+    for (const [m, t] of far.reverse()) mark(g, { kind: m.kind, tilt: t - Math.PI / 2 }, C + Math.cos(t) * (R - 1), C + Math.sin(t) * (R - 1), 2.7);   // too far to show: the pennant's point says which way
     mark(g, { kind: 'you', tilt: Math.PI - yaw + a }, C, C, 2.4); inked = a; turn = NaN; spin();
   }
   // the slow part, got over with one job a frame as soon as there is a land, while the loading bar is still up; and again when the boat puts you ashore somewhere else

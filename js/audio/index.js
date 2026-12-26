@@ -116,7 +116,7 @@ export function createAudio(G = {}) {
      *  Call it every frame while it lasts: a third of a second after the last call it fades by itself. With hold: true one call keeps it going until loop(id, null). loop(null) stops them all. */
     loop(id, q) { if (!ready()) return; if (!id) { safe(() => { for (const k of loops.keys()) sustain(k, null); }); return; } if (LOOPS[id] && (q ? e.ctx.state === 'running' : true)) safe(() => sustain(id, q)); },
     /** kind: master | music | sfx | ambience, v 0..1 */
-    setVolume(kind, v) { if (kind === 'amb') kind = 'ambience'; if (!(kind in vol)) return; vol[kind] = Math.max(0, Math.min(1, +v || 0)); safe(applyVol); },
+    setVolume(kind, v) { if (kind === 'amb') kind = 'ambience'; if (!(kind in vol)) return; vol[kind] = Math.max(0, Math.min(1, +v || 0)); if (kind === 'sfx') vol.ambience = vol.sfx * 0.875; safe(applyVol); },      // the wind and the sea have no slider of their own: they go with the sounds, down to nothing
     getVolume: (kind) => vol[kind],
     /** 'sea' | 'wind' | 'rain' | 'cave' | null, several joined with '+', or a scene: storm squall shore seacave drydock duststorm. 'vitrine' follows you about by itself: place, hour and weather */
     ambience(id) { alive = id === 'vitrine' || (id === 'wind' && region() === 'vitrine'); looked = -9; if (alive) { if (ready()) safe(around); return; } if (id === 'squall' && region() === 'vitrine') id = 'duststorm'; wantAmb = new Set(String(id || '').split('+').flatMap((x) => SCENES[x] || x).filter((x) => AMBIENCE_IDS.includes(x))); if (ready()) safe(syncAmb); },

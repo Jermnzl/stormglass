@@ -8,7 +8,7 @@ import { STATUS } from '../data/conditions.js';
 import { REGIONS, freshTwo } from '../region.js';
 
 const KEY = 'oos.save.v1', ISLE = ['start', 'oath', 'juno1', 'cloak', 'sable', 'maro', 'forgot', 'caldis', 'end'], BEATS = [...ISLE, 'vsail', 'vland', 'vtown', 'vboard', 'vjuno', 'vposy', 'vkiln', 'vkeeper', 'vharrow', 'vtell', 'vend'];
-let cloud = null, doc = null, busy = false, queued = null, began = 0, read = false, late = null, hear = null;   // began: when the save we play from was made. read: we know what the cloud holds
+let cloud = null, doc = null, busy = false, queued = null, began = 0, read = false, late = null, hear = null, mine = null, wrong = '', tried = 0;   // began: when the save we play from was made. read: we know what the cloud holds. mine: when the copy in this browser was made, as far as this window knows. wrong: why the last write to the cloud did not go through
 const clean = (o) => JSON.parse(JSON.stringify(o));
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), num = (v, d, lo = -Infinity, hi = Infinity) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d), one = (v, of, d) => (of.includes(v) ? v : d);
 /** A save that is whole goes through untouched. Anything torn, or written by a version that knew things this one does not, is put right piece by piece, so the journey goes on. */
@@ -40,6 +40,11 @@ const good = (s) => { try { return mend(s); } catch { return null; } };
 const SITE = !!globalThis.OOS_SITE?.firebase?.apiKey; let google = null, gone = false, who = null; try { who = (SITE && localStorage.getItem('oos.who')) || null; } catch { /* storage may be blocked */ }
 const key = () => (who ? `${KEY}:${who}` : KEY), setWho = (id) => { who = id; try { if (id) localStorage.setItem('oos.who', id); else localStorage.removeItem('oos.who'); } catch { /* storage may be blocked */ } };
 const readLocal = () => { try { return good(JSON.parse(localStorage.getItem(key()))); } catch { return null; } };
+/** When the copy in this browser was written, or null. The game may be open in two windows: a copy that this one neither read nor wrote is the other's, and must not be written over without asking. */
+const stampHere = () => { try { const t = JSON.parse(localStorage.getItem(key()))?.savedAt; return Number.isFinite(t) ? t : null; } catch { return null; } };
+const elsewhere = () => { if (!hear) return null; const t = stampHere(); return t !== null && t !== mine ? readLocal() : null; };
+/** A write or a look did not go through. A sign-in that Google no longer knows is a matter for the player; everything else is tried again by itself. */
+const failed = (e) => { if (/token-expired|invalid-(refresh|user)-token|user-(disabled|not-found|signed-out|mismatch)|null-user/.test(e?.code || '') || /store 401|signed out/.test(e?.message || '')) { gone = true; wrong = ''; } else wrong = /store 429/.test(e?.message) ? 'full' : /store 403/.test(e?.message) ? 'refused' : 'away'; };
 /** The journey kept in this browser, straight away: enough to know what to fetch first. Whether the cloud holds a newer one takes a moment longer. */
 export const peekLocal = readLocal;
 const within = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), ms))]);
@@ -58,50 +63,51 @@ async function openCloud() {
 async function peek() { const s = await doc.get(); return s.exists ? good(clean(s.data()).save) : null; }
 /** Newest of the local and cloud saves, or null. Waits at most `ms` for the cloud; if it turns up afterwards with something newer, onLate(save) hears. */
 export async function loadSave(ms = 5000, onLate) {
-  const local = readLocal(); let waiting = true; cloud ||= openCloud(); late = hear = onLate; began = local?.savedAt || 0;
+  const local = readLocal(); let waiting = true; mine = stampHere(); tried = Date.now(); cloud ||= openCloud(); late = hear = onLate; began = local?.savedAt || 0;
   const remote = await within(cloud.then(async (d) => {
     if (!d) return null; const r = await peek(); if (waiting) { read = true; return r; }
     if (r && r.savedAt > began) late?.(r); else read = true; return null;
-  }).catch(() => null), ms);
+  }).catch((e) => { failed(e); return null; }), ms);
   waiting = false; if (remote && remote.savedAt > began) { began = remote.savedAt; return remote; }
   return local;
 }
 /** The player answered a late cloud save: keep = go on with the journey being played, which may now replace the cloud copy. */
-export function settle(keep, other) {
-  if (keep) { read = true; return; } try { localStorage.setItem(key(), JSON.stringify(other)); } catch { /* it is in the cloud anyway */ }
+export function settle(keep, other, where) {
+  if (keep) { if (where === 'window') mine = stampHere(); else read = true; return; } try { localStorage.setItem(key(), JSON.stringify(other)); } catch { /* it is in the cloud anyway */ }
 }
 /** Another device has written since we last looked: ask the player before anything more goes up. */
-function turnUp(s) { if (!s) { read = true; return; } read = false; late = null; hear?.(s); }
+function turnUp(s) { if (!s) { read = true; return; } read = false; late = null; hear?.(s, 'device'); }
 /** Coming back to a page that has been waiting in the background: has the journey gone on somewhere else meanwhile? */
-export async function lookAgain() { if (!doc?.news || busy || !read) return; try { const s = good(await within(doc.news(), 6000)); if (s) turnUp(s); } catch { /* offline */ } }
+export async function lookAgain() { const o = elsewhere(); if (o) { hear(o, 'window'); return; } if (!doc?.news || busy || !read) return; try { const s = good(await within(doc.news(), 6000)); if (s) turnUp(s); } catch { /* offline */ } }
 
 /** The web edition's account. `state`: 'out' nobody signed in, 'in', 'again' the browser has forgotten who this journey belongs to, 'away' Google cannot be reached. */
 export const account = SITE && {
-  get state() { return !who ? 'out' : doc ? 'in' : gone ? 'again' : 'away'; }, get name() { const u = google?.user(); return u?.displayName?.split(' ')[0] || u?.email || ''; }, get mail() { return google?.user()?.email || ''; },
+  get state() { return !who ? 'out' : gone || (google?.ready() && google.user()?.uid !== who) ? 'again' : doc && !wrong ? 'in' : 'away'; }, /** While 'away': 'full' Google has had enough for today, 'refused' it says no, 'away' it does not answer. */ get wrong() { return wrong; }, get name() { const u = google?.user(); return u?.displayName?.split(' ')[0] || u?.email || ''; }, get mail() { return google?.user()?.email || ''; },
   /** Fetch what the button needs, so that it can open Google's window at once. */
   prepare: async () => { google ||= await import('./google.js'); await google.start(); }, get ready() { return !!google?.ready(); }, why: (e) => google?.why(e) ?? 'Google could not be reached. Check the connection and try again.',
   /** Open Google's window. Resolves to { same, remote }: whether it is the account whose journey was already in use here, and what that account holds. Nothing has been moved yet. */
   async signIn() { google ||= await import('./google.js'); const u = await google.signIn(), same = u.uid === who, d = google.docOf(u.uid), g = await d.get(), kept = same ? null : (() => { try { return good(JSON.parse(localStorage.getItem(`${KEY}:${u.uid}`))); } catch { return null; } })(); let remote = g.exists ? good(clean(g.data()).save) : null; if (kept && !(remote?.savedAt >= kept.savedAt)) remote = kept; return { uid: u.uid, same, remote }; },
   /** From now on the journey in use is this account's. `save` goes there, if given; `move` takes it out of the place for players without an account. */
-  async use(uid, save, move) { for (let i = 0; i < 80 && busy; i++) await new Promise((ok) => setTimeout(ok, 100)); const was = who; setWho(uid); doc = google.docOf(uid); cloud = Promise.resolve(doc); read = true; late = null; began = save?.savedAt || 0; if (!save) return 'none'; const r = await writeSave(save); if (move && !was && r !== 'none') try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ } return r; },
-  async signOut() { await google?.signOut(); setWho(null); doc = null; cloud = null; read = false; },
+  async use(uid, save, move) { for (let i = 0; i < 80 && busy; i++) await new Promise((ok) => setTimeout(ok, 100)); const was = who; setWho(uid); mine = stampHere(); gone = false; wrong = ''; doc = google.docOf(uid); cloud = Promise.resolve(doc); read = true; late = null; began = save?.savedAt || 0; if (!save) return 'none'; const r = await writeSave(save); if (move && !was && r !== 'none') try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ } return r; },
+  async signOut() { await google?.signOut(); setWho(null); mine = stampHere(); doc = null; cloud = null; read = false; wrong = ''; },
   /** Take the journey out of Google's keeping. It stays in this browser, as the journey of a player without an account. */
   async forget() { const mine = readLocal(); await doc.forget(); const old = key(); await this.signOut(); try { if (mine && !localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify(mine)); if (mine) localStorage.removeItem(old); } catch { /* storage may be blocked */ } },
 };
 /** A journey brought here from another device by its code: it takes the place of the one on this device and of the cloud copy. */
-export async function takeSave(save) { for (let i = 0; i < 80 && busy; i++) await new Promise((ok) => setTimeout(ok, 100)); read = true; late = null; return writeSave(save); }
-/** Returns 'cloud', 'local' or 'none' for where the save landed. */
+export async function takeSave(save) { for (let i = 0; i < 80 && busy; i++) await new Promise((ok) => setTimeout(ok, 100)); read = true; late = null; mine = stampHere(); return writeSave(save); }
+/** Returns 'cloud', 'local' or 'none' for where the save landed; 'held' when another window has gone on with the journey, and the player has to say which one counts first. */
 export async function writeSave(state) {
+  const o = elsewhere(); if (o) { hear(o, 'window'); return 'held'; }
   const save = clean(state); save.savedAt = Date.now(); state.savedAt = save.savedAt;
   let where = 'none';
-  try { localStorage.setItem(key(), JSON.stringify(save)); where = 'local'; } catch { /* storage may be blocked */ }
-  if (!doc) return where;
+  try { localStorage.setItem(key(), JSON.stringify(save)); mine = save.savedAt; where = 'local'; } catch { /* storage may be blocked */ }
+  if (!doc) { if (SITE && who && !gone && Date.now() - tried > 60000) { tried = Date.now(); read = false; late = hear; cloud = openCloud(); } return where; }      // Google could not be reached when the game began: ask again now and then
   if (busy) { queued = save; return where; }
   busy = true;
   try { // never write over a journey we have not looked at
-    if (!read) { const r = await within(peek().then((q) => [q]), 5000); if (r && (!r[0] || r[0].savedAt <= began)) read = true; else if (r) { const f = late; late = null; f?.(r[0]); } }
-    if (read && (await within(doc.set({ save }).then(() => true), 8000)) === true) where = 'cloud';
-  } catch (e) { if (e?.code === 'moved') turnUp(good(e.save)); /* otherwise offline or view-only: the local copy stands */ }
+    if (!read) { const r = await within(peek().then((q) => [q]), 5000); if (r && (!r[0] || r[0].savedAt <= began)) read = true; else if (r) { const f = late; late = null; f?.(r[0]); } else wrong = 'away'; }
+    if (read) { if ((await within(doc.set({ save }).then(() => true), 8000)) === true) { where = 'cloud'; wrong = ''; } else wrong = 'away'; }
+  } catch (e) { if (e?.code === 'moved') turnUp(good(e.save)); else failed(e); /* offline, full or view-only: the local copy stands */ }
   busy = false;
   if (queued) { const q = queued; queued = null; writeSave(q); }
   return where;

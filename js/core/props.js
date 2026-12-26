@@ -96,11 +96,11 @@ export function createProps(G, story, makeHuman, makeOmen) {
   }
   /** The head goes first; the body follows if it has to, a step at a time, and only as far as it needs to. */
   function mind(n, d, dt) {
-    const a = n.actor, id = n.e.id, r = n.root.rotation, on = story.busy && line.who === id; n.near = on || d < (n.near ? AWARE + 1.5 : AWARE); n.close = on || d < (n.close ? CLOSE + 0.8 : CLOSE);
-    const other = !story.busy || !line.who ? null : on ? line.to || (id === 'juno' && story.flag('arrived') && !story.flag('metCaldis') ? 'caldis' : null) : line.who, who = (n.near && rigOf(other)) || (n.near ? G.player.human : null); let want = n.home;
-    if (who) {
-      const q = who.root.position, to = Math.atan2(q.x - n.at.x, q.z - n.at.z), off = wrap(to - n.home); want = on || (n.close && who === G.player.human) ? to : n.home + Math.sign(off) * Math.max(0, Math.abs(off) - 1);
-      headOf(who, eye); const rel = wrap(to - r.y); if (Math.abs(rel) > NECK) { const k = r.y + Math.sign(rel) * NECK, l = Math.hypot(eye.x - n.at.x, eye.z - n.at.z); eye.x = n.at.x + Math.sin(k) * l; eye.z = n.at.z + Math.cos(k) * l; } a.lookAt?.(eye);
+    if (n.drive) return; const a = n.actor, id = n.e.id, r = n.root.rotation, on = story.busy && line.who === id; n.near = on || d < (n.near ? AWARE + 1.5 : AWARE); n.close = on || d < (n.close ? CLOSE + 0.8 : CLOSE);
+    const other = !story.busy || !line.who ? null : on ? line.to || (id === 'juno' && story.flag('arrived') && !story.flag('metCaldis') ? 'caldis' : null) : line.who, who = (n.near && rigOf(other)) || (n.near ? G.player.human : null); let want = n.home; const see = n.gaze;      // the story may point somebody at a thing: see
+    if (see || who) {
+      const q = see || who.root.position, to = Math.atan2(q.x - n.at.x, q.z - n.at.z), off = wrap(to - n.home); want = see || on || (n.close && who === G.player.human) ? to : n.home + Math.sign(off) * Math.max(0, Math.abs(off) - 1);
+      if (see) eye.set(see.x, see.y, see.z); else headOf(who, eye); const rel = wrap(to - r.y); if (Math.abs(rel) > NECK) { const k = r.y + Math.sign(rel) * NECK, l = Math.hypot(eye.x - n.at.x, eye.z - n.at.z); eye.x = n.at.x + Math.sin(k) * l; eye.z = n.at.z + Math.cos(k) * l; } a.lookAt?.(eye);
     } else { const own = NPCS[id], at = own?.see && Math.hypot(own.x - n.at.x, own.z - n.at.z) < 1 ? own.see : null; a.lookAt?.(at ? eye.set(at[0], n.at.y + at[1], at[2]) : null); }      // alone: back to the flowers, the fire, the water
     if (n.e.seated) return;                                                      // only the head comes round
     const err = wrap(want - r.y), wide = Math.abs(err);
@@ -167,12 +167,12 @@ export function createProps(G, story, makeHuman, makeOmen) {
           if (e.exit === 'leap') leap(n, dt); else { n.root.position.y += 7 * dt; n.root.position.z += 6 * dt; } n.actor?.update(dt); continue;
         }
         const d = Math.hypot(pos.x - p.x, pos.z - p.z); n.root.visible = d < 90 && !n.hidden;
-        if (n.actor) { if (n.pos !== pos && !(e.kind === 'pet' && e.follow?.() && n.pos)) stand(n, pos, p); n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
+        n.drive?.(dt, n); if (n.actor) { if (n.pos !== pos && !n.drive && !(e.kind === 'pet' && e.follow?.() && n.pos)) stand(n, pos, p); n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
             const full = d < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(d > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
-            if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
+            if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
             n.actor.update(dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
         }
@@ -184,7 +184,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
         } else if (n.pen) n.pen.g.visible = false;
       }
       // and you look at them: at whoever is speaking, or at the person you have stopped in front of
-      const me = G.player?.human, v = G.player?.vel; pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(pal && pal.root.visible ? headOf(pal, eye) : null);
+      const me = G.player?.human, v = G.player?.vel; pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(G.player.gaze ? eye.set(G.player.gaze.x, G.player.gaze.y, G.player.gaze.z) : pal && pal.root.visible ? headOf(pal, eye) : null);
     },
     /** Keep a walker from passing through people. */
     apart(q) {

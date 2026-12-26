@@ -63,6 +63,11 @@ export const SFX = {
   chime_throw: (k) => { k.noise(0, { dur: 0.28, f: 800, f2: 2600, f3: 1200, vol: 0.12, q: 1.4, a: 0.05 }); k.bell(0.04, 79, 0.2, 'glass'); },
   chime_ring: (k) => { k.bell(0, 74, 0.75, 'glass'); k.bell(0, 62, 0.45); k.bell(0.004, 86, 0.18, 'glass'); k.tone(0, { f: 1175, dur: 1.1, vol: 0.04, trem: [6, 0.8] }); },
   chime_dull: (k) => { k.bell(0, 61, 0.32); k.drum(0, 'R', 0.45, 0.7); k.tone(0, { f: 290, f2: 262, dur: 0.22, type: 'triangle', vol: 0.12 }); },
+  // between the rings: the omen is wound in, the glass strains, the seal closes, and the one that got away comes down with a thump
+  chime_wind: (k) => { k.noise(0, { dur: 0.55, f: 500, f2: 3200, f3: 1800, vol: 0.13, q: 2.2, a: 0.12 }); [74, 77, 81, 86].forEach((n, i) => k.bell(0.08 + i * 0.09, n, 0.1, 'glass')); },
+  chime_crack: (k) => { [0, 0.13, 0.22, 0.3, 0.36].forEach((t, i) => k.noise(t, { dur: 0.03, type: 'highpass', f: 2600 + i * 500, vol: 0.12 + i * 0.03 })); k.tone(0, { f: 1500, f2: 2300, dur: 0.42, vol: 0.03, trem: [31, 0.9] }); },
+  chime_seal: (k) => { k.noise(0, { dur: 0.3, f: 900, f2: 2600, vol: 0.09, q: 3, a: 0.18 }); k.bell(0.28, 57, 0.3); },
+  chime_land: (k) => { k.drum(0, 'R', 0.5, 0.55); k.noise(0, { dur: 0.16, f: 260, f2: 120, vol: 0.2, q: 0.8 }); },
   chime_fail: (k) => { k.shatter(0, 14, 0.4, 0.09); k.noise(0, { dur: 0.25, type: 'highpass', f: 3500, vol: 0.18 }); k.pluck(0.1, 58, 0.4, 0.4); k.pluck(0.22, 53, 0.4, 0.4); },
   catch: (k) => { k.bell(0, 62, 0.6); k.bell(0, 74, 0.6, 'glass'); [74, 81, 79, 86, 90].forEach((m, i) => { k.bell(0.18 + i * 0.11, m, 0.42, 'glass'); k.pluck(0.18 + i * 0.11, m - 12, 0.5, 0.7); }); k.noise(0.1, { dur: 0.9, type: 'highpass', f: 5000, vol: 0.03, a: 0.3 }); },
   // ---- battle

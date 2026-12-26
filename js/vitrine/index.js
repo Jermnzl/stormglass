@@ -62,6 +62,8 @@ export function createWorld(G) {
 
   // ---- battle spots: level, dry, open sand with room for the lens ----
   const out = (x, z, y, ry) => { const v = new THREE.Vector3(x, y, z); v.ry = ry; return v; }, eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), LEVEL = [[-24, -6], [22, 72], [73, 8], [-66, 36], [-88, 44], [62, 50], [28, -14]];
+  /** The biggest step or swell between the two who fight, against a straight line from one to the other: what stands behind it is hidden up to the knees. */
+  const ledge = (cx, cz, cy, ux, uz) => { const a = phys.terrain(cx - ux * 3.5, cz - uz * 3.5), b = phys.terrain(cx + ux * 3.5, cz + uz * 3.5); let top = 0; for (const s of [-2.6, -1.7, -0.8, 0, 0.8, 1.7, 2.6]) top = Math.max(top, Math.abs((s ? phys.terrain(cx + ux * s, cz + uz * s) : cy) - a - (b - a) * (s / 7 + 0.5))); return top; };
   function battleSpot(x, z) {
     if (Math.hypot(x - ARENA.x, z - ARENA.z) < 15 || (x > 88 && Math.hypot(x - MESA.x, z - MESA.z) < 18 && player.y > 15)) { const y = points.arena.y; return { mine: out(ARENA.x - 3.5, ARENA.z, y, Math.PI / 2), foe: out(ARENA.x + 3.5, ARENA.z, y, -Math.PI / 2), center: out(ARENA.x, ARENA.z, y, 0) }; }
     if (S.hallMine && S.hallFoe && kit.inHold?.(eyeA.set(x, Math.abs(x - player.x) + Math.abs(z - player.z) < 4 ? player.y : phys.terrain(x, z), z))) { const m = spot('hallMine', 0, 0), f = spot('hallFoe', 0, 0), a = Math.atan2(f.x - m.x, f.z - m.z); m.ry = a; f.ry = a + Math.PI; return { mine: m, foe: f, center: out((m.x + f.x) / 2, (m.z + f.z) / 2, (m.y + f.y) / 2, 0) }; }
@@ -73,8 +75,9 @@ export function createWorld(G) {
           const w = o * 0.7854, ux = Math.sin(w), uz = Math.cos(w); let ok = true;
           for (const s of [-3.5, 3.5, -1.8, 1.8]) if (!phys.open(cx + ux * s, cz + uz * s, cy, Math.abs(s) > 3 ? 1.9 : 1.2, tol)) { ok = false; break; }
           if (!ok || Math.abs(phys.terrain(cx + ux * 3.5, cz + uz * 3.5) - phys.terrain(cx - ux * 3.5, cz - uz * 3.5)) > 0.9) continue;
+          const step = ledge(cx, cz, cy, ux, uz); if (step > 0.24 && reach < 60) continue;
           const eye = (k, b) => { eyeA.set(cx, cy + 1.2, cz); eyeB.set(cx - ux * b + uz * k, cy + 2.6, cz - uz * b - ux * k); return phys.raycastCamera(eyeA, eyeB) > 0.92 * eyeA.distanceTo(eyeB); }, shoulder = eye(-4.6, 8) && eye(-6.5, 4) ? 0 : 7; // the command shot stands on this shoulder, so that your omen is left of the menu
-          const sc = d + (phys.open(cx - ux * 8, cz - uz * 8, cy, 1, 1.5) ? 0 : 1.5) + shoulder + (eye(4.6, 8) ? 0 : 0.5); if (sc < bs) { bs = sc; best = [cx, cz, cy, ux, uz, w]; }
+          const sc = d + (phys.open(cx - ux * 8, cz - uz * 8, cy, 1, 1.5) ? 0 : 1.5) + shoulder + (eye(4.6, 8) ? 0 : 0.5) + 30 * Math.max(0, step - 0.15); if (sc < bs) { bs = sc; best = [cx, cz, cy, ux, uz, w]; }
         }
       }
       if (best) break;

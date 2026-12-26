@@ -1,7 +1,7 @@
 // Glass, water and light: the few materials that are the builders' own, and the batches they are baked with.
 import * as THREE from 'three';
 import { Batch, patch, thin, clamp, lerp } from '../world/util.js';
-import { Halves } from './kit.js';
+import { Halves, seeThrough } from './kit.js';
 import { toon, addOutline, outlineMaterial, mergeColored, xf } from '../core/toon.js';
 
 /** Gives the kit the batches only the builders use. Safe to call again. */
@@ -12,7 +12,7 @@ export function own(kit) {
 
 /** Coloured panes. By day they are deep, with a slant of sky sliding over them as you pass; by night somebody has lit a lamp behind them. */
 export function stainMaterial(kit) {
-  return patch(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 'stain', (s) => {
+  return patch(seeThrough(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), kit.U), 'stain', (s) => {
     s.uniforms.uNight = kit.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uNight;').replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 v = normalize(cameraPosition - vP); float g = fract((vP.x + vP.z) * .9 + vP.y * .55 + dot(v, vec3(1.3, .6, 1.3))), slant = smoothstep(.0, .03, g) * smoothstep(.20, .17, g) + .55 * smoothstep(.27, .29, g) * smoothstep(.36, .34, g);
@@ -87,7 +87,7 @@ const sheetLook = (x, y, z, nx, ny, nz, e) => { const vx = e.eye[0] - x, vy = e.
 /** Everything of the builders' own that is static, baked once at the end. */
 export function bake(kit) {
   bells(kit); for (const c of kit.stain.build(stainMaterial(kit), { ink: 0, cast: false, receive: false })) { c.mesh.name = 'stain'; c.mesh.userData.look = stainLook; kit.group.add(c.mesh); c.layer = 'pane'; kit.sieved.push(c); const at = c.center; kit.tickers.push((dt, t, dark, p, cam) => { c.mesh.visible = at.distanceTo(cam.position) - c.radius < 40 + 160 * dark; }); }
-  for (const c of kit.inlay.build(toon(0xffffff, { vertexColors: true, rim: 0 }), { ink: 0, cast: false })) { c.mesh.name = 'inlay'; kit.group.add(c.mesh); const at = c.center; kit.tickers.push((dt, t, dark, p, cam) => { c.mesh.visible = at.distanceTo(cam.position) < 80 + c.radius; }); }
+  for (const c of kit.inlay.build(toon(0xffffff, { vertexColors: true, rim: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { ink: 0, cast: false })) { c.mesh.name = 'inlay'; c.mesh.renderOrder = 1; /* a picture let into a floor lies a millimetre over it, one sheet on another: laid in order, after the floor, so that they never fight for the same depth */ kit.group.add(c.mesh); const at = c.center; kit.tickers.push((dt, t, dark, p, cam) => { c.mesh.visible = at.distanceTo(cam.position) < 80 + c.radius; }); }
   for (const c of kit.melt.build(meltMaterial(kit), { ink: 1.6 })) { c.mesh.name = 'melt'; c.mesh.userData.look = meltLook; kit.group.add(c.mesh); if (c.hull) kit.group.add(c.hull); const far = c.center; kit.tickers.push((dt, t, dark, p, cam) => { const d = far.distanceTo(cam.position) - c.radius; c.mesh.visible = d < 130; if (c.hull) c.hull.visible = d < 40; }); }
   for (const c of kit.sheet.build(sheetMaterial(kit), { ink: 0, cast: false, receive: false })) { c.mesh.name = 'sheets'; c.mesh.renderOrder = 1; c.mesh.userData.look = sheetLook; kit.group.add(c.mesh); }
   const S = kit.shade.build(shadeMaterial(kit), { ink: 0, receive: false }); for (const c of S) { c.mesh.name = 'sails'; kit.group.add(c.mesh); }

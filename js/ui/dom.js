@@ -1,5 +1,7 @@
 // Small DOM kit for the interface: element builder, one shared clock, cut-paper shapes. No timers: everything runs off frames.
 
+/** The rules, the battles and the names of things are written with typewriter quotes; on the page they are all set as proper ones. */
+export const curl = (s) => { s = String(s ?? ''); return /['"]/.test(s) ? s.replace(/(^|[\s([“])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([“])'(?=\S)/g, '$1‘').replace(/'/g, '’') : s; };
 /** h('div.cut.big', {onclick, title, ...attrs}, ...children). Strings become text nodes, so typed names are always safe. */
 export function h(spec, attrs, ...kids) {
   if (attrs == null || typeof attrs !== 'object' || attrs.nodeType || Array.isArray(attrs)) { if (attrs != null) kids.unshift(attrs); attrs = null; }
@@ -14,7 +16,7 @@ export function h(spec, attrs, ...kids) {
     else if (k === 'svg') el.innerHTML = v;                       // only ever our own icon strings
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat(3)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  for (const c of kids.flat(3)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(curl(c)));
   return el;
 }
 /** A button that also answers a second finger: browsers send no click while another thumb is down. Taps act on touch, everything else on click. */
@@ -22,7 +24,7 @@ export function quick(el, act) {
   el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });        // no late click to land on whatever opens next
   el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') act(e); }); el.addEventListener('click', act); return el;
 }
-export const clear = (el, ...kids) => { el.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false)); return el; };
+export const clear = (el, ...kids) => { el.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false).map((k) => (k.nodeType ? k : curl(k)))); return el; };
 
 /* ---------- one clock for all interface motion ---------- */
 const running = new Set();

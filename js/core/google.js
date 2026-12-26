@@ -2,18 +2,18 @@
 // Only loaded where the page sets OOS_SITE (site/config.js). The save is kept as text, with a note of the device that wrote it; a write only goes through if nobody else has written since
 // this device last looked, so two devices never quietly write over each other.
 const SITE = globalThis.OOS_SITE || {}, FB = SITE.firebase || {}, HOST = SITE.store || 'https://firestore.googleapis.com';
-let sdk = null, auth = null, stamp;   // stamp: when the copy we last saw was written, null when there was none, undefined when we have not looked
+let sdk = null, auth = null, settled = false, stamp;   // stamp: when the copy we last saw was written, null when there was none, undefined when we have not looked
 const me = (() => { let id = ''; try { id = localStorage.getItem('oos.device') || ''; if (!id) localStorage.setItem('oos.device', (id = Math.random().toString(36).slice(2, 12))); } catch { id = Math.random().toString(36).slice(2, 12); } return id; })();
 
 /** Fetch the sign-in code and see whether somebody is signed in on this browser already. Resolves to that user or null. */
 export const start = () => (sdk ||= (async () => {
   const [app, a] = await Promise.all([import('../../lib/firebase-app.js'), import('../../lib/firebase-auth.js')]);
   auth = a.initializeAuth(app.initializeApp({ apiKey: FB.apiKey, authDomain: FB.authDomain, projectId: FB.projectId, appId: FB.appId }), { persistence: [a.indexedDBLocalPersistence, a.browserLocalPersistence], popupRedirectResolver: a.browserPopupRedirectResolver });
-  if (SITE.authTest) a.connectAuthEmulator(auth, SITE.authTest, { disableWarnings: true }); await auth.authStateReady(); return a;
+  if (SITE.authTest) a.connectAuthEmulator(auth, SITE.authTest, { disableWarnings: true }); await auth.authStateReady(); settled = true; return a;
 })().catch((e) => { sdk = null; throw e; })).then(() => auth.currentUser);
 export const user = () => auth?.currentUser || null;
-/** Everything is here, so pressing the button can open Google's window in the same breath. Without that, browsers block it. */
-export const ready = () => !!auth;
+/** Everything is here and we know who is signed in, so pressing the button can open Google's window in the same breath. Without that, browsers block it. */
+export const ready = () => settled;
 export async function signIn() {
   const a = (await start(), await sdk), g = new a.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); stamp = undefined;
   return (SITE.testUser ? await a.signInWithCredential(auth, a.GoogleAuthProvider.credential(JSON.stringify(SITE.testUser))) : await a.signInWithPopup(auth, g)).user;
@@ -26,6 +26,8 @@ export function why(e) {
   if (/unauthorized-domain/.test(c)) return 'This web address is not on the game’s list yet. (Firebase, Authentication, Settings, Authorized domains.)';
   if (/operation-not-allowed|configuration-not-found/.test(c)) return 'Google sign-in is not switched on yet. (Firebase, Authentication, Sign-in method.)';
   if (/store 40[34]/.test(e?.message)) return 'Google knows you now, but the game is not allowed to save there yet. (Firebase, Firestore, Rules.)';
+  if (/store 429/.test(e?.message)) return 'Google has taken all the saves it will take today. This journey is safe on this device: try again tomorrow.';
+  if (/store 5\d\d/.test(e?.message)) return 'Google could not be reached. Check the connection and try again.';
   if (/network|timeout|internal-error/.test(c) || e instanceof TypeError) return 'Google could not be reached. Check the connection and try again.';
   return `Signing in did not work (${c || e?.message || 'no reason given'}). Try again.`;
 }

@@ -124,7 +124,7 @@ export class Stage {
   /** Borrow a pooled object. Keys: decal:mode, bill:mode, shell:geo:mode[:instances], rib:mode:strands:points, solid:name, ghost[:mode]. */
   take(key) {
     let pool = this.pools.get(key); if (!pool) this.pools.set(key, pool = []); let o = pool.pop(); if (!o) { o = this._make(key); o.userData.key = key; }
-    o.visible = o.matrixAutoUpdate = true; if (INKED[key.split(':')[2]]) for (const q of o.children) q.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); if (o.parent !== this.group) this.group.add(o); if (o.isInstancedMesh) hideAll(o);
+    o.visible = o.matrixAutoUpdate = true; if (INKED[key.split(':')[2]]) for (const q of o.children) q.visible = !q.userData.fx; /* its ink, not the flat cut-out that an impact once hung on it */ o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); if (o.parent !== this.group) this.group.add(o); if (o.isInstancedMesh) hideAll(o);
     if (key[0] === 's' && key[1] === 'o') { const k = clamp(this.G.world?.dark ?? 0) * .7; o.traverse((q) => { const l = q.material?.userData?.lift; if (l) l.value = k; }); } // props carry their own light after dark
     const u = o.material?.uniforms; if (u?.uK) { u.uK.value = 1; u.uA.value = 1; u.uP.value.set(0, 0, 0, 0); if (u.uRot) { u.uRot.value = 0; u.uPush.value = 0; u.uStretch.value.set(1, 1); u.uOff.value.set(0, 0); } }
     return o;

@@ -21,7 +21,7 @@ export function createInput(canvas) {
     if (MAP[e.code] && !e.repeat) pressed.add(MAP[e.code]); if (/^Shift/.test(e.code) && !e.repeat) shift = performance.now();
     if (input.enabled && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
-  addEventListener('keyup', (e) => { keys.delete(e.code); if (/^Shift/.test(e.code) && performance.now() - shift < 240 && !typing(e)) pressed.add('board'); });
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (/^(Meta|OS)/.test(e.code)) keys.clear(); /* a Mac says nothing of the keys let go meanwhile */ if (/^Shift/.test(e.code) && performance.now() - shift < 240 && !typing(e)) pressed.add('board'); });
   addEventListener('blur', () => { keys.clear(); drag = null; input.virtual.jump = false; });
   // hold and drag anywhere on the canvas to look
   canvas.addEventListener('pointerdown', (e) => {
@@ -35,7 +35,7 @@ export function createInput(canvas) {
   addEventListener('pointerup', () => { drag = null; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { input.zoom = (input.zoom || 0) + Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
-  const padPrev = [];
+  const padWas = [];       // one list for each pad: some computers show a second one that nobody holds, and it must not let go of what the first one presses
   input.poll = (dt = 1 / 60) => {
     const f = Math.min(4, dt * 60);                                   // turning speed is per second, whatever the screen's rate
     const k = (...c) => c.some((x) => keys.has(x));
@@ -46,8 +46,8 @@ export function createInput(canvas) {
     if (v.x || v.y) { x = v.x; y = v.y; } if (v.jump) jump = true;
     input.look.x += v.lookX; input.look.y += v.lookY; v.lookX = v.lookY = 0;
     let pads = []; try { pads = navigator.getGamepads?.() || []; } catch { /* blocked in some frames */ }
-    for (const p of pads) {
-      if (!p) continue;
+    for (const [at, p] of [...pads].entries()) {
+      if (!p) continue; const padPrev = (padWas[at] ||= []);
       const dz = (n) => (Math.abs(n || 0) > 0.18 ? n : 0);
       if (dz(p.axes[0]) || dz(p.axes[1])) { x = dz(p.axes[0]); y = -dz(p.axes[1]); setDevice('gamepad'); }
       input.look.x += dz(p.axes[2]) * 12 * f; input.look.y += dz(p.axes[3]) * 9 * f; if (dz(p.axes[2]) || dz(p.axes[3])) setDevice('gamepad');

@@ -5,10 +5,13 @@ import { createChart } from './chart.js';
 import { createRun } from './run.js';
 import { view, pt } from '../core/view.js';
 import { turnButton } from './turn.js';
+import { mender } from './place.js';
 export function createHud(kit) {
   const { G } = kit;
   const slip = h('button.slip.cut', { hidden: true, tabindex: '-1' }), vials = h('div.vials', { 'aria-hidden': true });
   const maps = createChart(kit), chart = maps.corner, run = createRun(kit);
+  // asked for the slipboard where it cannot run: say so, or the key seems broken
+  let sorry = -9e9; G.bus?.on?.('board', ({ why } = {}) => { const t = performance.now(); if (why !== 'nosand' || t - sorry < 4500) return; sorry = t; G.ui?.toast('The slipboard only runs on soft sand.', { icon: 'board' }); });
   const menuBtn = h('button.iconbtn.cut', { 'aria-label': 'Open the menu', style: { 'pointer-events': 'auto' }, tabindex: '-1', svg: icon('menu') }); quick(menuBtn, () => { G.input?.tap?.('menu'); G.bus?.emit('ui:menu'); });
   const banner = h('div.banner', { role: 'status' }, h('span')), more = h('div.pull', { 'aria-hidden': true }), prompt = quick(h('button.prompt.cut', { hidden: true, tabindex: '-1' }), () => { G.input?.tap?.('interact'); G.bus?.emit('ui:press'); });
   const boardKey = h('div.boardkey', { 'aria-hidden': true }, h('span.key'), h('span.ride', 'Ride'), h('span.off', 'Get off'));   // for hands on keys or a pad; thumbs have a button of their own
@@ -35,7 +38,9 @@ export function createHud(kit) {
   // A prompt is a few words. Beside one of the mirrors (js/core/mirrors.js) it carries a small dial as well: the glass seen from above, up being the way you look, turning as the glass turns.
   const dial = h('span.dial', { 'aria-hidden': true, svg: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#16202b"/><circle cx="18" cy="18" r="12.500" fill="#cdebe5"/><g class="ticks" stroke="#16202b" stroke-width="1.600"></g><g class="hand"><path d="M5.800 16.200H30.200V19.800H5.800Z" fill="#c8402f" stroke="#16202b" stroke-width="1.400"/><path d="M8 16.900H28V17.900H8Z" fill="#ffb9a8"/></g></svg>' }), hand = dial.querySelector('.hand'), ticks = dial.querySelector('.ticks'), MIRROR = 'Turn the mirror'; let glass = null;
   const nearest = () => { const p = G.player?.pos; let best = null, d = 6; if (p) for (const m of G.world?.mirrors || []) { const q = Math.hypot(m.x - p.x, m.z - p.z); if (q < d) { d = q; best = m; } } return best; };
-  const drawPrompt = () => { prompt.hidden = !ask; glass = ask === MIRROR ? nearest() : null; if (!ask) return; if (glass) { const n = Math.round(180 / glass.step); ticks.innerHTML = Array.from({ length: n * 2 }, (_, i) => `<path d="M31.200 18H28.400" transform="rotate(${i * glass.step} 18 18)"/>`).join(''); swing(); } clear(prompt, key(), ask, glass && dial); };
+  const drawPrompt = () => { prompt.hidden = !ask; glass = ask === MIRROR ? nearest() : null; if (!ask) return; if (glass) { const n = Math.round(180 / glass.step); ticks.innerHTML = Array.from({ length: n * 2 }, (_, i) => `<path d="M31.200 18H28.400" transform="rotate(${i * glass.step} 18 18)"/>`).join(''); swing(); } clear(prompt, key(), ...said(ask), glass && dial); };
+  /** A prompt may add a word about what somebody does: 'Talk to Noor. She mends omens' stands in two lines. */
+  const said = (t) => { const i = t.indexOf('. '); return i < 0 ? [t] : [h('span', t.slice(0, i), h('small', t.slice(i + 2)))]; };
   /** Every frame, while a mirror is in reach. */
   function swing() { if (!glass) return; const a = G.cam?.yaw || 0, deg = (v) => `rotate(${(v * 57.2958).toFixed(1)}deg)`; hand.style.transform = deg(a - (glass.shown ?? glass.ry0 + glass.turns * glass.step / 57.2958)); ticks.style.transform = deg(a - glass.ry0); }
   const drawKey = () => { boardKey.firstChild.textContent = kit.nav.device === 'gamepad' ? 'LB' : 'B'; }; drawKey();
@@ -43,12 +48,14 @@ export function createHud(kit) {
 
   // Quiet while nothing needs you. The errand slides out when it changes, when you arrive somewhere, when you stand and wonder, or when you pull it; walking tucks it
   // away again with its diamond showing. How to go about it is written underneath for the first seconds of a new errand, and whenever you press the slip. The vials are only there while somebody is hurt.
+  let sore = 0, nursed = 1e9; const NAG = 300;      // seconds on foot with omens in a bad way; and since anybody last said who mends them
   let stay = 9, read = 0, idle = 0, tick = 0, atX = 0, atZ = 0; const tuck = (v) => { if (v && !slip.classList.contains('tucked')) tell(false); slip.classList.toggle('tucked', v); };
   const tell = (v) => { slip.classList.toggle('how', v); read = v ? 8 : 0; };
   quick(slip, () => { const wish = !slip.classList.contains('how'); stay = wish ? 9 : 0; idle = 0; tuck(!wish); tell(wish); kit.sfx('ui_move', { vol: 0.5 }); });
   every((dt) => {
     if ((tick += dt) < 0.15) return true; const d = tick, p = G.player?.pos; tick = 0; if (!p || G.busy || el.classList.contains('off') || kit.nav.open_) return true;
     const going = Math.hypot(p.x - atX, p.z - atZ) / d > 0.5; atX = p.x; atZ = p.z; idle = going ? 0 : idle + d; if (read > 0 && (read -= d) <= 0) tell(false); if (going) stay -= d; else if (idle > 4.5) stay = Math.max(stay, 2.5);
+    nursed += d; const m = run.on ? null : mender(G); sore = m?.hurt ? sore + d : 0; if (sore > 2.5 && nursed > NAG && Math.hypot(m.pos.x - p.x, m.pos.z - p.z) > 9) { nursed = 0; G.ui?.toast(m.say, { icon: 'mend', secs: 7 }); }
     tuck(stay <= 0); vials.classList.toggle('well', !(G.state?.party || []).some((m) => m.hp < m.stats.vigor || m.status)); return true;
   });
   return {
@@ -67,6 +74,7 @@ export function createHud(kit) {
       if (!Array.isArray(list)) {
         list = (seen.wilds || []).map((w) => ({ x: w.x, z: w.z, kind: 'omen' }));
         for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, z: e.pos.z, kind: k }); }
+        { const m = mender(G); if (m && !m.mark) list.push({ x: m.pos.x, z: m.pos.z, kind: 'heal', urgent: m.hurt }); }      // while somebody is hurt, its point stays on the rim and says which way
         goal = seen.objective || null; if (seen.objective && !list.some((m) => m.kind === 'story')) list.push({ x: seen.objective.x, z: seen.objective.z, kind: 'story' });
       }
       maps.drawCorner(pos, heading, list);

@@ -39,24 +39,28 @@ export function skin(h, { a = 0, b = 1, N = 14, P = 10, t0 = 0, t1 = 1, lap = 0.
       const P4 = [h.at(s0, u0, side, o0), h.at(s0, u1, side, o1), h.at(s1, u1, side, o1), h.at(s1, u0, side, o0)], N4 = [h.normal(s0, u0, side), h.normal(s0, u1, side), h.normal(s1, u1, side), h.normal(s1, u0, side)]; quad(P4, N4, C, side < 0, down === 'keel' ? lo : hi);
       const e = down === 'keel' ? 0 : 1, n1 = h.normal(s0, e ? u1 : u0, side), dn = down === 'keel' ? 1 : -1, lip = [n1[1] * -side * dn, n1[0] * side * dn, 0].map((q) => -q); // the lip under each plank
       if (e ? j < P - 1 || true : j > 0 || true) { const q0 = e ? u1 : u0, L4 = [h.at(s0, q0, side, lap), h.at(s0, q0, side, -0.01), h.at(s1, q0, side, -0.01), h.at(s1, q0, side, lap)], N1 = [lip, lip, lip, lip]; quad(L4, N1, C, e ? side < 0 : side > 0, [0.72, 0.72, 0.72, 0.72]); }
-      if (inside !== null) { I.set(inside); const m = 0.9 + ((i * 7 + j * 5) % 5) * 0.05; quad([h.at(s0, u0, side, -thick), h.at(s0, u1, side, -thick), h.at(s1, u1, side, -thick), h.at(s1, u0, side, -thick)], N4.map((n) => [-n[0], -n[1], -n[2]]), I, side > 0, [m, m, m, m]); }
+      if (inside !== null) { I.set(inside); const m = 0.9 + ((i * 7 + j * 5) % 5) * 0.05; const inn = (s, u) => { const p = h.at(s, u, side, -thick); if (p[0] * side < 0) p[0] = 0; return p; }; /* where she is thinner than her lining it stops in the middle, or it came out on the other side */ quad([inn(s0, u0), inn(s0, u1), inn(s1, u1), inn(s1, u0)], N4.map((n) => [-n[0], -n[1], -n[2]]), I, side > 0, [m, m, m, m]); }
     }
   }
   return buffer(pos, nor, col);
 }
+/** The inner face of a strip of skin between stations a and b: what you see looking up under a roof that hangs out over a front. Without it you look through her planks from behind. */
+export function lining(h, a, b, P = 6, off = -0.05) { const pos = [], nor = []; for (const q of [-1, 1]) for (let j = 0; j < P; j++) { const A = h.at(a, j / P, q, off), B = h.at(a, (j + 1) / P, q, off), C = h.at(b, (j + 1) / P, q, off), D = h.at(b, j / P, q, off), n = h.normal((a + b) / 2, (j + 0.5) / P, q).map((v) => -v); for (const p of q > 0 ? [A, C, B, A, D, C] : [A, B, C, A, C, D]) { pos.push(...p); nor.push(...n); } } return buffer(pos, nor); }
 /** The rail or the cut edge as a run of points: every beam drawn along a hull follows one of these. */
 export const along = (h, a, b, t, side, n, off = 0) => Array.from({ length: n + 1 }, (_, i) => h.at(lerp(a, b, i / n), t, side, off));
 export const across = (h, s, n, off = 0) => Array.from({ length: n * 2 + 1 }, (_, i) => { const u = i / n - 1; return h.at(s, Math.max(0.0001, u * u * 0.35 + Math.abs(u) * 0.65), u < 0 ? -1 : 1, off); });
-/** Short beams end to end along a run of points, each running on a little into the next. */
-export function run(f, color, pts, t, o = {}) { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], e = o.lap ?? 0.06, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, k = e / l; f.beam(color, a[0] - d[0] * k, a[1] - d[1] * k, a[2] - d[2] * k, b[0] + d[0] * k, b[1] + d[1] * k, b[2] + d[2] * k, t, o); } }
+/** Short beams end to end along a run of points, each running on a little into the next. One flat colour from end to end: where two of them share a face it must not matter which one the card draws. */
+export function run(f, color, pts, t, o = {}) { o = { ao: 0, ...o }; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], e = o.lap ?? 0.06, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, k = e / l; f.beam(color, a[0] - d[0] * k, a[1] - d[1] * k, a[2] - d[2] * k, b[0] + d[0] * k, b[1] + d[1] * k, b[2] + d[2] * k, t, o); } }
 
 /** A frame that sits on the skin of an upturned hull: +z straight out of her side, +y up it. g: the hull's own frame. */
 export function onSkin(g, h, s, t, side, off = 0.02) { const p = h.at(s, t, side, off), n = h.normal(s, t, side); return g.sub(p[0], p[1], p[2], Math.atan2(n[0], n[2]), -Math.asin(clamp(n[1], -1, 1)), Math.PI); }
 
-/** A wall that follows an outline [[x, z]...] from y0 up to y1, outside faces only. Colours: one hex. */
+/** A wall that follows an outline [[x, z]...] from y0 up to y1, outside faces only. Colours: one hex. y0 may be a function of z, such as `under`. */
 export function rampart(pts, y0, y1, closed = true) {
-  const pos = [], nor = [], n = pts.length; for (let i = 0; i < (closed ? n : n - 1); i++) { const a = pts[i], b = pts[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1, q = [ez / l, 0, -ex / l], A = [a[0], y0, a[1]], B = [b[0], y0, b[1]], C = [b[0], y1, b[1]], D = [a[0], y1, a[1]]; for (const p of [A, C, B, A, D, C]) { pos.push(...p); nor.push(...q); } } return buffer(pos, nor);
+  const pos = [], nor = [], n = pts.length, Y = (p) => (typeof y0 === 'function' ? y0(p[1]) : y0); for (let i = 0; i < (closed ? n : n - 1); i++) { const a = pts[i], b = pts[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1, q = [ez / l, 0, -ex / l], A = [a[0], Y(a), a[1]], B = [b[0], Y(b), b[1]], C = [b[0], y1, b[1]], D = [a[0], y1, a[1]]; for (const p of [A, C, B, A, D, C]) { pos.push(...p); nor.push(...q); } } return buffer(pos, nor);
 }
+/** How far up into an upturned hull the wall under her goes: a hand's breadth past the eave all the way along. Her rail sweeps down toward the bow, and a wall cut off level came out through the planks there. */
+export const under = (h, d = 0.3) => (z) => { let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (h.z(m, 1) < z) a = m; else b = m; } return h.high(a) - d; };
 /** Flat sheet of cut glass: a round window of coloured panes between leads. kind picks the pattern. Faces +z, one metre across the radius. Returns [{ g, c }] so that each pane is its own colour. */
 export function rosette(kind, pick) {
   const out = [], tri = (pts, c) => { const pos = [], nor = []; for (let i = 2; i < pts.length; i++) for (const p of [pts[0], pts[i - 1], pts[i]]) { pos.push(p[0], p[1], 0); nor.push(0, 0, 1); } out.push({ g: buffer(pos, nor), c }); }, P = (a, q) => [Math.cos(a) * q, Math.sin(a) * q], arc = (a0, a1, q, n) => Array.from({ length: n + 1 }, (_, i) => P(lerp(a0, a1, i / n), q)), T = Math.PI * 2;
@@ -77,7 +81,7 @@ export function porthole(kit, f, x, y, z, r, { ry = 0, rx = 0, rz = 0, kind = 1,
 /** Boards filling a hull's cross-section at station s, cut to its curve: the front of a house that was sawn out of a ship. It stands on height `base` at depth z, ridge at the top, facing +z (or -z with back). */
 export function bulkhead(f, h, s, base, z, colors, { n = 8, seed = 1, inset = 0.14, back = false } = {}) {
   const r = rng(seed), H = h.high(s) - h.low(s), half = (y) => Math.max(0.03, h.half(s, clamp(1 - y / H)) - inset), sheet = (y0, y1, off, c) => { const R = []; for (let i = 0; i <= 3; i++) { const y = lerp(y0, y1, i / 3); R.push([half(y), base + y]); } const P = [...R, ...R.slice().reverse().map(([x, y]) => [-x, y])], pos = [], nor = []; for (let i = 2; i < P.length; i++) for (const p of back ? [P[0], P[i], P[i - 1]] : [P[0], P[i - 1], P[i]]) { pos.push(p[0], p[1], z + off); nor.push(0, 0, back ? -1 : 1); } f.add(buffer(pos, nor), c, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ink: false, ao: 0 }); }, k = back ? -1 : 1, T = H * 0.992;
-  for (let i = 0; i < 4; i++) sheet((i / 4) * T, ((i + 1) / 4) * T, 0, 0x4a3c34); for (let i = 0; i < n; i++) { const a = (i / n) * T, b = ((i + 1) / n) * T; sheet(a + 0.012, b - 0.012, k * (0.02 + r() * 0.012), colors[(i + (r() < 0.25 ? 1 : 0)) % colors.length]); }
+  for (let i = 0; i < 4; i++) sheet((i / 4) * T, ((i + 1) / 4) * T, 0, 0x4a3c34); for (let i = 0; i < n; i++) { const a = (i / n) * T, b = ((i + 1) / n) * T; sheet(a + 0.012, b - 0.012, k * (0.01 + r() * 0.01), colors[(i + (r() < 0.25 ? 1 : 0)) % colors.length]); }
 }
 /** The outline of a hull's rail seen from above, `inn` metres inside it: [x, z] up the right side from station a to b and back down the left. */
 export function outline(h, a, b, n, inn = 0) { const L = []; for (let i = 0; i <= n; i++) { const s = lerp(a, b, i / n); L.push([Math.max(0.03, h.half(s, 1) - inn), h.z(s, 1) - inn * 0.7 * smooth(0.8, 1, s)]); } return [...L, ...[...L].reverse().map(([x, z]) => [-x, z])].filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 0.08); }

@@ -132,12 +132,16 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (next === now) continue;
       side.stages[stat] = next;
       emit('stage', { side: side.id, stat, delta: next - now });
-      (want > 0 ? rose : fell).push(stat);
+      (want > 0 ? rose : fell).push([stat, Math.abs(next - now) > 1]);
     }
     const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
-    const verb = (a, one, many, big) => { const n = Math.max(...a.map((s) => Math.abs(changes[s]))); return `${a.length > 1 ? many : one}${n > 1 ? big : ''}`; };
-    if (rose.length) say(`${nameAt(side)}'s ${list(rose)} ${verb(rose, 'rises', 'rise', ' sharply')}.`);
-    if (fell.length) say(`${nameAt(side)}'s ${list(fell)} ${verb(fell, 'drops', 'drop', ' sharply')}.`);
+    // what moved a long way is named first, and only that is said to be sharp
+    const tell = (a, one, many) => {
+      const say1 = (q) => `${list(q.map(([stat]) => stat))} ${q.length > 1 ? many : one}`, far = a.filter(([, big]) => big), bit = a.filter(([, big]) => !big);
+      say(`${nameAt(side)}'s ${[far.length && `${say1(far)} sharply`, bit.length && say1(bit)].filter(Boolean).join(', and its ')}.`);
+    };
+    if (rose.length) tell(rose, 'rises', 'rise');
+    if (fell.length) tell(fell, 'drops', 'drop');
     if (!rose.length && !fell.length) say(`${nameAt(side)} cannot be pushed any further.`);
   }
   function setWeather(id, turns = WEATHER_TURNS) {
@@ -354,7 +358,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (fake) { foeSide.vol.seen = true; traitActs(foeSide); }
     if (slow && up(foeSide)) traitOnce(foeSide);
     if (ready) say(`The petals were already facing the ${ASPECTS[mv.aspect].name.toLowerCase()}. It does half.`);
-    if (hasTrait(mon, 'toomanyteeth') && (it.hp + dealt) / max < traitN(mon).at) traitOnce(side);
+    if (!far && hasTrait(mon, 'toomanyteeth') && (it.hp + dealt) / max < traitN(mon).at) traitOnce(side); // nobody smiles who has already left
     if (floored && floorBy === 'wick') { once(foeSide, 'lastwick'); say(`${nameAt(foeSide)}'s Last Wick gutters, and does not go out.`); }
     if (shield && blocked >= 1) {
       say(far ? `${nameAt(foeSide)}'s mirror turns some of it aside.` : `${nameAt(foeSide)}'s mirror throws some of it back!`);
@@ -475,7 +479,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (fx.foe) { shift(foeSide, fx.foe, true); did = true; }
     if (fx.snare) {
       if (charmN(foeSide, 'kitestring')) say(`The knot slips off ${nameAt(foeSide)}.`);
-      else { if (!foeSide.vol.snare) emit('snare', { side: foeSide.id, on: true }); foeSide.vol.snare = { turns: fx.snare + 1 }; say(`${cap(nameAt(foeSide))} is tied down, and cannot be switched out.`); }
+      else { if (!foeSide.vol.snare) emit('snare', { side: foeSide.id, on: true }); foeSide.vol.snare = { turns: fx.snare + 1 }; say(`${cap(nameAt(foeSide))} is tied down${kind === 'wild' && foeSide.id === 'foe' ? '' : ', and cannot be switched out'}.`); }
       did = true;
     }
     if (fx.hazard) {
@@ -577,7 +581,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (salt) say(`You gather ${salt} salt.`);
     } else if (res === 'caught') salt = state.salt;
     else if (res === 'loss') {
-      say(`${kind === 'wild' ? 'The storm' : state.foe.name || 'The far side'} is still standing. You are not.`);
+      say(`${kind === 'wild' ? nameAt(state.foe) : state.foe.name || 'The far side'} is still standing. You are not.`);
       // a hard loss still teaches something, in step with how close it was: nobody can be walled in for good
       const close = up(state.foe) ? 1 - last.hp / last.stats.vigor : 0;
       if (kind !== 'wild' && close > 0.1) { say('They will not fall for the same blow twice.'); payXp(last, close * 0.6); }
@@ -644,7 +648,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function tryFlee() {
     state.fleeTries++;
     const p = statNow(state.mine, 'pace') >= statNow(state.foe, 'pace') ? 0.95 : 0.45 + 0.2 * state.fleeTries;
-    if (chance(p)) { say('You back away until the grass is between you, and then you run.'); finish('fled'); return true; }
+    if (chance(p)) { say('You back away, one slow step at a time, and then you run.'); finish('fled'); return true; }
     say('There is no gap to run through!');
     return false;
   }

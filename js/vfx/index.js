@@ -5,7 +5,8 @@ import { movesA } from './moves-a.js';
 import { movesB } from './moves-b.js';
 import { beyond } from '../core/yonder.js';
 import { Beams, Track } from './light.js';
-import { STATUS, Weather, Ties, telling, tellingAura, chime, evolve, burst, ambientKit, arrive, depart, shift } from './states.js';
+import { STATUS, Weather, Ties, telling, tellingAura, evolve, burst, ambientKit, arrive, depart, shift } from './states.js';
+import { chime, ringing } from './chime.js';
 
 export const MOVE_FX = { ...movesA, ...movesB };        // chapter two's fourteen come with js/core/yonder.js
 const scaleOf = (o) => Math.min(3.4, Math.max(.72, Math.max(o.height, o.radius * 1.7) * .95));
@@ -35,7 +36,9 @@ export function createVfx(G) {
     get weatherId() { return weather.pend !== undefined ? weather.pend : weather.id; },
     telling(omen, mode) { return fx.act({ fromOmen: omen, toOmen: omen }, telling(mode)).promise.then(() => api.aura(omen, mode)); },
     /** pos = Vector3 at the foe's feet. Pass the omen as fourth argument to have it drawn into the bell. */
-    chime(pos, rings, caught, omen) { return fx.act({ fromOmen: omen, from: pos, to: pos }, chime(rings, caught, omen)).promise; },
+    chime(pos, rings, caught, omen, more) { return fx.act({ fromOmen: omen, from: pos, to: pos }, chime(rings, caught, omen, more)).promise; },
+    /** The bell of the ringing game, close to the lens. Returns { on, place(x, y, size), pose(rock, clapper), strike(quality, i), lay(), off() }: see chime.js. */
+    ringing(kind, pos, omen) { const h = {}; fx.act({ fromOmen: omen, from: pos, to: pos }, ringing(kind, h)); return h; },
     evolve(omen, onSwap) { return fx.act({ fromOmen: omen, toOmen: omen }, evolve(onSwap)).promise; },
     /** onShow fires when the light opens: make the omen visible there. depart hides it at the end. */
     arrive(omen, aspect, onShow) { return fx.act({ fromOmen: omen, toOmen: omen }, arrive(aspect, onShow)).promise; }, depart(omen, aspect, fallen) { return fx.act({ fromOmen: omen, toOmen: omen }, depart(aspect, fallen)).promise; }, shift(omen, up, colour) { return fx.act({ fromOmen: omen, toOmen: omen }, shift(up, colour)).promise; },

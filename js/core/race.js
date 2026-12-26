@@ -7,7 +7,7 @@
 //   bus: 'race:start' { id, of }  'race:count' { n }  'race:go'  'race:gate' { i, ok, hit, of, secs, split }  'race:end' { ...result }
 // Your best times are kept in G.here.race = { practice, race }, the times at each gate of the best race in G.here.splits.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const PACE = 8.1;                               // Tully's average, metres a second: he knows every ridge, and he is thirteen
+const PACE = 7.4;                               // Tully's average, metres a second: he is thirteen and talks all the way down. One slip and you can still beat him
 const PATIENCE = 45, ASTRAY = 5;                // seconds without passing anything, and seconds off the board, before it is taken as given up
 
 /** hooks: { place(point, yaw) puts you there, on the board and standing still; free() lets you go; ease(quit) slows you down at the end; back(result) takes back what was lent; onBoard() } */
@@ -26,7 +26,7 @@ export function createRace(G, hooks) {
 
   const api = {
     get on() { return run?.id || null; }, get phase() { return run?.phase || null; }, get count() { return run?.phase === 'count' ? Math.ceil(run.wait / 0.75) : 0; }, get secs() { return run ? run.secs : 0; }, get hit() { return run ? run.hit : 0; }, get missed() { return run ? run.missed : 0; }, get next() { return run ? run.next : 0; }, get of() { return run ? run.line.length : 0; },
-    get best() { return G.here.race?.[run?.id || 'race'] ?? null; }, get split() { return run?.split ?? null; }, get par() { const l = course(run?.id || 'race'); return l.length ? Math.round((length(l) / PACE) * 10) / 10 : 40; },
+    get best() { return G.here.race?.[run?.id || 'race'] ?? null; }, get split() { return run?.split ?? null; }, get par() { const l = course(run?.id || 'race'); return l.length ? Math.round(length(l) / PACE) : 40; },
     /** Standing at the top, waiting for the count. */ get held() { return run?.phase === 'count'; },
     async run(id = 'race') {
       const line = course(id); if (run || line.length < 2) return { id, hit: 0, of: line.length, secs: 0, quit: true };

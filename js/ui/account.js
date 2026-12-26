@@ -26,7 +26,7 @@ export function accountPart(kit) {
   const draw = () => {
     was = g.state; const inn = was === 'in';
     clear(part, h('h3.grp', 'Your Google account'),
-      h('p', { in: `Signed in${g.mail ? ` as ${g.mail}` : ''}. This journey is saved with Google: sign in on another device and press Continue.`, out: 'Sign in, and your journey follows you to every phone and computer where you do the same.', again: 'This browser has forgotten your sign-in. The journey is safe here; sign in again to keep saving it with Google.', away: 'Google cannot be reached just now. The journey is saved here, and goes up as soon as it can.' }[was]),
+      h('p', { in: `Signed in${g.mail ? ` as ${g.mail}` : ''}. This journey is saved with Google: sign in on another device and press Continue.`, out: 'Sign in, and your journey follows you to every phone and computer where you do the same.', again: 'This browser has forgotten your sign-in. The journey is safe here; sign in again to keep saving it with Google.', away: `${{ full: 'Google has taken all the saves it will take today.', refused: 'Google will not take this save just now.' }[g.wrong] || 'Google cannot be reached just now.'} The journey is saved on this device, and is sent to Google as soon as it can be.` }[was]),
       h('div.acts', inn ? [h('button.btn.cut', { onclick: () => out() }, 'Sign out'), h('button.btn.cut.quiet', { onclick: () => wipe() }, 'Delete it from Google')] : was !== 'away' && signButton(kit, say)), line);
   };
   const out = async () => { if (await kit.ask('Sign out?', 'The journey stays in your Google account. On this device, the next player starts without it.', ['Stay signed in', 'Sign out'])) { clear(line, 'Signing out…'); g.signOut(); } };

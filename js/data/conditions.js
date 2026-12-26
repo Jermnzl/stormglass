@@ -9,7 +9,7 @@ export const STATUS = {
     on: 'Salt-rot creeps into {x}!', off: 'The salt-rot flakes away from {x}.', hurt: 'The salt-rot spreads through {x}.' },
   drowse: { name: 'Drowsing', colour: '#6b7fb0', desc: 'Asleep for one to three turns.', turns: [1, 3], immune: ['dawn'],
     on: '{x} drops into a deep drowse!', off: '{x} wakes!', stop: '{x} is fast asleep.' },
-  vitrify: { name: 'Vitrified', colour: '#7ff0dc', desc: 'Glazed solid: cannot act until cracked, and the hit that cracks it lands hard.', thaw: 0.34, max: 3, immune: ['glass'],
+  vitrify: { name: 'Glazed', colour: '#7ff0dc', desc: 'Glazed solid: cannot act until cracked, and the hit that cracks it lands hard.', thaw: 0.34, max: 3, immune: ['glass'],
     on: '{x} is glazed over with stormglass!', off: 'The glaze on {x} cracks and falls away.', stop: '{x} is sealed under glass.' },
   daze: { name: 'Dazed', colour: '#c77fd0', desc: 'Moves may misfire for two to four turns.', turns: [2, 4], misfire: 0.3, immune: ['echo'],
     on: '{x} is dazed!', off: '{x} shakes its head clear.', stop: '{x} swings at the wrong shape and hits itself!' },

@@ -6,6 +6,12 @@ import { allModes } from '../vfx/shaders.js';
 
 const breathe = () => new Promise((ok) => setTimeout(ok, 0)), after = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+/** How many of each kind might well roam about at once in a land with these zones: id -> number of light bodies worth having ready. */
+export function roamers(zones, omens, grade) {
+  const share = new Map(), about = { low: 3, med: 5, high: 7 }[grade] || 5; for (const z of zones || []) { const l = (z.spawns || []).filter((s) => omens.includes(s.omen)), t = l.reduce((n, s) => n + s.weight, 0); for (const s of l) share.set(s.omen, Math.max(share.get(s.omen) || 0, s.weight / t)); }
+  return new Map([...share].map(([id, k]) => [id, Math.ceil(about * k) + 1]));
+}
+
 /** pool: the light bodies that roam. bodies: the full ones that fight. people: the cast. who() -> { omens, humans }: the ids to have ready where you are. */
 export function createWarm(G, { who, pool, bodies, people }) {
   let kept = [], turn = 0;
@@ -41,8 +47,7 @@ export function createWarm(G, { who, pool, bodies, people }) {
       group.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!o.userData.isOutline) keep(m); });
       made.forEach((m, i) => { const to = whole && me === turn ? (i < omens.length ? bodies : people) : null; if (to) to.give(m, grade); else m.dispose(); });
       if (show && pool) { // roaming omens wear the light finish; battles get the full one. As many of each as might well be about at once
-        const share = new Map(), about = { low: 3, med: 5, high: 7 }[grade] || 5; for (const z of G.world.zones || []) { const l = (z.spawns || []).filter((s) => omens.includes(s.omen)), t = l.reduce((n, s) => n + s.weight, 0); for (const s of l) share.set(s.omen, Math.max(share.get(s.omen) || 0, s.weight / t)); }
-        for (const [id, k] of share) { pool.stock(id, Math.ceil(about * k) + 1); await breathe(); }
+        for (const [id, n] of roamers(G.world.zones, omens, grade)) { pool.stock(id, n); await breathe(); }
       }
       const still = new Set(kept); for (const m of old) if (m._free && !still.has(m)) m._free.call(m); onProgress?.(1);
     }

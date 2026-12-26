@@ -7,7 +7,7 @@ import { turnButton } from './turn.js';
 import { enterCode } from './journey.js';
 import { titlePart, titleLine } from './account.js';
 
-export const VERSION = 'Chapters one and two, version 7.2';
+export const VERSION = 'Chapters one and two, version 7.3';
 const BOX = 'viewBox="0 0 2400 690" aria-hidden="true" focusable="false"', use = (id) => `<use href="#oos-${id}"/>`;
 /** The name at rest, and the light that runs along its split. Same markup as the loading screen's. */
 export const MARK = `<svg ${BOX}>${use('back')}<g class="face">${use('face')}</g></svg><div class="run"><div><svg ${BOX}>${use('lit')}</svg></div></div>`;
@@ -59,7 +59,7 @@ export function createTitle(kit) {
         function settings() {
           const from = document.activeElement, end = () => { kit.sfx('close'); off(); leaf.remove(); G.setQuality?.(G.state.settings.quality); frame(); nav.refocus(from); };
           const leaf = h('div.sheet.in.only', { role: 'dialog', 'aria-label': 'Settings' }, h('section.page.cut.ruled', G.ui.menu.settings(), h('button.iconbtn.cut.shut', { 'aria-label': 'Close settings', svg: icon('close'), onclick: end })));
-          kit.sfx('open'); root.insertBefore(leaf, root.lastChild); const off = nav.open({ el: leaf, back: end, first: () => leaf.querySelector('.body button') });
+          kit.sfx('open'); root.insertBefore(leaf, root.lastChild); const off = nav.open({ el: leaf, back: end, first: () => leaf.querySelector('.sets [aria-checked=true]') || leaf.querySelector('.body button') });
         }
         /** There is only one log, so starting over writes on top of it. Say whose journey that is first. */
         async function warn() {

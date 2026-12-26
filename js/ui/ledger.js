@@ -5,7 +5,7 @@ import { h, clear, tween, wait } from './dom.js';
 import { icon } from './icons.js';
 import { OMENS, OMEN_ORDER, LULL } from '../data/omens.js';
 import { CAST, NAMES, chapters } from './lore.js';
-import { here, regionOf } from './place.js';
+import { here, mender, regionOf } from './place.js';
 import { PANES } from './windows.js';
 
 export function createLedger(kit, { narrow, has }) {
@@ -43,6 +43,7 @@ export function createLedger(kit, { narrow, has }) {
     const f = flags(), o = G.story?.objective?.(), first = Object.keys(OMENS).find((id) => f['took_' + id]), name = S().name || 'Wren', all = chapters(), at = regionOf(G), begun = all.filter((c) => c.STORY?.some((p) => up(p.if))), last = begun.at(-1);
     const say = (t) => t.replace('{starter}', first ? OMENS[first].name : 'one of them').replaceAll('{name}', name), list = (rows) => h('dl.facts', rows.map(([a, b]) => h('div', h('dt', a), h('dd', b)))), how = o && (o.how || all.reduceRight((q, c) => q || c.HOW?.[o.id], null));
     const errands = (G.story?.errands?.() || all.find((c) => c.id === at)?.ERRANDS?.filter((e) => up(e.if)) || []).map((e) => { const n = e.count ? (here(G)[e.count] || []).length : e.n; return n != null && n >= e.of ? null : h('div', h('dt', e.text, n != null ? h('span.tally', `${n} of ${e.of}`) : null), h('dd', say(e.how || ''))); }).filter(Boolean);
+    { const m = mender(G); if (m?.hurt) errands.unshift(h('div', h('dt', 'Get your omens mended'), h('dd', m.say.replace(/^.*?\. /, '')))); }
     const tale = (c) => c.STORY.filter((p) => up(p.if)).map((p) => h('p', say(p.text)));
     // the chapter you are in stands open; the one before it folds away behind its name, and stays the way you left it
     const book = [...begun].reverse().map((c) => { if (begun.length < 2) return tale(c); const open = state.open[c.id] ?? c === last, b = h('button.btn.cut.fold', { 'aria-expanded': String(open), onclick: () => { state.open[c.id] = !open; kit.sfx('ui_move'); ctx?.redraw(); } }, h('span', { svg: icon(open ? 'down' : 'up') }), h('span', `${c.title}: ${c.where}`)); return [b, open ? tale(c) : null]; });
@@ -75,11 +76,13 @@ export function createLedger(kit, { narrow, has }) {
 
   /* ================================================================ struck out, and told again */
   const leafOf = (page, num, label) => h('div.strike', { role: 'alert', 'aria-label': label }, h('div.leafp.cut.ruled', page, num));
+  /** On a very small screen the leaf is drawn smaller, so that its last line is never below the edge. */
+  const fit = (el) => { const leaf = el.firstChild, k = (el.clientHeight - 14) / leaf.scrollHeight; if (k > 0 && k < 1) leaf.style.zoom = Math.max(0.7, k).toFixed(3); };
   async function strike({ said = has(S().flags, 'said') } = {}) {
     const keepFlag = S().flags.said; if (said) S().flags.said = true;
     const page = lullPage(false); S().flags.said = keepFlag; const kept = page.querySelector('.kept');
     const calm = !kit.flashOk(), num = h('p.count', 'The Ledger holds 151 legends, and one more.'), el = leafOf(page, num, 'The page for the Lull is struck out.');
-    root.insertBefore(el, root.lastChild); const shut = nav.open({ el, confirm() {}, back() {} }, false), G2 = [...page.querySelectorAll('.sc')].filter((s) => !kept?.contains(s));
+    root.insertBefore(el, root.lastChild); fit(el); const shut = nav.open({ el, confirm() {}, back() {} }, false), G2 = [...page.querySelectorAll('.sc')].filter((s) => !kept?.contains(s));
     G.ui.fade(0, 0.01); await wait(1.5);                                   // long enough to read the name once more
     for (const [i, s] of G2.entries()) {
       kit.sfx(i ? 'strike' : 'erase', { pitch: 1 - i * 0.04, vol: 0.9 });
@@ -93,7 +96,7 @@ export function createLedger(kit, { narrow, has }) {
   async function retell() {
     const page = toldPage(), num = h('p.count', 'The Ledger holds 151 legends', h('s', ', and one more'), '.'), el = leafOf(page, num, 'The page for the Lull comes back, in your own handwriting.'); let hurry = false;
     const sea = page.querySelector('.twelve').parentNode, lines = [...page.querySelectorAll('.mine')], last = lines.at(-1); page.classList.add('waiting'); sea.innerHTML = waves(1); for (const s of lines) s.style.setProperty('--w', 0);
-    root.insertBefore(el, root.lastChild); const press = () => { hurry = true; }, shut = nav.open({ el, confirm: press, back: press }, false); el.addEventListener('click', press); G.ui.fade(0, 0.01); await wait(0.9); page.classList.remove('waiting'); await wait(0.6);
+    root.insertBefore(el, root.lastChild); fit(el); const press = () => { hurry = true; }, shut = nav.open({ el, confirm: press, back: press }, false); el.addEventListener('click', press); G.ui.fade(0, 0.01); await wait(0.9); page.classList.remove('waiting'); await wait(0.6);
     for (const s of lines) { if (s === last) await wait(0.3); hurry = false; kit.sfx('ui_tick', { vol: 0.5, pitch: 1.3 }); await tween(Math.min(2.2, 0.25 + s.textContent.length / 52), (k) => s.style.setProperty('--w', hurry ? 1 : k), (k) => k); s.style.setProperty('--w', 1); await wait(hurry ? 0.03 : 0.12); }
     kit.sfx('wave', { vol: 0.6 }); await tween(0.9, (k) => { sea.innerHTML = waves(1 - k, k > 0.5); }, (k) => k * k * (3 - 2 * k)); await wait(0.5); kit.sfx('bells', { vol: 0.25 }); clear(num, 'The Ledger holds 151 legends, ', h('em', 'and one more'), '.'); hurry = false; for (let t = 0; t < 2.6 && !hurry; t += 0.1) await wait(0.1);
     await tween(0.5, (k) => { el.style.opacity = 1 - k; }); shut(); el.remove();

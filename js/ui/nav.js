@@ -42,7 +42,7 @@ export function createNav(G, root) {
   addEventListener('keydown', (e) => {
     const l = top(); if (!l) return;
     e.stopImmediatePropagation();                                  // the world must not hear menu keys
-    const typing = (e.target.tagName === 'INPUT' && e.target.type === 'text') || e.target.tagName === 'TEXTAREA';
+    const typing = (e.target.tagName === 'INPUT' && e.target.type === 'text') || (e.target.tagName === 'TEXTAREA' && !e.target.readOnly);
     setDevice('keyboard');
     if (l.key?.(e) === true) { e.preventDefault(); return; }
     if (e.code === 'Escape') { e.preventDefault(); if (typing) e.target.blur(); else if (!e.repeat) back(); return; }
@@ -58,9 +58,10 @@ export function createNav(G, root) {
   addEventListener('pointerdown', (e) => { if (top()) setDevice(e.pointerType === 'touch' ? 'touch' : 'keyboard'); }, true);
 
   // the pad is only read here while a layer is open; js/core/input.js reads it the rest of the time
+  const live = () => { let l = []; try { l = [...(navigator.getGamepads?.() || [])].filter(Boolean); } catch { /* blocked in some frames */ } return l.find((p) => p.buttons.some((b) => b.pressed) || p.axes.some((a) => Math.abs(a) > 0.55)) || l[0] || null; };      // the one in somebody's hands, if the computer shows several
   function readPad(dt) {
     if (!top()) { stop = null; return false; }
-    let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { /* blocked in some frames */ }
+    const p = live();
     if (!p) return true;
     const b = (i) => !!p.buttons[i]?.pressed, hit = (i) => b(i) && !pad[i];
     const x = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(p.axes[0]) > 0.55 ? Math.sign(p.axes[0]) : 0), y = (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(p.axes[1]) > 0.55 ? Math.sign(p.axes[1]) : 0);
@@ -75,7 +76,7 @@ export function createNav(G, root) {
     /** layer: { el, back?, first?():el, confirm?(), key?(e):bool, pad?(name,x,y):bool }. Returns a close function. */
     open(layer, wantFocus = true) {
       const from = document.activeElement; layers.push(layer); root.classList.add('held');
-      if (!stop) { pad = []; try { pad = [...([...(navigator.getGamepads?.() || [])].find(Boolean)?.buttons || [])].map((q) => q.pressed); } catch { /* fine */ } stop = every(readPad); }
+      if (!stop) { pad = [...(live()?.buttons || [])].map((q) => q.pressed); stop = every(readPad); }
       if (wantFocus && kb) focus(layer.first?.() || items()[0]);
       let shut = false;
       return () => { if (shut) return; shut = true; const i = layers.indexOf(layer); if (i >= 0) layers.splice(i, 1); root.classList.toggle('held', layers.length > 0); if (from?.isConnected && layers.length && kb) focus(from); else if (!layers.length) document.activeElement?.blur?.(); };

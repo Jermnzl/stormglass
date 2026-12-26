@@ -16,7 +16,7 @@ function octa(cx, cy, cz, r, sq, c) { const v = [[1, 0, 0], [0, 0, 1], [-1, 0, 0
 /** skin: another climate for the same plants. tone: GLSL for grassTone; col: GLSL that sets vCol for each kind; shapes({ blade, octa, rng }): [lawn, tall, flowers]; finish(shader): last word on the material. */
 export function createFoliage(G, U, F, skin = {}) {
   const group = new THREE.Group(), LEVELS = { low: [2400, 600, 240, 40], med: [5200, 1250, 640, 50], high: [11000, 3000, 1400, 72] }, Q = LEVELS.high, beds = []; let size = 50; group.name = 'foliage';
-  const uCenter = { value: new THREE.Vector2() }, uSize = { value: size }, uLens = { value: new THREE.Vector2(2.8, 6) };
+  const uCenter = { value: new THREE.Vector2() }, uSize = { value: size }, uLens = { value: new THREE.Vector2(2.8, 6) }, uRing = { value: new THREE.Vector3(0, 0, 0) };
   const make = (geo, count, seed, kind) => {
     const r = rng(seed), off = new Float32Array(count * 4), n = Math.ceil(Math.sqrt(count)); // jittered grid keeps cover even
     const order = Array.from({ length: n * n }, (_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -24,13 +24,13 @@ export function createFoliage(G, U, F, skin = {}) {
     const live = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aOff', live); geo.instanceCount = 0; const grow = [F.lawn, F.tall, F.flower][kind], most = new Float32Array(F.nx * F.nz); for (let j = 0, k = 0; j < F.nz; j++) for (let a = 0; a < F.nx; a++, k++) { const q = j * F.W + a; most[k] = (Math.max(grow[q], grow[q + 1], grow[q + F.W], grow[q + F.W + 1]) - 0.04) / [0.72, 0.55, 0.55][kind]; }
     beds.push({ geo, off, live, n: count, most }); // most: the thickest it grows anywhere in a cell, as the highest dice roll that still sprouts there
     const mat = patch(toon(0xffffff, { rim: 0, side: THREE.DoubleSide, gradientMap: groundRamp() }), 'leaf' + (skin.id || '') + kind, (s) => {
-      Object.assign(s.uniforms, { uNoise: U.uNoise, uField: U.uField, uRect: U.uRect, uTime: U.uTime, uPlayer: U.uPlayer, uGust: U.uGust, uDay: U.uDay, uCenter, uSize, uLens });
+      Object.assign(s.uniforms, { uNoise: U.uNoise, uField: U.uField, uRect: U.uRect, uTime: U.uTime, uPlayer: U.uPlayer, uGust: U.uGust, uDay: U.uDay, uCenter, uSize, uLens, uRing });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec4 aOff; attribute float aT, aC; varying vec3 vCol; uniform sampler2D uNoise, uField; uniform vec4 uRect; uniform float uTime, uSize, uGust, uDay; uniform vec2 uCenter, uLens; uniform vec3 uPlayer; ${skin.tone || GRASS_GLSL}`)
+        attribute vec4 aOff; attribute float aT, aC; varying vec3 vCol; uniform sampler2D uNoise, uField; uniform vec4 uRect; uniform float uTime, uSize, uGust, uDay; uniform vec2 uCenter, uLens; uniform vec3 uPlayer, uRing; ${skin.tone || GRASS_GLSL}`)
         .replace('#include <begin_vertex>', `
         vec2 base = aOff.xy * uSize, gp = base + uSize * floor((uCenter - base) / uSize + .5); vec4 fd = textureLod(uField, (gp - uRect.xy) * uRect.zw, 0.0);
         float dens = ${kind === 0 ? 'fd.b' : kind === 1 ? 'max(fd.a, 0.)' : 'max(-fd.a, 0.)'}; vec2 ed = abs(gp - uCenter) / uSize;
-        float sc = smoothstep(.0, .2, dens - aOff.z * ${kind === 0 ? '.72' : '.55'} - .04) * smoothstep(.5, .40, max(ed.x, ed.y)) * (.60 + aOff.w * .50) * smoothstep(uLens.x, uLens.y, distance(gp, cameraPosition.xz)); /* nothing sprouts against the lens */ ${kind === 0 ? 'sc *= 1. - .6 * smoothstep(.1, .5, fd.a);' : ''}
+        float sc = smoothstep(.0, .2, dens - aOff.z * ${kind === 0 ? '.72' : '.55'} - .04) * smoothstep(.5, .40, max(ed.x, ed.y)) * (.60 + aOff.w * .50) * smoothstep(uLens.x, uLens.y, distance(gp, cameraPosition.xz)); /* nothing sprouts against the lens */ if (uRing.z > 0.) sc *= mix(${kind === 1 ? '.12' : '.4'}, 1., smoothstep(uRing.z - 1.4, uRing.z + .8, distance(gp, uRing.xy))); /* trodden down where a battle is fought: tall stalks would hide whoever is small */ ${kind === 0 ? 'sc *= 1. - .6 * smoothstep(.1, .5, fd.a);' : ''}
         float nA = textureLod(uNoise, gp * .013, 1.0).r, nB = textureLod(uNoise, gp * .06, 1.0).g; sc *= ${kind === 0 ? '.62 + .85 * smoothstep(.36, .62, nB)' : '1.'}; /* thick here, thin there */ float an = aOff.w * 40.0, ca = cos(an), sa = sin(an); vec3 q = position * sc; q.xz = mat2(ca, sa, -sa, ca) * q.xz;
         float gust = textureLod(uNoise, gp * .010 - uTime * vec2(.045, .018) * min(uGust, 1.6), 0.0).r, wv = (sin(uTime * (2.1 + uGust * .5) + gp.x * .42 + gp.y * .3 + aOff.z * 2.) * .10 + smoothstep(.4, .75, gust) * .42) * uGust;
         float bend = q.y * aT * ${kind === 0 ? '1.' : '.75'}; q.xz += vec2(.92, .38) * wv * bend; 
@@ -67,7 +67,7 @@ export function createFoliage(G, U, F, skin = {}) {
     }
   }
   return { group, setQuality, update(camera, p) {
-    camera.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / l, fz = fwd.z / l, k = size * 0.3, c = p || camera.position, e = camera.position, a = Math.atan2(fx, fz), wide = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; uCenter.value.set(c.x + fx * k, c.z + fz * k); if (G.battles?.active) uLens.value.set(1, 2.4); else uLens.value.set(2.8, 6); // battles look from close by
+    camera.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / l, fz = fwd.z / l, k = size * 0.3, c = p || camera.position, e = camera.position, a = Math.atan2(fx, fz), wide = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; uCenter.value.set(c.x + fx * k, c.z + fz * k); const ring = G.battles?.ring; if (ring) uRing.value.set(ring.x, ring.z, ring.r); else uRing.value.z = 0; if (G.battles?.active) uLens.value.set(1, 2.4); else uLens.value.set(2.8, 6); // battles look from close by
     if (Math.abs(e.x - was.x) + Math.abs(e.z - was.z) < 1.2 && Math.abs(Math.atan2(Math.sin(a - was.a), Math.cos(a - was.a))) < 0.06 && Math.abs(wide - was.w) < 0.02) return; was.x = e.x; was.z = e.z; was.a = a; was.w = wide; gather(uCenter.value.x, uCenter.value.y, e.x, e.z, fx, fz, wide);
   } };
 }

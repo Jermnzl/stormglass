@@ -103,7 +103,7 @@ export function createStory(G) {
       await talk('struck'); setTime(6.2); await heal(); await giveItem('lastwick', 1);
     },
     async odaForgot() {
-      if (askCount() < 3) return void (await talk('odaForgotEarly'));
+      if (askCount() < 3) { await talk('odaForgotEarly'); await ui().dialogue.close?.(); return void (await t.tend()); }
       two(npcAt('oda', 'odaYard'));
       await talk('odaForgot'); await ui().dialogue.close?.();
       sfx('bells'); G.bus.emit('shake', { amount: 0.4, secs: 1.6 }); setTime(19.5); music('night');
@@ -191,7 +191,7 @@ export function createStory(G) {
       if (first) { await ui().dialogue.close?.(); return void (await giveItem('gullfeather', 1)); }
       if (!flag('oath')) return;
       const pick = await talk('shop');
-      if (pick === 'buy') { await ui().dialogue.close?.(); await ui().menu.shop?.(STOCK, { who: 'salvor' }); await talk('shopDone'); }
+      if (pick === 'buy') { await ui().dialogue.close?.(); if ((await ui().menu.shop?.(STOCK, { who: 'salvor' })) !== 0) await talk('shopDone'); }
       else if (pick === 'fight') await duel('salvor', 'salvorFight', 'salvorWin', 'salvorLoss');
     },
   };
@@ -222,12 +222,13 @@ export function createStory(G) {
   const upTop = () => flag('arrived') && !flag('caldis');
   const npc = (id, at, more) => t.npc(id, at, { act: people[id], ...more });
 
-  npc('oda', () => (awake() ? npcAt('oda', 'odaYard', 0.8, 0.4) : waking.oda()), { marker: () => (!flag('oath') || (flag('forgot') && askCount() >= 3 && !flag('called')) ? 'story' : null) });
+  const oda = npc('oda', () => (awake() ? npcAt('oda', 'odaYard', 0.8, 0.4) : waking.oda()), { marker: () => (!flag('oath') || (flag('forgot') && askCount() >= 3 && !flag('called')) ? 'story' : null) });
+  Object.defineProperty(oda, 'prompt', { enumerable: true, get: () => (flag('oath') ? 'Talk to Oda. She mends omens' : 'Talk to Oda') });
   npc('kid', () => (awake() ? npcAt('kid', 'spawn', 3, -2) : waking.kid()), { marker: () => (flag('forgot') && !flag('askedKid') ? 'ask' : null) });
   npc('fisher', () => npcAt('fisher', 'spawn', -6, 4), { marker: () => (flag('forgot') && !flag('askedFisher') ? 'ask' : null) });
   npc('gran', () => npcAt('gran', 'odaYard', -7, 3), { marker: () => (flag('forgot') && !flag('askedGran') ? 'ask' : flag('granBell') && !flag('errandDone') ? 'errand' : null) });
   npc('salvor', () => npcAt('salvor', 'wreck', -5, 4), { marker: () => (flag('forgot') && !flag('askedSalvor') ? 'ask' : null) });
-  npc('juno', () => (flag('arrived') && !flag('end') ? off(P().arena, -1.3, 2.6) : npcAt('juno', 'townGate')), { visible: () => awake() && (!flag('vsail') || flag('vend')), marker: () => (flag('oath') && !flag('juno1') ? 'story' : null) });       // she sails with you, and comes home when it is over
+  npc('juno', () => jetty.juno() || (flag('arrived') && !flag('end') ? off(P().arena, -1.3, 2.6) : npcAt('juno', 'townGate')), { visible: () => awake() && (!flag('vsail') || flag('vend')), marker: () => (flag('oath') && !flag('juno1') ? 'story' : null) });       // she sails with you, and comes home when it is over
   npc('sable', () => npcAt('sable', 'shrine', 0, 1.6), { visible: () => flag('cloak') && !flag('sable') && !gone, exit: 'leap', way: 1.55, marker: () => 'story' });
   npc('maro', () => v3(P().arenaFoe) || npcAt('maro', 'arena'), { visible: () => flag('sable') && (!flag('arrived') || flag('end')), marker: () => (!flag('forgot') ? 'story' : null) });
   npc('caldis', () => v3(P().arenaFoe) || off(P().arena, 0, 6), { visible: upTop, exit: 'fly', marker: () => 'story' });

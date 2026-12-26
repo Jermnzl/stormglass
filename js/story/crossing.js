@@ -76,7 +76,7 @@ export function crossing(t, { act, region, at, beside, from }) {
       if (!flag('vend')) return false; await load(); if (!BOOK) return false;
       if (!flag('wsail')) { await letter(); return true; }
       if (further()) { await load4(); if (FOUR && !flag('hsail')) { await plan(); return true; } if (flag('hsail') && !flag('hland')) { t.sail('eye'); return true; } }
-      if (t.book.TALK.finch) await t.chat('finch');
+      if (t.book.TALK.finch) await t.chat('finch'); if (region === 'tapersea' && flag('wtell') && !flag('wend')) return true;      // fast asleep, like everybody
       if ((await say((flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
       return true;
     },

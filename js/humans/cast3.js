@@ -209,6 +209,29 @@ export const CAST3 = {
           b.s.grid(3, 6, (i, j) => { const x = [-1, 0, 1, 1, 0, -1][j] * 0.066, y = (i - 1) * 0.094; return F(x, y, j < 3 ? 0.0012 : -0.0012); }, { closed: false, noInk: (i, j) => j < 2, col: (i, j) => (j < 2 ? 0xfbf6e8 : 0xe6dcc4), w: nm, out: (i, j) => (j < 3 ? R.p : V().copy(R.p).negate()) }); for (let l = 0; l < 4; l++) for (const f of [1, -1]) b.s.grid(2, 2, (i, j) => F((j ? [0.03, 0.044, 0.014, 0.036][(l + k) % 4] : -0.05), 0.058 - l * 0.032 + (i ? 0.006 : 0), f * 0.0026), { closed: false, ink: false, col: k === 2 && l === 0 ? red : inkc, w: nm, out: () => V().copy(R.p).multiplyScalar(f) }); } }
     },
   },
+  // ---------------------------------------------------------------- Old Mr. Finn, Dorrit's dad: made lamp glasses until he couldn't see the lamps. A cardigan, and round his neck what was left of the yellow wool when somebody had finished a hat
+  finn: {
+    dims: { H: 1.56, hd: 0.27, shX: 0.128, hipX: 0.074, hipY: 0.76, fw: 1.0, jaw: 0.1, neck: 0.034, sh: 0.086, headZ: 0.032, waist: 0.33, hand: 1.08 }, style: { kind: 'worn', cmd: 'offer', slump: 0.085, pep: 0.6, stride: 0.6, armOut: 0.09, heavy: 0.2 },
+    face: () => ({ eye: { w: 0.176, h: 0.14, iw: 0.096, ih: 0.122, tilt: -0.016, cy: 0.366 }, iris: ['#24485e', '#7fb8d0', '#eafaff'], lash: '#6a5a50', lashW: 0.015, wing: 0.008, brow: { col: '#f2eee4', th: 0.044, w: 0.2, tilt: -0.03, y: 0.006 }, crease: 'rgba(140,70,56,.75)', wrinkles: true, bags: true, lines: true, noseCol: 'rgba(170,84,70,.8)', blush: 'rgba(232,104,88,0.34)', mouthW: 0.05, rest: 'happy' }),
+    build(b) {
+      const d = b.d, knit = 0x7e3440, kd = 0x5a2430, cream = 0xf2ead6, corduroy = 0x6e5844, wool = 0xf2c02e, wd = 0xc4902a, white = 0xf4f0e6, grey = 0x9c968c, rim = 0x4a3626, h = b.head;
+      b.neck(0.036).headShape({ nose: 0.048, earY: 0.38 }); b.trousers({ top: [b.y(0.32), 0.12, 0.104], hip: [0.136, 0.116], r: [0.078, 0.062, 0.058, 0.056], col: corduroy, to: 0.14, hem: true }); b.boots({ h: 0.1, r: [0.047, 0.046, 0.044], col: knit, sole: 0x3a2a26, wide: 0.045, len: 0.25, tall: 0.066 });
+      const shirt = b.part(() => b.torso([[0.24, 0.124, 0.108, 0.008], [0.4, 0.126, 0.11, 0.01], [0.58, 0.126, 0.102, 0.006], [0.76, 0.126, 0.096], [0.9, 0.102, 0.08, -0.006], [1.02, 0.056, 0.052, -0.01]], { col: cream, n: 13 })); for (const t of [0.44, 0.58, 0.72]) dot(b, [2, b.y(t)], 0.0085, 0xb08a54, shirt, { h: 0.006 });
+      const cut = table([[0, 0.086, 0.074], [0.14, 0.136, 0.106], [0.34, 0.144, 0.122], [0.62, 0.145, 0.128], [1, 0.15, 0.132]]); b.part(() => b.s.shell({ rows: 7, n: 14, th: 0.013, border: [0.05, 0.09], gap: (t) => lerp(0.5, 0.3, sm(0, 0.5, t)) + 0.16 * sm(0.75, 1, t), r: (t) => [...cut(t), -0.002], y: (t, a) => lerp(b.y(0.98), b.y(0.02), t) - 0.02 * t * Math.cos(a), w: (q) => b.wTorso(q), col: (t, a, inner, edge) => (inner ? kd : edge ? kd : knit) }));
+      b.sleeves({ r: [0.06, 0.061, 0.056, 0.053, 0.05], col: knit, cuff: kd, cuffLen: 0.16, end: 0.98, fat: 1.14 }); b.hands({});
+      b.s.stack([[d.neckY - 0.036, 0.094, 0.088, -0.006], [d.neckY - 0.006, 0.1, 0.094, -0.006], [d.neckY + 0.026, 0.09, 0.086, -0.006], [d.neckY + 0.036, 0.074, 0.072, -0.006], [d.neckY + 0.014, 0.062, 0.062, -0.006]], { n: 14, w: (q) => b.wTorso(q).map(([k, v]) => [k === 'head' ? 'neck' : k, v]), col: (i, j) => (i > 2 ? wd : j % 2 ? wool : shade(wool, 1.1)) });
+      { const K = V(0.05, d.neckY + 0.002, 0.088); for (const [x, l] of [[0.012, 0.2], [0.04, 0.15]]) b.lock([K, V(K.x + x, K.y - l * 0.5, K.z + 0.05), V(K.x + x * 1.3, K.y - l, K.z + 0.052)], { col: wool, dark: wd, bone: 'chest', w: 0.026, th: 0.012, n: 6, seg: 2, start: 0.7, peak: 0.5, end: 0.95, out: V(0, 0, 1), round: 0, loose: true }); }
+      // glasses as thick as the ones he used to make
+      for (const s of [-1, 1]) { const k = d.hd, c = h.front(s * 0.176, 0.362, 0.022); b.s.prim(new THREE.TorusGeometry(0.124 * k, 0.0155 * k, 4, 18), { m: at(c.x, c.y, c.z, -0.04, s * 0.32, 0), col: rim, w: 'head', ink: false }); b.s.tube([h.front(s * 0.3, 0.386, 0.022), h.hair(s * 72 * D, 0.44, 0.04), h.hair(s * 92 * D, 0.44, 0.035)], [0.0036, 0.0036, 0.0036], { n: 4, col: rim, w: 'head', cap: [0, 0], ink: false }); } b.s.tube([h.front(-0.054, 0.37, 0.024), h.front(0, 0.388, 0.028), h.front(0.054, 0.37, 0.024)], [0.004, 0.004, 0.004], { n: 4, col: rim, w: 'head', cap: [0, 0], ink: false });
+      // nothing on top, two clouds at the sides, and a moustache like a yard brush
+      b.cap({ line: line(0.6, 0.6, 0.5, 0.3), off: 0.012, edge: 0.004, col: b.skin, dark: shade(b.skin, 0.9), rows: 5, n: 18, ink: false, tight: true });
+      const o = { col: white, hi: 0, dark: grey, th: 0.024, n: 5, start: 0.65, peak: 0.5, end: 0.3 };
+      for (const s of [-1, 1]) {
+        for (const [a, y0, y1, w, r] of [[84, 0.66, 0.4, 0.04, 0.12], [104, 0.66, 0.3, 0.046, 0.15], [126, 0.62, 0.22, 0.046, 0.14], [150, 0.56, 0.16, 0.044, 0.11], [172, 0.52, 0.12, 0.042, 0.09]]) b.lock([[s * a, y0, 0.02], [s * (a + 4), lerp(y0, y1, 0.45), r], [s * (a + 6), y1, 0.05]], { ...o, w, up: a % 4 ? 0 : 0.014 });
+        b.lock([h.front(s * 0.004, 0.225, 0.014), h.front(s * 0.09, 0.205, 0.036), h.front(s * 0.17, 0.135, 0.026)], { ...o, w: 0.028, th: 0.022, seg: 4, start: 0.8, end: 0.35, out: V(0, 0, 1), round: 0.45, loose: true });
+      }
+    },
+  },
   // ---------------------------------------------------------------- Marnie Sedge, officer of collectors: square, weatherproof, by the book. She has the book with her
   marnie: {
     dims: { H: 1.69, hd: 0.262, shX: 0.172, hipX: 0.094, hipY: 0.855, fw: 1.05, jaw: 0.2, neck: 0.036, sh: 0.09, up: 0.252, fo: 0.236, hand: 1.1, waist: 0.36 }, style: { kind: 'duty', cmd: 'point', ball: 0.17, pep: 0.9, stride: 0.95, armOut: 0.14, heavy: 0.2 },
@@ -291,7 +314,7 @@ export const CAST3 = {
     },
   },
 };
-export const SKIN3 = { ottoline: () => 0xecc4a8, registrar: () => 0xf0e0da, hollis: () => 0xd9c0b6, dorrit: () => 0xf4c4a2, jory: () => 0xb37a52, blott: () => 0xf6d8c4, marnie: () => 0xecb692, silas: () => 0xc99a78, clerk: (l) => (l === 'B' ? 0xe6b89c : 0xcf9e80) };
+export const SKIN3 = { finn: () => 0xf2c8ac, ottoline: () => 0xecc4a8, registrar: () => 0xf0e0da, hollis: () => 0xd9c0b6, dorrit: () => 0xf4c4a2, jory: () => 0xb37a52, blott: () => 0xf6d8c4, marnie: () => 0xecb692, silas: () => 0xc99a78, clerk: (l) => (l === 'B' ? 0xe6b89c : 0xcf9e80) };
 /** What people from earlier chapters wear in Tapersea. */
 export const WEAR = {
   registrar: { B: { shade: true, style: { kind: 'undone', cmd: 'offer', still: true, pep: 0.4, stride: 0.7, armOut: 0.1, nod: 0.03 }, face: () => ({ ...CAST3.registrar.face(), rest: 'neutral', bags: true, wrinkles: true, restEye: null }) } },

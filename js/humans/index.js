@@ -9,7 +9,7 @@ export const HUMAN_IDS = ['hero', 'juno', 'oda', 'maro', 'caldis', 'sable', 'fis
 /** Chapter two's people. */
 export const HUMAN_IDS_2 = ['posy', 'rhona', 'finch', 'tully', 'noor', 'brack', 'crispin'];
 /** Chapter three's people (js/humans/cast3.js exports CAST3 and SKIN3, as cast2.js does), and chapter four's (cast4.js: CAST4, SKIN4). */
-export const HUMAN_IDS_3 = ['ottoline', 'registrar', 'hollis', 'dorrit', 'jory', 'blott', 'marnie', 'silas', 'clerk'];
+export const HUMAN_IDS_3 = ['ottoline', 'registrar', 'hollis', 'dorrit', 'jory', 'blott', 'marnie', 'silas', 'clerk', 'finn'];
 export const HUMAN_IDS_4 = ['nan', 'peggy', 'isk', 'edric', 'tam'];
 // Those with a file and a rig of their own: id -> its module, whose make({ quality }) returns the rig.
 const OWN = { biscuit: () => import('./biscuit.js') }, own = {};

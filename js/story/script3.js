@@ -747,7 +747,7 @@ export const TALK = {
       [['dorrit', 'Beds in every room, and all of them full. I shut the door at ten, and I turned the sign round.'], ['dorrit', 'We’re still called the Sleepless Arms. I just think it’s funny now.']],
       [['dorrit', 'I’m down to three things at once. My shadow carries the fourth.']],
     ] },
-    { if: 'wtell', says: [[[null, 'Dorrit is asleep on the floor, with one arm round the mop. She’s smiling at it.']]] },
+    { if: 'wtell', says: [[[null, 'Dorrit is asleep, sitting on the floor. She’s snoring louder than all her guests put together.']]] },
     { if: 'wkeeper', says: [
       [['dorrit', 'The Candle’s jumping about tonight. It’s never done that. …It’s only a draught. Isn’t it?']],
       [['dorrit', 'The Registrar went by, with a tea table. She said “good evening” so nicely that I dropped four plates.']],
@@ -836,7 +836,7 @@ export const TALK = {
       [['finch', 'Biscuit never forgets anybody, you know. He can’t read. So you can’t cross anybody out of him.']],
       [['finch', 'I said goodnight to the harbour master last night. He said it BACK. Then we both had a bit of a cry.']],
     ] },
-    { if: 'wtell', says: [[[null, 'Captain Finch is asleep on a coil of rope. Biscuit is asleep on Captain Finch.']]] },
+    { if: 'wtell', says: [[[null, 'Captain Finch is asleep, next to a coil of rope. Biscuit is asleep, next to Captain Finch.']]] },
     { if: 'wkeeper', says: [[['finch', 'Thirty-one ships, and the light’s nearly gone. I’ve lit every lamp on the Anne. It’s all I’ve got.']]] },
     { if: 'wcal', says: [
       [['finch', 'You FOUND him! Is he thin? He looks thin from here. I’ve got a ham. It’s got his name on it.']],
@@ -858,7 +858,7 @@ export const TALK = {
     ] },
     { if: 'wtell', says: [[['juno', 'You go on down. I’m going to walk behind Cal, in case he falls asleep again. On the STAIRS.']]] },
     { if: 'wcal', says: [
-      [['juno', 'He keeps looking at the door. He’s not going ANYWHERE. I’ve tied his scarf to the chair.']],
+      [['juno', 'He keeps looking at the door. He’s not going ANYWHERE. I’ve hidden his coat.']],
       [['juno', 'Go to the Candle! We’re right behind you. He’s just slow. He’s so SLOW, Shipwreck. He weighs nothing.']],
     ] },
     { if: 'wjuno', says: [
@@ -895,7 +895,7 @@ export const TALK = {
       [['marnie', 'I still collect things. Lost things. Umbrellas, mostly. Then I take them back. People are ever so surprised.']],
       [['marnie', 'I slept on the rule book. There’s a rule against it. I looked it up, and then I crossed it out.']],
     ] },
-    { if: 'wtell', says: [[[null, 'Marnie Sedge is asleep on top of her rule book. It’s open at “No lying down”.']]] },
+    { if: 'wtell', says: [[[null, 'Marnie Sedge is asleep, sitting up. There’s a rule against lying down. She must have checked.']]] },
     { if: '', says: [
       [['marnie', 'I’m writing my report. “I lost.” I can’t think what else to put.']],
       [['marnie', 'The Eastgate’s on the east side of the city. The key sticks. Give it a kick. That’s not in the rules.']],
@@ -907,7 +907,7 @@ export const TALK = {
       [['silas', 'Had a dream. Was in a boat.'], [null, 'He’s in a boat most of the time.']],
       [['silas', 'Got a shadow. Doesn’t say much. I like it.']],
     ] },
-    { if: 'wtell', says: [[[null, 'Silas is asleep on his feet, holding on to his pole. A heron is asleep on top of the pole.']]] },
+    { if: 'wtell', says: [[[null, 'Silas is asleep on his feet, holding on to his pole. He looks just the same, but he’s snoring.']]] },
     { if: 'wcal', says: [
       [['silas', 'That your friend? The thin one?'], ['silas', 'Said thank you to my boat.']],
       [[null, 'You ask him what this whole coast is called.'], ['silas', 'Saltmother Isles.'], [null, 'You ask him who the Saltmother was.'], ['silas', '…Huh.'], [null, 'He’s still thinking about it when you leave.']],
@@ -942,7 +942,7 @@ export const TALK = {
       [['clerk', 'It keeps doing whatever I do. Look! And it isn’t being rude. It’s being FRIENDLY.']],
     ] },
     { if: 'wtell', says: [
-      [[null, 'He’s fast asleep, standing up. Somebody has hung an umbrella on his arm.']],
+      [[null, 'He’s fast asleep, standing up. You’ve never seen anybody look so comfortable.']],
       [[null, 'He’s snoring very quietly, in an official sort of way.']],
     ] },
     { if: 'wcal', says: [
@@ -1025,9 +1025,9 @@ export const EXTRAS = {
     ['dorrit', 'Twelve! He’s up there humming. I’ve never heard him hum.'],
     ['dorrit', 'He says you’re to have his old wax seal. It was on the first lamp he ever made. Nothing gets through it.'],
   ],
-  // Old Mr. Finn, up at his window
+  // Old Mr. Finn, up on his balcony
   finn1: [
-    [null, 'Somebody taps on the glass. A very old man is leaning out of the window, over the door of the inn.'],
+    [null, 'Somebody whistles at you. There’s a very old man up there, on the balcony of the inn.'],
     ['finn', 'You’re from outside, aren’t you? Good. Have you got a minute? I’ve lost a word.'],
     ['finn', 'I’m Dorrit’s dad. I had it when I was married. We used it every day. I don’t know where I put it.'],
     ['finn', 'It’s what you say last thing of all, when it gets dark. Then you blow out the lamp.'],
@@ -1044,14 +1044,14 @@ export const EXTRAS = {
     ['finn', 'Never mind. If it ever turns up, will you come and tell me? I only want to say it once more.'],
   ],
   finnWaits: [['finn', 'Any sign of it? …No. No hurry. I’ll be up.']],
-  finnAsleep: [[null, 'The curtains are shut. You can hear somebody snoring. It’s a very old snore. It’s had a long rest.']],
+  finnAsleep: [[null, 'The balcony’s empty. You can hear somebody snoring. It’s a very old snore. It’s had a long rest.']],
   finnWord: [
     ['finn', 'I’ve been asleep! In my CHAIR! And I dreamed about my Nell. She had her yellow hat on.'],
     ask('finn', 'She said it to me, in the dream! That word! And then I woke up, and it was gone. What WAS it?', [{ text: '“Goodnight, Mr. Finn.”' }]),
-    [null, 'He doesn’t say anything for a moment. He takes off his glasses.'],
+    [null, 'He doesn’t say anything for a moment. His glasses have gone all misty.'],
     ['finn', 'Goodnight. That’s it. That’s the very one.'],
     ['finn', 'We said it every night for nineteen years. Then one night we didn’t. And neither of us knew what was wrong.'],
-    [null, 'He turns round. There’s a picture on the wall behind him, of somebody in a hat.'],
+    [null, 'He looks round, in through the window. There’s a picture in there, of somebody in a hat.'],
     ['finn', 'Goodnight, Nell.'],
     ['finn', '…There. Now, hold out your hands, I’m going to drop something. Don’t tell Dorrit. She thinks I’ve lost it.'],
   ],
@@ -1169,7 +1169,7 @@ export const LOOKS = {
   ],
   officeWindow: [{ if: '', says: [[null, 'The window’s shut. There’s a little card in it: “BACK IN FIVE MINUTES.” It’s very dusty.']] }],
   clock: [
-    { if: 'wend', says: [[null, 'Somebody has scraped the wax off the clock. It says noon. For once, it’s right.']] },
+    { if: 'wend', says: [[null, 'Somebody has been at the clock with a butter knife. You can read it now. It’s still wrong. But it’s a start.']] },
     { if: '', says: [[null, 'The clock in the square is covered in wax. Nobody’s cleaned it. Nobody here ever needs to know if it’s late.']] },
   ],
   innSign: [
@@ -1188,11 +1188,11 @@ export const LOOKS = {
   lamps: [{ if: '', says: [[null, 'A map of the coast, with eight lamps on it. Seven are by the sea.'], [null, 'The eighth is a long way out, in the middle of the Long Storm. It’s called First Light.']] }],
   // elsewhere
   chapel: [
-    { if: 'wtell', says: [[null, 'Somebody has been here with a cloth. There are candles in all the windows, and they’re all blown out.']] },
+    { if: 'wtell', says: [[null, 'It’s very quiet. The benches are made like beds, with pillows of stone. Now you know why.']] },
     { if: '', says: [[null, 'A chapel, green with weed. The benches are made like beds, with pillows of stone. Nobody would know why.']] },
   ],
   wallHands: [{ if: '', says: [[null, 'Hundreds of hands, in the warm wax. You find your own, and put your hand in it. It still fits.']] }],
-  biscuit: [{ if: '', says: [[null, 'Biscuit sniffs your hand, all over, as if he’s learning it. Then he bites your bootlace.']] }],
+  biscuit: [{ if: 'wtell !wend', says: [[null, 'Biscuit is fast asleep. One of his back legs is still running somewhere.']] }, { if: '', says: [[null, 'Biscuit sniffs your hand, all over, as if he’s learning it. Then he bites your bootlace.']] }],
   // while the Registrar waits for you to sit down
   cups: [{ if: '', says: [[null, 'Three old cups. Somebody has scratched a letter under each of them. J. B. H.']] }],
   statue: [{ if: '', says: [[null, 'A tall man in a long black coat. He’s looking at the sea. His lips are moving. He’s counting.']] }],
@@ -1269,7 +1269,7 @@ export const HOW = {
 export const ERRANDS = [
   { id: 'plaques', if: 'wdorrit', count: 'stones', of: 5, text: 'Read the five old paving stones', how: 'They’re set in the streets, nearly worn away. Four are in the city, and one’s in the drowned chapel, out in the marsh. They all tell one story.' },
   { id: 'word', if: 'wfinn !wtell', text: 'Find Old Mr. Finn’s lost word', how: 'It’s the last thing you say when it gets dark. You know it. But something in this city won’t let him hear it.' },
-  { id: 'wordBack', if: 'wfinn wend !wword', text: 'Tell Old Mr. Finn his lost word', how: 'He’s at the window over the Sleepless Arms. This time, he might hear it.' },
+  { id: 'wordBack', if: 'wfinn wend !wword', text: 'Tell Old Mr. Finn his lost word', how: 'He’s on the balcony of the Sleepless Arms. This time, he might hear it.' },
   { id: 'race', if: 'whook !wraceWon', text: 'Beat Jory’s time', how: 'Talk to Jory at the loft, or ring the bell on top of the Wire Exchange.' },
   { id: 'nine', if: 'wnine !wnineDone', text: 'Take ticket number nine to Mr. Blott', how: 'You found it in a chest in the drowned chapel. He’s been calling that number for eleven years.' },
   { id: 'chapel', if: 'wfen !wnine', text: 'Look inside the drowned chapel', how: 'It’s in the west of the Low Reeds. You can only get in when the water’s low.' },
@@ -1292,7 +1292,7 @@ export const STORY = [
 ];
 export const PEOPLE = [
   { id: 'dorrit', if: 'wdorrit', text: 'Runs the Sleepless Arms, on Candle Square. Always carries four things. Mends your omens for free.' },
-  { id: 'finn', if: 'wfinn', text: 'Dorrit’s dad. Used to make lamp glasses. Lives at the window over the inn.' },
+  { id: 'finn', if: 'wfinn', text: 'Dorrit’s dad. Used to make lamp glasses. Lives on the balcony of the inn, more or less.' },
   { id: 'blott', if: 'wcity', text: 'Clerk at the Office of Lights. Knows the handbook. Braver than he thinks.' },
   { id: 'jory', if: 'whook', text: 'Fifteen. Runs messages along the wires. Talks as fast as they run.' },
   { id: 'silas', if: 'wfen', text: 'Has a boat in the Low Reeds. Doesn’t say much.' },

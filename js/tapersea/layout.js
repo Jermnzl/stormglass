@@ -219,7 +219,7 @@ Object.assign(PLACES, { southQuay: { x: 10, z: 69, ry: 1.57 }, reedLane: { x: 30
 export const STONES = [[-12.4, 52.6, 0.1], [-20, 30.4, 0.5], [-48.4, 55.4, 1.5], [44.4, 53.9, -0.4], [-62, -66.4, 0]];
 /** Bits of stormglass: [x, z, y]; y null = on the ground (or on what lies there). */
 export const SHARDS = [[-58, 68.6, null], [-55.4, 58, 11], [4.3, 4.3, 24], [-69, 33, 17], [43.6, -3.4, 13.4], [34.8, 53, 11], [-13, 21, 14.6], [-30, 68.6, 3.2], [-27, -8.4, 7], [-88, -36, null], [112, -62, null], [2, -56, null]];
-export const CHESTS = [[-59.4, 66, 0.8, null], [45, 3.6, -1.57, 2], [-66, 30, 1.57, 8], [-64.4, -57.2, 0.6, null], [104, -15, 3.14, null], [84, -86, 2.6, null], [-15.4, -78, 1.2, null], [92, 11.2, 0, 26]];      // x, z, ry, y
+export const CHESTS = [[-59.4, 66, 0.8, null], [45, 3.6, -1.57, 2], [-66, 30, 1.57, 8], [-64.4, -57.2, 2.17, null], [104, -15, 3.14, null], [84, -86, 2.6, null], [-15.4, -78, 1.2, null], [92, 11.2, 0, 26]];      // x, z, ry, y
 export const NPCS = {
   finch: { x: -10.6, z: 77.8, y: 0.9, ry: 2.6 }, biscuit: { x: -11.6, z: 75.4, y: 0.9, ry: 1.9 }, juno: { x: -5.6, z: 74.4, y: 0.9, ry: 3.6 }, dorrit: { x: -15, z: 26.4, ry: 0 }, jory: { x: -39.6, z: 48.6, y: 10.5, ry: 1.2 }, blott: { x: -50.72, z: 20, y: 2, ry: 1.57 },   // behind his window
   oldfinn: { x: -17.6, z: 41.6, ry: 2.2 }, silas: { x: 8.4, z: -14.8, ry: -0.8 }, marnie: { x: 58.6, z: -57.6, ry: -2.2 }, sable: { x: 61, z: -62.6, ry: 2.4 }, caldis: { x: 71.6, z: -70.6, y: 2.4, ry: -0.8 },

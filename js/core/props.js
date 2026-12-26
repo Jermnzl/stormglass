@@ -119,8 +119,9 @@ export function createProps(G, story, makeHuman, makeOmen) {
     b.footL.getWorldPosition(fl); b.footR.getWorldPosition(fr); const foot = fl.y < fr.y ? 1 : 2, f = foot === 1 ? fl : fr; if (foot !== n.foot) { n.foot = foot; n.fx = f.x; n.fz = f.z; return; }
     const x = Math.max(-0.16, Math.min(0.16, n.sx + n.fx - f.x)), z = Math.max(-0.16, Math.min(0.16, n.sz + n.fz - f.z)); o.x += x - n.sx; o.z += z - n.sz; n.sx = x; n.sz = z;
   }
-  /** A dog. It watches you and wags; while e.follow() says so it trots after you, never on your heels and never far behind. e.happy() makes it jump for joy. */
+  /** A dog. It watches you and wags; while e.follow() says so it trots after you, never on your heels and never far behind. e.happy() makes it jump for joy, e.asleep and it lies there. */
   function pet(n, p, dt) {
+    if (n.e.asleep) { if (n.clip !== 'sleep') n.actor.play(n.clip = 'sleep'); return; }
     const a = n.actor, q = n.at, r = n.root.rotation, dx = p.x - q.x, dz = p.z - q.z, away = Math.hypot(dx, dz), on = !!n.e.follow?.(); let v = 0, want = n.home; if (away < AWARE || on) want = Math.atan2(dx, dz);
     if (on && (away > 24 || Math.abs(p.y - q.y) > 7)) { const s = G.player.yaw + Math.PI; spot.set(p.x + Math.sin(s) * 3, p.y + 0.4, p.z + Math.cos(s) * 3); q.y = G.world.resolve(spot, 0.2, -1).ground; q.x = spot.x; q.z = spot.z; }      // lost you altogether: comes panting up from behind
     else if (on && (n.trot = away > (n.trot ? 1.8 : 2.8))) { v = Math.min(8.4, 1.4 + (away - 1.6) * 1.9); spot.set(q.x + dx / away * v * dt, q.y + 0.1, q.z + dz / away * v * dt); const g = G.world.resolve(spot, 0.2, -1); if (!g.water) { q.x = spot.x; q.z = spot.z; q.y += (g.ground - q.y) * Math.min(1, dt * 14); } }

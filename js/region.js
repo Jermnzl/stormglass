@@ -64,7 +64,7 @@ export const REGIONS = {
     story: () => import('./story/three.js'),
     title: () => import('./ui/title-tapersea.js'), zones: () => import('./tapersea/layout.js').then((m) => m.ZONES),
     omens: ['blotwink', 'douterel', 'gaslynx', 'nobodkin', 'knockerby', 'sedgeotter', 'sluicetoad', 'peatwyrm', 'wickerwhelm', 'shrinewing', 'gullrag', 'sulkie', 'gorselope', 'cairnling', 'nettlewick', 'shroudsail', 'harkhare', 'brambleryx', 'hullwarden', 'curfewl', 'cairnwright', 'redactyl', 'candelhart', 'thundermoor', 'steepletide', 'grimforge'],
-    people: ['hero', 'juno', 'finch', 'biscuit', 'dorrit', 'jory', 'blott', 'silas', 'marnie', 'sable', 'caldis', 'ottoline', 'hollis', 'registrar', 'clerk'], visitors: () => [], looks: { juno: 'C', caldis: 'B' },
+    people: ['hero', 'juno', 'finch', 'biscuit', 'dorrit', 'jory', 'blott', 'silas', 'marnie', 'sable', 'caldis', 'ottoline', 'hollis', 'registrar', 'clerk', 'finn'], visitors: () => [], looks: { juno: 'C', caldis: 'B' },
     landing: 'landing', firm: ['spawn', 'square', 'loft', 'officeWindow', 'eelrow', 'southQuay', 'reedLane', 'punt', 'wheel1', 'wheel3', 'drainYard', 'stairFoot', 'arena'],
     mends: { who: 'dorrit', from: 'wland', say: 'Your omens are hurt. Dorrit mends them for free, at the Sleepless Arms on Candle Square.' },
     home: { point: 'inn', who: 'dorrit', name: 'Dorrit Finn', lines: (lost) => ['Two clerks carried you in out of the rain. We have no beds, so you had the table.', lost ? `Your omens are mended. You dropped ${lost} salt on the way.` : 'Your omens are mended. Mind the wet steps.'] },

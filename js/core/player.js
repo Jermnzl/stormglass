@@ -167,7 +167,7 @@ export function createPlayer(G, human) {
       // legs keep time with the ground, so feet never slide; every strike is a footstep
       const cur = human.cur; if (cur && cur.name === anim) { if (anim === 'run') { human.pace = pace; cur.speed = 0.82 + 0.18 * Math.min(1.2, pace / RUN); } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } }
       if (stride && cur) {
-        const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = G.world.surfaceAt?.(pos.x, pos.z) || 'sand'; G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, 1); }
+        const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = G.world.surfaceAt?.(pos.x, pos.z) || 'sand'; G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); }
       }
       // body language: bank into turns, lean with a burst of speed, sit back into a stop
       if (human.bank !== undefined) {

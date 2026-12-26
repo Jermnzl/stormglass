@@ -172,19 +172,19 @@ export const OMENS = {
     entry: 'Nine kites that met at a festival and never went home. One string runs through all of them, and they do not agree about which way is up. Wave at it, and the beard waves back.',
   },
   harkhare: {
-    no: 27, name: 'Harkhare', aspects: ['echo', 'fang'], height: 1.1, catch: 0.26, trait: 'hearslies', evolve: { level: 34, to: 'harkenjack' },
+    no: 27, name: 'Harkhare', aspects: ['echo', 'fang'], height: 1.1, catch: 0.26, trait: 'hearslies', evolve: { level: 28, to: 'harkenjack' },
     base: b(70, 86, 58, 54, 62, 94),
     learnset: [[1, 'nip'], [1, 'ram'], [5, 'aftersound'], [9, 'drumroll'], [12, 'scavenge'], [15, 'forkkick'], [18, 'hollowname'], [21, 'sparkstep'], [24, 'thornrush']],
     entry: 'Its ears are a pair of tuning forks, and they ring when anybody tells a lie. A judge used to keep one in court, until the day it rang at him. It likes you, or you would have heard.',
   },
   moltumble: {
-    no: 28, name: 'Moltumble', aspects: ['ember', 'glass'], height: 0.8, catch: 0.32, trait: 'moltenball', evolve: { level: 33, to: 'crucibeetle' },
+    no: 28, name: 'Moltumble', aspects: ['ember', 'glass'], height: 0.8, catch: 0.32, trait: 'moltenball', evolve: { level: 28, to: 'crucibeetle' },
     base: b(76, 66, 84, 84, 62, 36),
     learnset: [[1, 'ram'], [1, 'cindercough'], [6, 'shardspit'], [9, 'grateslam'], [12, 'stoke'], [15, 'slagbreath'], [18, 'shardfield'], [21, 'rockslip'], [24, 'prismlance'], [29, 'bluejet']],
     entry: 'It rolls a ball of melted glass across the desert, and it has never been seen to stop. It is trying to make one thing that is perfectly round. Nobody has had the heart to show it the moon.',
   },
   jackalamp: {
-    no: 29, name: 'Jackalamp', aspects: ['ember', 'gloom'], height: 1, catch: 0.28, trait: 'falselight', evolve: { level: 33, to: 'wayjackal' },
+    no: 29, name: 'Jackalamp', aspects: ['ember', 'gloom'], height: 1, catch: 0.28, trait: 'falselight', evolve: { level: 28, to: 'wayjackal' },
     base: b(64, 66, 52, 82, 62, 84),
     learnset: [[1, 'nip'], [1, 'cindercough'], [5, 'sulk'], [8, 'scavenge'], [11, 'drownedwhisper'], [15, 'strayfire'], [18, 'longshadow'], [21, 'toothygrin'], [24, 'borrowedskin'], [27, 'kilnburst'], [30, 'inkblot']],
     entry: 'It will hold a lantern over your path all night and never ask for anything. That is because you are going the wrong way. It knows, and it is having a lovely evening.',

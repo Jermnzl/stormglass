@@ -401,9 +401,9 @@ function clips(r) {
     let i = 0; const n = T.length - 1; while (i < n - 1 && T[i + 1] <= x) i++; const d1 = T[i + 1] - T[i], u = (x - T[i]) / d1, m = (j) => (j === 0 ? m0 : j === n ? m1 : (Y[j + 1] - Y[j - 1]) / (T[j + 1] - T[j - 1])), u2 = u * u, u3 = u2 * u;
     return (2 * u3 - 3 * u2 + 1) * Y[i] + (u3 - 2 * u2 + u) * d1 * m(i) + (3 * u2 - 2 * u3) * Y[i + 1] + (u3 - u2) * d1 * m(i + 1);
   };
-  const solve = (b, w, q, z, y, hip, lean, tip) => { // two-bone leg: ankle at (z forward, y up), hip joint at height `hip`
+  const solve = (b, w, q, z, y, hip, lean, tip, out = 0.008) => { // two-bone leg: ankle at (z forward, y up), hip joint at height `hip`
     const dy = hip - y, far = (thigh + shin) * 0.998, dist = Math.min(far, Math.hypot(z, dy)), ac = (c) => Math.acos(Math.max(-1, Math.min(1, c)));
-    const up = Math.atan2(z, dy) + ac((thigh * thigh + dist * dist - shin * shin) / (2 * thigh * dist)), kn = Math.PI - ac((thigh * thigh + shin * shin - dist * dist) / (2 * thigh * shin)); leg(b, w, q, -up - lean, kn, tip - (kn - up), 0.008);
+    const up = Math.atan2(z, dy) + ac((thigh * thigh + dist * dist - shin * shin) / (2 * thigh * dist)), kn = Math.PI - ac((thigh * thigh + shin * shin - dist * dist) / (2 * thigh * shin)); leg(b, w, q, -up - lean, kn, tip - (kn - up), out);
   };
   const soft = (x) => (x + Math.sqrt(x * x + 0.05)) / 2; // the positive half of a swing, without a corner at zero
   const HOLD_W = 0.58, TOE_W = [0, 0.09, 0.34, HOLD_W, 0.66, 0.8, 0.92, 1], TILT_W = [-0.26, 0, 0, 0.5, 0.44, 0.06, -0.2, -0.26], AIR_W = [0, 0.22, 0.52, 0.8, 1];
@@ -424,20 +424,21 @@ function clips(r) {
   const DOWN = 0.21, TOE = [0, 0.03, 0.115, DOWN, 0.3, 0.44, 0.6, 0.78, 0.92, 1], TILT = [0.06, 0.02, 0.05, 0.78, 1.15, 1.2, 0.62, 0.12, 0, 0.06], AIR = [0, 0.13, 0.3, 0.47, 0.64, 0.8, 0.92, 1];
   r.clip('run', (b, t, k, w) => {
     const rate = (r.cur.name === 'run' && r.cur.speed) || 1, tr = Math.min(0.72 * size, (r.pace || 5.6 * size) * (r.durs.run / rate) * DOWN), g = Math.min(1.1, tr / 0.61), e = 0.45 + 0.55 * g, ank = d.ankY + 0.003, big = 1 - heavy * 0.35;
-    const lean = 0.17 * e, hip = d.hipY + (-0.036 - 0.05 * r.thud + 0.027 * e * C((k * 2 - 0.71) * PI2)) * size, front = 0.36 * tr, rear = -0.64 * tr, back = -tr / DOWN * (1 - DOWN); // lowest over the planted foot, highest in the air
+    const lean = 0.215 * e, hip = d.hipY + (-0.04 - 0.05 * r.thud + 0.035 * e * C((k * 2 - 0.71) * PI2)) * size, front = 0.36 * tr, rear = -0.64 * tr, back = -tr / DOWN * (1 - DOWN); // lowest over the planted foot, highest in the air
     for (const [q, o] of [['L', 0], ['R', 0.5]]) {
       const f = (k + o) % 1, tip = track(TOE, TILT, f, 0, 0), stand = (p) => ank * C(p) + (p > 0 ? 0.15 * S(p) : -0.045 * S(p)); let z, y;
       if (f < DOWN) { z = front - tr * f / DOWN; y = stand(tip); }
       else { const u = (f - DOWN) / (1 - DOWN), h = size * e * big; z = track(AIR, [rear, rear - 0.12 * h, rear - 0.02 * h, -0.17 * h, 0.16 * h, 0.4 * h, front + 0.13 * h, front], u, back, back); y = track(AIR, [stand(0.78), ank + 0.26 * h, ank + 0.44 * h, ank + 0.46 * h, ank + 0.36 * h, ank + 0.24 * h, ank + 0.09 * h, stand(0.06)], u, 0.9, -0.55); }
-      solve(b, w, q, z, y, hip, lean, tip);
+      solve(b, w, q, z, y, hip, lean, tip, 0.04);      // a hand's breadth between the feet: on one line it looked like a tightrope from behind
       // arms: opposite the leg on their own side. Behind, the elbow goes back rather than out and stays under the shoulder, with the fist clear of the hip, so there is daylight at the waist; in front the fist drives up to the chest, where the quarter view sees it.
       const sw = C((f - 0.9) * PI2), late = C((f - 0.97) * PI2), bk = soft(sw), fw = soft(-sw);
-      arm(b, w, q, (0.09 + 1.0 * bk - 0.9 * fw) * e, Math.max(0.22, clear() + 0.04) + 0.3 * bk + 0.03 * fw + 0.25 * r.thud, 1.56 + 0.24 * bk + (0.4 - 0.15 * heavy) * fw - 0.1 * late, 0.02 * bk - 0.04 * fw, -0.1 * fw); hand(b, w, q, 1, 1, 0, 0.1);
+      arm(b, w, q, (0.09 + 1.12 * bk - 1.0 * fw) * e, Math.max(0.24, clear() + 0.06) + 0.2 * bk + 0.05 * fw + 0.25 * r.thud, 1.56 + 0.24 * bk + (0.4 - 0.15 * heavy) * fw - 0.1 * late, 0.02 * bk - 0.04 * fw, -0.1 * fw); hand(b, w, q, 1, 1, 0, 0.1);
     }
     const s = C((k - 0.9) * PI2) * e, c = S((k - 0.03) * PI2) * e, beat = C((k * 2 - 0.3) * PI2) * e; // s: left knee forward, c: weight on the left foot, beat: each landing
-    b.body.position.y += (hip - d.hipY) * w; b.hips.position.x += 0.014 * c * w; add(b.hips, lean * w, -0.2 * s * w, 0.045 * c * w); add(b.spine, 0.12 * e * w + 0.025 * beat * w, 0.25 * s * w, -0.07 * c * w); add(b.chest, 0.07 * e * w + 0.02 * beat * w, 0.27 * s * w, (0.06 * s - 0.02 * c) * w);
-    b.shL.position.y += 0.012 * s * w; b.shR.position.y -= 0.012 * s * w; add(b.neck, -0.12 * e * w, -0.15 * s * w, -0.02 * s * w); add(b.head, -0.2 * e * w - 0.035 * beat * w, -0.17 * s * w, (0.02 * c - 0.03 * s) * w);
-    add(b.coat, (0.1 - 0.11 * C((k * 2 - 0.45) * PI2)) * e * w, 0.1 * s * w, -0.05 * S((k - 0.1) * PI2) * e * w);
+    b.body.position.y += (hip - d.hipY) * w; b.hips.position.x += 0.014 * c * w; add(b.hips, lean * w, -0.2 * s * w, 0.045 * c * w); add(b.spine, 0.12 * e * w + 0.025 * beat * w, 0.25 * s * w, -0.07 * c * w); add(b.chest, 0.07 * e * w + 0.02 * beat * w, 0.33 * s * w, (0.06 * s - 0.02 * c) * w);
+    b.shL.position.y += 0.012 * s * w; b.shR.position.y -= 0.012 * s * w; add(b.neck, -0.12 * e * w, -0.15 * s * w, -0.02 * s * w); add(b.head, -0.245 * e * w - 0.035 * beat * w, -0.23 * s * w, (0.02 * c - 0.03 * s) * w);
+    add(b.coat, (0.13 - 0.18 * C((k * 2 - 0.45) * PI2)) * e * w, 0.13 * s * w, -0.08 * S((k - 0.1) * PI2) * e * w);
+    for (const c of r.chains) c.names.forEach((n, i) => add(b[n], 0.16 * c.amt * C((k * 2 - 0.42 - 0.13 * i) * PI2) * e * w));      // hair, scarves and hoods bounce with every step, the ends a little late
   });
   // ---- in the air
   r.clip('jump', (b, t, _k, w) => { // a gathered dip (skipped on the run), then one knee and the other fist drive up

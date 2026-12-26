@@ -338,7 +338,7 @@ export const FOES = {
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
   },
   hcaldis: {
-    sharp: true, name: 'Caldis', human: 'caldis', kind: 'boss', telling: 'dark', salt: 0, par: 36, rise: 2, tempo: [2.3, 2.24, 2.12],
+    sharp: true, name: 'Caldis', human: 'caldis', kind: 'boss', telling: 'dark', salt: 0, par: 37, rise: 1, tempo: [2.35, 2.12, 2.12],
     intro: 'Caldis does not know your face. "I had a reason to trust somebody," he says. "I have lost it. Stand aside."',
     team: ({ story, starter }) => [
       ['tesserwing', 37, { temper: 'feverish', charm: 'gullfeather', moves: ['stormfront', 'prismlance', 'aurorafold', 'forkcall'] }],
@@ -347,7 +347,7 @@ export const FOES = {
     ],
   },
   hregistrar: {
-    sharp: true, name: 'The Registrar', human: 'registrar', kind: 'duel', telling: 'dark', salt: 0, par: 38, rise: 2, tempo: [2.3, 2.08, 1.98],
+    sharp: true, name: 'The Registrar', human: 'registrar', kind: 'duel', telling: 'dark', salt: 0, par: 39, rise: 1, tempo: [2.6, 1.72, 1.98],
     intro: 'The Registrar moves her cup to one side. "I did hope that we would not have to," she says, and she means it.',
     // she has read what bells are afraid of, and thinks that it would not be polite
     team: ({ starter }) => [
@@ -360,11 +360,11 @@ export const FOES = {
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
   },
   hsaltmother: {
-    sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 38, rise: 2, tempo: [2.35, 2.02, 1.98],
+    sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 39, rise: 1, tempo: [2.75, 1.58, 1.98],
     intro: 'All round the sky the storm takes one breath. It has been shouting the same thing for four hundred years.',
     // a bell knows her song already, so she takes longer to believe it; a storm is what she is, and a fire is what she fears least
     team: ({ story, starter }) => [
-      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.55) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
+      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.35) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
     ],
   },
   hjuno2: {

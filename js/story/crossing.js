@@ -6,6 +6,8 @@
 import { REGIONS } from '../region.js';
 import { OMENS } from '../data/omens.js';
 
+/** Juno comes running to the two of you: seen from wherever neither the captain nor you stand in front of the lens. */
+const ROUND = { secs: 0.7, low: 0.6, free: true, turn: [0, 28, -28, 62, -62, 84, -84, 110, -110, 135, -135, 160, -160] };
 /** Chapter three's flags in order, and those worth a save the moment they go up, even in the middle of a scene. */
 export const BEATS = ['wsail', 'wland', 'wcity', 'whook', 'wjuno', 'woffice', 'wfen', 'wcal', 'wkeeper', 'wboss', 'wtell', 'wend'];
 export const SAFE = ['wsail', 'wland', 'wdorrit', 'wcity', 'whook', 'wjuno', 'whall', 'wblank', 'wregister', 'woffice', 'wqueue', 'wfen', 'wsable', 'wmarnie', 'wcal', 'wkeeper', 'warrive', 'wmet', 'wboss', 'wtell', 'wdawn', 'wend'];
@@ -31,7 +33,7 @@ export function crossing(t, { act, region, at, beside, from }) {
   const four = () => {
     const wait = async (s) => { await ui().wait?.(s); }, me = () => G.player?.pos, f = () => at(), sfx = t.sfx, near = (d, r) => { const p = me(), q = f(), a = Math.atan2(q.x - p.x, q.z - p.z) + d; return { x: p.x + Math.sin(a) * r, y: p.y, z: p.z + Math.cos(a) * r, ry: a + Math.PI }; }, none = () => {};
     Object.assign(t.book.cues, {
-      junocomes() { const to = beside?.(); if (!to) return; act.mood('juno', 'joy'); act.enter('juno', from(), [to], { v: 5, clip: 'run' }); return act.group(['juno'], me(), { secs: 0.7, low: 0.7 }); },
+      junocomes() { const to = beside?.(); if (!to) return; act.mood('juno', 'joy'); act.enter('juno', from(), [to], { v: 5, clip: 'run' }); return act.group(['juno', 'hero'], f(), ROUND); },
       async match() { await hush(); music(null); G.audio?.ambience?.('wind'); sfx('forget'); act.mood('finch', null); await wait(1.4); act.group(['finch'], me(), { secs: 1.6, low: 0.4, near: 1.1 }); },
       async junoasks() { await hush(); sfx('page_tear', { vol: 0.25 }); music('hsail'); act.look('juno', f()); act.group(['juno', 'finch'], me(), { low: 0.6 }); }, stranger() { act.look('juno', { ...me(), y: me().y + 1.4 }); act.mood('juno', 'neutral'); act.group(['juno'], me(), { secs: 1.2, low: 0.4, near: 1.1 }); },
       arms() { const j = act.where('juno'); act.look('juno', { x: j.x + Math.sin(j.ry || 0) * 0.4, y: j.y + 0.9, z: j.z + Math.cos(j.ry || 0) * 0.4 }); act.mood('juno', 'shock'); act.group(['juno'], me(), { low: 0.6 }); }, tear() { sfx('page_tear'); act.group(['hero'], f(), { low: 0.5 }); },
@@ -54,7 +56,7 @@ export function crossing(t, { act, region, at, beside, from }) {
   /** Juno has seen the stamp from the other end of the jetty. */
   t.book.cues.runs = () => {
     const to = beside?.(); if (!to || !act) return; act.mood('juno', 'shock'); act.enter('juno', from(), [to], { v: 5, clip: 'run' });
-    act.look('hero', { ...to, y: to.y + 1.3 }); return act.group(['juno'], G.player?.pos, { secs: 0.7, low: 0.7 });
+    act.look('hero', { ...to, y: to.y + 1.3 }); return act.group(['juno', 'hero'], at(), ROUND);
   };
   async function letter() {
     const { SCENES } = BOOK, was = t.book.onLine; t.book.onLine ||= act?.onLine; let to = null;

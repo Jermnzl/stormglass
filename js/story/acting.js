@@ -59,9 +59,9 @@ export function createActing(t, places, make) {
     return f > 0.1 && f < d - 0.5 && Math.abs(m.y + 1 - l.y) < 2.2 && off < (f < d * 0.6 ? 0.35 + f * (G.camera?.aspect > 1 ? 0.55 : 0.2) : 0.35 + f * 0.05);
   });
   /** These people together, from about there. low: how much of each, from the top down. */
-  const group = (ids, from, { secs = 1, low = 0.5, over = 0, pitch, near, turn } = {}) => {
+  const group = (ids, from, { secs = 1, low = 0.5, over = 0, pitch, near, turn, free } = {}) => {
     const who = ids.map((id) => { const p = where(id), [h, r] = SIZE[id] || [1.66, 0.3], sit = id !== 'brack' && ['sit', 'defeat'].includes(poses[id] || rig(id)?.cur?.name); return p && { x: p.x, y: p.y, z: p.z, h: poses[id] === 'sleep' ? h * 0.66 : sit ? (poses[id] === 'defeat' ? 1.5 : 1.05) : h, r, low, over }; }).filter(Boolean);
-    if (!who.length || !from) return false; aimed = ''; let s = frame.group(who, from, { pitch, near, turn }); if (!turn && behind(s, ids)) { const q = frame.group(who, from, { pitch, near, turn: [36, -36, 48, -48, 64, -64, 84, -84] }); if (!behind(q, ids)) s = q; } shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn }); aimed = was; }; return hold(...ids);
+    if (!who.length || !from) return false; aimed = ''; let s = frame.group(who, from, { pitch, near, turn, free }); if (!turn && behind(s, ids)) { const q = frame.group(who, from, { pitch, near, turn: [36, -36, 48, -48, 64, -64, 84, -84], free }); if (!behind(q, ids)) s = q; } shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn, free }); aimed = was; }; return hold(...ids);
   };
 
   /* ---------------------------------------------------------------- what happens on which line */

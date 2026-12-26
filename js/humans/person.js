@@ -135,12 +135,12 @@ export class HumanRig extends Rig {
     this.flow += ((n === 'hook' || n === 'kite' ? this.stream || 0 : FLOW[n] ?? 0.05) * Math.min(1.3, this.cur.speed || 1) - this.flow) * e; this.lift += ((LIFT[n] || 0) - this.lift) * e;
     let dy = this.lastYaw === null ? 0 : yaw - this.lastYaw; this.lastYaw = yaw; if (dy > Math.PI) dy -= PI2; if (dy < -Math.PI) dy += PI2;
     this.turn += ((dt > 0 ? Math.max(-6, Math.min(6, dy / dt)) : 0) * 0.07 - this.turn) * Math.min(1, dt * 7);
-    const f = this.flow, L = this.lift;
+    const f = this.flow, L = this.lift, w = this.beat ||= { a: t * 0.5, b: t * 0.37, c: t * 0.5, d: t * 0.38 }; w.a += dt * (0.42 + f * 1.5); w.b += dt * (0.31 + f * 1.1); w.c += dt * (0.4 + f * 2); w.d += dt * (0.33 + f); // counted up step by step: time * a changing speed would whip the cloth after an hour of play
     for (const c of this.chains) c.names.forEach((q, i) => {
-      const r = b[q].rotation, k = i / c.names.length, gust = wave(t, 0.42 + f * 1.5, c.ph - i * 0.85), g2 = wave(t, 0.31 + f * 1.1, c.ph * 1.7 - i * 0.7);
+      const r = b[q].rotation, k = i / c.names.length, gust = wave(w.a, 1, c.ph - i * 0.85), g2 = wave(w.b, 1, c.ph * 1.7 - i * 0.7);
       r.x += c.amt * (f * (0.62 - k * 0.2) + (0.03 + f * 0.16) * c.sway * gust) + c.lift * L * (0.5 + 0.08 * gust); r.z += c.sway * (0.03 + f * 0.13) * g2 + (this.turn + this.blow) * c.amt * 0.7 + c.side * (f + pos(L)) * 0.5;
     });
-    const cf = f * (1 - 0.8 * this.cloakK); b.coat.rotation.x += cf * 0.32 - 0.16 * this.cloakK + (0.012 + f * 0.05) * wave(t, 0.4 + f * 2) + L * 0.1; b.coat.rotation.z += (0.012 + f * 0.02) * wave(t, 0.33 + f) + (this.turn + this.blow) * 0.4; b.coat.scale.x += pos(L) * 0.22 + f * 0.05; b.coat.scale.z += pos(L) * 0.22;
+    const cf = f * (1 - 0.8 * this.cloakK); b.coat.rotation.x += cf * 0.32 - 0.16 * this.cloakK + (0.012 + f * 0.05) * wave(w.c) + L * 0.1; b.coat.rotation.z += (0.012 + f * 0.02) * wave(w.d) + (this.turn + this.blow) * 0.4; b.coat.scale.x += pos(L) * 0.22 + f * 0.05; b.coat.scale.z += pos(L) * 0.22;
     // gaze
     this.lookW += ((this.lookTarget && this.awake > 0.5 ? 1 : 0) - this.lookW) * Math.min(1, dt * 4);
     if (this.lookW > 0.01) {

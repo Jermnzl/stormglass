@@ -40,7 +40,7 @@ export function hooking(k) {
     Q.setFromEuler(E.set(x, 0.05 * g, z)); add(b.body, x * w, 0.05 * g * w, z * w); P.set(0, H, 0).applyQuaternion(Q); b.body.position.x -= P.x * w; b.body.position.y += (H - P.y) * w; b.body.position.z -= P.z * w; // everything turns about the crook
     for (const q of LR) b['sh' + q].position.y += 0.034 * size * w; breathe(b, r.time, w); add(b.hips, 0.06 * l * w - 0.16 * tuck * w, 0.05 * S(r.time * 1.3) * w, 0.3 * M.zv * 0.12 * w); add(b.spine, (-0.05 - 0.06 * go + 0.1 * tuck) * w); add(b.chest, (-0.08 - 0.06 * go) * w); add(b.neck, -0.35 * x * w); add(b.head, (-0.55 * x + 0.04) * w, 0.1 * g * (1 - go) * w, -z * 0.5 * w);
     // legs: the front one a little bent, the back one more, both trailing; braking or swinging forward tucks the knees
-    const kick = 0.09 * wave(r.time, 0.8 + 0.5 * go), side = clamp(M.zv * 0.12, -0.25, 0.25);
+    const kick = 0.09 * wave(r.time), side = clamp(M.zv * 0.12, -0.25, 0.25);
     if (lazy) { leg(b, w, 'L', 0.03 + 0.5 * l - 0.75 * tuck + kick * 0.4, 0.28 + 0.35 * go + 0.7 * tuck, 0.75, -0.055 + side, -0.1); leg(b, w, 'R', 0.12 + 0.5 * l - 0.7 * tuck + kick * 0.4, 0.42 + 0.4 * go + 0.7 * tuck, 0.8, -0.075 - side, -0.1); }
     else { leg(b, w, 'L', -0.1 + 0.5 * l - 0.85 * tuck + kick, 0.42 + 0.3 * go + 0.9 * tuck - kick, 0.6, 0.04 + side); leg(b, w, 'R', 0.12 + 0.6 * l - 0.55 * tuck - kick, 0.55 + 0.55 * go + 0.7 * tuck + kick, 0.75, 0.04 - side); }
     for (const q of LR) { rest(q, w, 'hook', [0.092, H - DROP, 0.02], [0.85, -0.25, 0.45], [0.04, 1, 0.14], [-1, 0.04, 0], 0.046); r.hold[q].self = true; hand(b, w, q, 0.97); }

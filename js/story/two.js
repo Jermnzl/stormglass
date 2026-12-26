@@ -150,7 +150,9 @@ export function createStory(G) {
     desert() { const [to, from] = places.sea(); act.look(['hero', 'posy', 'juno', 'rhona'], to); shot(to, from, 0, true); },       // from the edge of the rock: nobody between you and the wave
     async tide() { await hush(); await wait(1.4); sfx('wave', { vol: 0.6 }); wind('shore'); tide = over(3.4, (k) => G.world?.setTide?.(k)); await wait(0.5); },
     shore() { music('vtell'); shot(...places.harbour(1), 2.6, true); },
-    async ebb() { await tide; sfx('wave', { vol: 0.35 }); tide = over(4, (k) => G.world?.setTide?.(1 - k)); },
+    /** She gets up on the horizon, over the bows of the old boat and the hat of the man in it. */
+    async tidewife() { await hush(); await tide; const b = boat(), q = { x: b.x - 150, y: b.y - 9, z: b.z - 16, ry: Math.PI / 2, size: 17 }; shot({ x: q.x, y: b.y + low(18, 32), z: q.z + 6 }, { x: b.x + low(9.5, 7), y: b.y + low(4.2, 3.6), z: b.z + low(0.4, 3.4) }, 2.2, true); sfx('wave', { vol: 0.9 }); G.bus.emit('shake', { amount: 0.3, secs: 2.4 }); await t.far.show('tidewife', q); await wait(3.4); },
+    async ebb() { t.far.hide('tidewife'); await tide; sfx('wave', { vol: 0.35 }); tide = over(4, (k) => G.world?.setTide?.(1 - k)); },
   });
 
   /* ---------------------------------------------------------------- the eleven beats (the first, vsail, is played on the isle: harbour() below) */

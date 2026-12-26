@@ -39,6 +39,7 @@
 //   'story:scene' {on}      'story:flag' {id}      'story:objective' {id,text,how,target}      'story:refresh'  entity visibility changed
 //   'story:line' {who}      somebody is speaking (play 'talk', turn the camera); who is null for narration          'story:cue' {name}   a stage direction
 import { createFraming } from './framing.js';
+import { legends } from './legends.js';
 
 const STARTERS = ['drumlin', 'tollkin', 'stokit'];
 export const RIVAL = { drumlin: 'stokit', tollkin: 'drumlin', stokit: 'drumlin' };       // even both ways on the aspect chart
@@ -255,12 +256,15 @@ export function createTeller(G, book) {
   const settle = (pairs) => { for (const [id, met] of pairs) { const e = entities.find((q) => q.id === id && q.kind === 'trigger'); if (flag(met) && G.player && e.visible() && reach(e, G.player.pos) < Infinity) armed = id; } };
   const moved = () => { rev++; };
 
-  const story = ({ start, sync, errands = () => [], safe = [] }) => ({
-    flag, has, start, interact, nearest, update, onEnter, objective: () => book.objective(), errands, entities, sync, talk, safe: new Set(safe), get busy() { return busy; },
+  const story = ({ start, sync, errands: own = () => [], safe = [] }) => ({
+    errands: () => [...t.far.errands(), ...own()],
+    flag, has, start, interact, nearest, update, onEnter, objective: () => book.objective(), entities, sync, talk, safe: new Set(safe), get busy() { return busy; },
     dispose() { G.bus.off?.('resize', turned); },
   });
-  return {
+  const t = {
     G, book, flag, has, list, ui, fill, starter, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, sail, shot, hold, held: holds, shots: () => shots, frame, two, toast, setTime, setWeather, refresh, goal, giveItem, giveSalt, heal, tend, battle, duel, chat,
     openChest, takeShard, trade, entities, add, npc, trig, shards, chests, arm, settle, moved, story,
   };
+  /** The three great ones, far off, and the bell that calls the one of this shore: see legends.js. */
+  t.far = legends(t); return t;
 }

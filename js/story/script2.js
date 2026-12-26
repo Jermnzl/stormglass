@@ -621,6 +621,8 @@ export const SCENES = {
     ['@shore'], [null, 'It’s the sea. It’s only as deep as your hand, and it’s coming in across the sand without a sound.'],
     [null, 'Twenty-two children, who have never seen the sea before, run straight into it with their shoes on.'],
     [null, 'The old boat creaks. It lifts. And for one moment, it floats.'],
+    ['@tidewife'], [null, 'And far out, where the sky stops, somebody gets up. She’s as tall as the weather.'],
+    [null, 'She’s got the moon behind her, and the whole sea in her arms, like washing.'],
     ['@brack'], ['brack', 'There she is. …Only sixty years late.'],
     ['@ebb'], [null, 'Then the water slides away again. But it leaves a line on the sand, all the way up to the town.'],
     ['brack', 'She’ll be back. You’ve just got to keep on saying good evening.'],

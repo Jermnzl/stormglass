@@ -58,8 +58,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   const great = (mon) => (kind === 'boss' && mon.hpScale ? BOSSES[mon.id] : null) || null;
   const bossOf = (side) => (side.boss && great(active(side)) ? side.boss : null);
   const nameAt = (side, i = side.active) => {
-    const n = displayName(side.party[i]);
-    if (side.id === 'mine') return n;
+    const one = OMENS[side.party[i].id].one, n = one ? displayName(side.party[i]).replace(/^The /, 'the ') : displayName(side.party[i]);
+    if (side.id === 'mine' || one) return n;
     return kind === 'wild' ? `the wild ${n}` : great(side.party[i]) || !side.name ? n : `${side.name}'s ${n}`;
   };
   const fill = (text, side) => text.replaceAll('{x}', nameAt(side)).replaceAll('{side}', side.id === 'mine' ? 'your side' : 'the far side');

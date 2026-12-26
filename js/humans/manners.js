@@ -33,7 +33,7 @@ export function manners(k) {
     },
     /** Tully: never both feet still. One hand on the strap of the board, the other rubbing the back of the neck, wiping on trousers, pointing at things. */
     fidget(b, t, w) {
-      const k0 = 0.75 * ebb(5.2), jig = pos(ebb(11, 2)), tap = jig * pos(S(r.time * PI2 * 2.3)), rub = r.cur.name === 'talk' ? 0 : habit(9.5, 2.6, 4); stand(b, w, k0, { sway: 0.036, roll: 0.065, turn: 0.08 * ebb(8.1), apart: 1.35, ahead: [0.04, -0.02], toes: [0.3, 0.2], heel: 0.2, lift: k0 > 0 ? [0, 0.16 * tap] : [0.16 * tap, 0] }); glance(b, w, 1.6); add(b.head, -0.03 * w, 0, 0.05 * ebb(6.3) * w); add(b.chest, 0.02 * rub * w); add(b.head, 0.1 * rub * w, 0.12 * rub * w);
+      const k0 = 0.75 * ebb(5.2), jig = pos(ebb(11, 2)), tap = jig * pos(S(r.time * PI2 * 2.3)), rub = r.cur.name === 'talk' ? 0 : habit(9.5, 2.6, 4); stand(b, w, k0, { sway: 0.036, roll: 0.065, turn: 0.08 * ebb(8.1), apart: 1.35, ahead: [0.04, -0.02], toes: [0.3, 0.2], heel: 0.2, lift: [0.21 * tap * pos(-k0), 0.21 * tap * pos(k0)] }); glance(b, w, 1.6); add(b.head, -0.03 * w, 0, 0.05 * ebb(6.3) * w); add(b.chest, 0.02 * rub * w); add(b.head, 0.1 * rub * w, 0.12 * rub * w);
       rest('L', w, 'chest', [0.052, up(0.84), r.girth(up(0.84), 0.5) + 0.03], [0.85, -0.5, 0.1], [-0.55, 0.75, 0.3], [0.2, 0.55, 0.8], 0.045); hand(b, w, 'L', 0.8, 0.6);
       hang(b, w * (1 - rub), 'R', 0.05 * ebb(7), 0.42 + 0.1 * ebb(4.7), 0.02); if (rub > 0) { const u = r.time * PI2 * 1.6; arm(b, w * rub, 'R', -0.25, 1.75, 2.25, 0, 0); rest('R', w * sm(0.4, 1, rub), 'neck', [0.035, d.neckY + 0.045 + 0.012 * S(u), -0.075 - 0.02], [0.75, 0.35, -0.55], [-0.75, 0.25, -0.45], [0.1, -0.95, 0.1], 0.05); r.hold.R.self = true; hand(b, w * rub, 'R', 0.1, 0.1); }
     },

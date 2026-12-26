@@ -639,7 +639,8 @@ export const SCENES = {
   ],
   quiet: [
     ['@dark'], [null, 'And down below, the windows start to go dark. One, and then another, and then a whole street.'],
-    [null, 'It looks as if somebody is laying a coat over the houses.'],
+    ['@nightcoat'], [null, 'It looks as if somebody is laying a coat over the houses.'],
+    [null, 'Somebody is.'],
     ['@stars'], [null, 'The rain has stopped. Nobody here has seen the stars for thirty years. There are a lot of them.'],
     ['@hollis2'], ['hollis', 'Somebody has to… somebody ought to stay…'],
     ['@hollisoff'], [null, 'He doesn’t get to the end of it. He’s asleep on his feet, with his hands still round the pole.'],

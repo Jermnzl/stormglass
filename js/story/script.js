@@ -281,6 +281,13 @@ export const SCENES = {
     [null, 'Without thinking, you count the waves.'],
     [null, 'Nine. Ten. Eleven.'],
   ],
+  lull: [
+    [null, 'Then the sea stands up in front of you.'],
+    [null, 'It’s as big as a hill, and it’s fast asleep. It’s got the twelfth wave on its head, like a crown.'],
+    [null, 'Nobody has ever seen the Lull before. Nobody ever knew how big it was.'],
+    [null, 'The light turns round, and finds it.'],
+  ],
+  lullGone: [[null, 'And then there’s only water.']],
   twelve: [[null, 'And twelve is as loud as all the others.']],
   struck: [
     [null, 'The first page of your Ledger has crossed itself out. The lamp has burned the Lull.'],

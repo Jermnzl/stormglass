@@ -389,6 +389,25 @@ export const OMENS = {
     learnset: [[1, 'stormfront'], [1, 'gustwheel'], [1, 'floodgate'], [1, 'allthedrowned'], [1, 'namecall'], [1, 'toll'], [1, 'moongong'], [1, 'drownedwhisper']],
     entry: 'She lifted the islands out of the sea, and every evening she sang the storm to sleep. Then a lamp burned her, and nobody sang any more, and the storm woke up. The storm was only her, looking for somebody who knew her name.',
   },
+  /* ---- the three that the lamps burned, home again. one: there is only one of it, so nobody says "the wild ..." */
+  lull: {
+    no: 63, name: 'The Lull', aspects: ['tide', 'dawn'], height: 5.6, catch: 0.1, trait: 'heldbreath', one: true,
+    base: b(122, 72, 96, 98, 112, 54),
+    learnset: [[1, 'brinelash'], [1, 'undertow'], [16, 'mendlight'], [20, 'floodgate'], [28, 'lampflare'], [32, 'aurorafold'], [36, 'twelfthwave']],
+    entry: 'It is the calm that stands up in the middle of the storm, with the twelfth wave for a crown. It has carried more people home than all the ships on this coast. It did most of that in its sleep.',
+  },
+  tidewife: {
+    no: 64, name: 'The Tidewife', aspects: ['tide', 'glass'], height: 5.7, catch: 0.1, trait: 'freshwater', one: true,
+    base: b(102, 106, 90, 104, 92, 62),
+    learnset: [[1, 'brinelash'], [1, 'shardspit'], [1, 'undertow'], [20, 'floodgate'], [28, 'moongong'], [32, 'prismlance'], [36, 'washday']],
+    entry: 'Twice a day she lifts the whole sea off the sand, gives it a good shake, and puts it back clean. The whales are used to it. The moon comes when she calls, because she washes that too.',
+  },
+  nightcoat: {
+    no: 65, name: 'The Nightcoat', aspects: ['gloom', 'dawn'], height: 5.4, catch: 0.1, trait: 'thickcoat', one: true,
+    base: b(96, 74, 84, 114, 108, 84),
+    learnset: [[1, 'sulk'], [1, 'lampflare'], [10, 'drownedwhisper'], [20, 'curfew'], [28, 'seventhlantern'], [32, 'aurorafold'], [36, 'coatover']],
+    entry: 'Her wings are the night, and every evening she opens them over the city. The dreams are in the pocket, sorted by size. In the morning she leaves everybody a small piece of the coat, so that they are not alone.',
+  },
 };
 export const OMEN_ORDER = Object.keys(OMENS);
 

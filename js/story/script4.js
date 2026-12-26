@@ -814,9 +814,16 @@ export const SCENES = {
     ['caldis', 'I had a cold. I never did it justice.'],
     ['@allsing'], [null, 'So everybody joins in. Captain Finch can’t sing at all. Nobody minds.'],
     ['@lets'], [null, 'And out of her hair and her hands, they come. Every omen that a lamp ever burned. They’re all going home.'],
+    ['@three'], [null, 'Three of them are nearly as big as she is. They look round at you, before they go.'],
     ['@sleep4'], [null, 'And the Long Storm, which hasn’t slept for four hundred years, lies down on the sea, and goes to sleep.'],
     [null, 'Without thinking, you count the waves. Nine. Ten. Eleven.'],
     ['@twelve'], [null, 'And the twelfth one comes in small.'],
+  ],
+
+  threeBells: [
+    [null, 'There’s a note in your Ledger, in Oda’s writing. It smells of soot.'],
+    [null, '“I’ve cast three new bells, love. One for the Lull, one for the Tidewife, and one for the Nightcoat.”'],
+    [null, '“They’re hanging on their own shores, looking out to sea. Go and ring them. I think they’d like to meet you.”'],
   ],
 
   // 10 hend
@@ -852,8 +859,8 @@ export const SCENES = {
   ],
   last4: [
     [null, 'There’s a table, by an open window. There’s a book on it, and two bowls, and an apple core.'],
-    [null, 'It’s your Ledger. Sixty-two of the pages have got somebody on them.'],
-    [null, 'Eighty-nine are still empty.'],
+    [null, 'It’s your Ledger. Sixty-five of the pages have got somebody on them.'],
+    [null, 'Eighty-six are still empty.'],
     [null, 'The wind turns them over, one by one, as if it was looking for the next one.'],
   ],
 };
@@ -1417,5 +1424,5 @@ export const CARDS = {
 };
 export const TOASTS = {
   shard: 'Stormglass shard, {n} of {of}', stone: 'Song stone, {n} of {of}', heal: 'Everyone is mended', salt: '{n} salt', item: '{name} x{n}',
-  kite: 'The storm kite is yours', piece: 'A piece of your page, {n} of 3', whole: 'Your page is whole', bridge: 'The way to the Bridge of Names is open', firstlight: 'The way to First Light is open', back: '{who} knows you again', ledger: 'Your page is in your Ledger', knot: 'Nan has tied a knot for you',
+  threeBells: 'Three new bells: see your Ledger', kite: 'The storm kite is yours', piece: 'A piece of your page, {n} of 3', whole: 'Your page is whole', bridge: 'The way to the Bridge of Names is open', firstlight: 'The way to First Light is open', back: '{who} knows you again', ledger: 'Your page is in your Ledger', knot: 'Nan has tied a knot for you',
 };

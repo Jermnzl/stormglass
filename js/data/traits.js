@@ -48,5 +48,9 @@ export const TRAITS = {
   onemoreknot: { name: 'One More Knot', desc: 'When it steps back or falls, it leaves a knot behind. The next one out remembers, and its might and focus rise.', n: { up: { might: 1, focus: 1 } }, text: '{x} leaves a blue knot behind for the next one.' },
   thickplinth: { name: 'Thick Plinth', desc: 'It was built to stay put. No single blow can take more than two fifths of its vigour.', n: { cap: 0.4 }, text: '{x} does not even wobble.' },
   coatoflights: { name: 'Coat of Lights', desc: 'It wears the northern lights, and light and fire and sound bend round it. Energy moves do a fifth less to it.', n: { cut: 0.8 }, text: 'The lights round {x} bend, and most of it goes past.' },
+  // the three that came home. like: works as that older trait does
+  heldbreath: { name: 'Held Breath', like: 'sanctuary', desc: 'The first time it falls below half its vigour it holds its breath, and everything goes quiet. Everybody on its side mends a sixth.', n: { at: 0.5, heal: 1 / 6 }, text: '{x} holds its breath. For a moment nothing hurts anybody on {side}.' },
+  freshwater: { name: 'Fresh Water', like: 'votivelight', desc: 'She rinses everything twice, herself too. She mends a little every turn, and one turn in three a status is washed off.', n: { heal: 1 / 20, cure: 1 / 3 }, text: '{x} gives herself a good rinse.' },
+  thickcoat: { name: 'Thick Coat', like: 'coatoflights', desc: 'It is a very thick coat, and there is a whole night in it. Energy moves do a fifth less to her.', n: { cut: 0.8 }, text: 'The coat takes most of that. {x} hardly feels it.' },
   nobodysname: { name: 'Nobody\'s Name', desc: 'Nobody has called her by her name for four hundred years. Once she can hear you, any legend you tell makes her stop and listen, and her guard and ward drop. She cannot be put to sleep or sealed in glass, and other statuses fade after two turns.', n: { fade: 2, down: { guard: -1, ward: -1 } }, text: '{x} stops, and listens.' },
 };

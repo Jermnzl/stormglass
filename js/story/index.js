@@ -102,6 +102,10 @@ export function createStory(G) {
       if (a) shot({ x: a.x, y: a.y - 6, z: a.z + 60 }, { x: a.x, y: a.y + 5, z: a.z - 6 }, 3.5);
       await talk('lit');
       music(null); G.audio?.ambience?.(null); await ui().dialogue.close?.();
+      if (a) { // the only time anybody saw it: between the eleventh wave and the twelfth
+        const q = { x: a.x + 6, y: -4, z: a.z + 104, ry: Math.PI, size: 14, how: 'burn' }, tall = (G.camera?.aspect || 1.6) < 1; shot({ x: q.x, y: q.y + (tall ? 24 : 34), z: q.z }, { x: a.x - 1, y: a.y + 3.4, z: a.z - 5 }, 2.2, true); sfx('wave', { vol: 1 }); G.bus.emit('shake', { amount: 0.4, secs: 3 });
+        if (await t.far.show('lull', q)) { await ui().wait?.(3.6); await talk('lull'); await ui().dialogue.close?.(); sfx('beacon'); t.far.hide('lull'); await ui().wait?.(4.4); await talk('lullGone'); await ui().dialogue.close?.(); }
+      }
       sfx('wave', { vol: 1 }); await talk('twelve'); await ui().dialogue.close?.();
       G.bus.emit('story:strike'); await ui().menu.strike?.({ said: flag('said') });
       flag('forgot', true); blankStone(); music('forgot');

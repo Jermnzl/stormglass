@@ -33,7 +33,7 @@ export const SATCHEL = { story: 6, normal: 4, hard: 4 };
 
 export const active = (side) => side.party[side.active];
 export const aspectsOf = (mon) => OMENS[mon.id].aspects;
-export const hasTrait = (mon, id) => mon.trait === id;
+export const hasTrait = (mon, id) => mon.trait === id || TRAITS[mon.trait].like === id;
 export const traitN = (mon) => TRAITS[mon.trait].n;
 const STEP = 0.4;
 export const stageMul = (n) => (n >= 0 ? 1 + STEP * n : 1 / (1 - STEP * n));

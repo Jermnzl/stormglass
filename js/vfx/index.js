@@ -10,8 +10,8 @@ import { chime, ringing } from './chime.js';
 
 export const MOVE_FX = { ...movesA, ...movesB };        // chapter two's fourteen come with js/core/yonder.js
 /** Chapters three and four: who knows which move, and the file it comes in. They are fetched when a land or a party needs them: see `load` below. */
-const LATE = { d: 'snuffout inkblot strikethrough curfew floodgate bogdown wickerwall hedgerow stonecircle bluejet knockknock broadside sewnshut threeflames'.split(' '), e: 'namecall moongong crucible seventhlantern bonewing hailandfarewell pagestorm palimpsest cloudbreach forkroot plinthfall aurorafold allthedrowned'.split(' ') }, PACK = {};
-const pack = (k) => PACK[k] ||= (k === 'd' ? Promise.all([import('./moves-d.js'), import('./tapersea.js'), import('./marks.js')]).then(([m, land, k]) => { Object.assign(MOVE_FX, m.movesD); PACK.city = land; PACK.marks = k; }) : import('./moves-e.js').then((m) => Object.assign(MOVE_FX, m.movesE))).catch((e) => { PACK[k] = null; throw e; });
+const LATE = { d: 'snuffout inkblot strikethrough curfew floodgate bogdown wickerwall hedgerow stonecircle bluejet knockknock broadside sewnshut threeflames'.split(' '), e: 'namecall moongong crucible seventhlantern bonewing hailandfarewell pagestorm palimpsest cloudbreach forkroot plinthfall aurorafold allthedrowned'.split(' '), f: ['twelfthwave', 'washday', 'coatover'] }, PACK = {};
+const pack = (k) => PACK[k] ||= (k === 'd' ? Promise.all([import('./moves-d.js'), import('./tapersea.js'), import('./marks.js')]).then(([m, land, k]) => { Object.assign(MOVE_FX, m.movesD); PACK.city = land; PACK.marks = k; }) : k === 'f' ? import('./moves-f.js').then((m) => Object.assign(MOVE_FX, m.movesF)) : import('./moves-e.js').then((m) => Object.assign(MOVE_FX, m.movesE))).catch((e) => { PACK[k] = null; throw e; });
 const scaleOf = (o) => Math.min(3.4, Math.max(.72, Math.max(o.height, o.radius * 1.7) * .95));
 
 export function createVfx(G) {
@@ -27,7 +27,7 @@ export function createVfx(G) {
   const api = {
     stage: fx,
     /** Plays one move. Also accepts aspect and mode ('bright' | 'dark') for legendstrike. Resolves when the action is readable as finished. */
-    playMove(id, o = {}) { if (id === 'bogdown') bog = true; else if (id === 'stringtrap') bog = false; const late = !MOVE_FX[id] && !beyond.moves?.[id] && !beyond.movesC?.[id] && (LATE.d.includes(id) ? 'd' : LATE.e.includes(id) ? 'e' : null); if (late) return pack(late).then(() => api.playMove(id, o), () => { o.onImpact?.(0); }); const fn = MOVE_FX[id] || beyond.moves?.[id] || beyond.movesC?.[id] || MOVE_FX.ram; const a = fx.act(o, fn); return a.promise.then(() => { if (!a.hit && !o.miss && a.o.onImpact && !a.wasCleared) a.o.onImpact(0); }); },
+    playMove(id, o = {}) { if (id === 'bogdown') bog = true; else if (id === 'stringtrap') bog = false; const late = !MOVE_FX[id] && !beyond.moves?.[id] && !beyond.movesC?.[id] && (Object.keys(LATE).find((k) => LATE[k].includes(id))); if (late) return pack(late).then(() => api.playMove(id, o), () => { o.onImpact?.(0); }); const fn = MOVE_FX[id] || beyond.moves?.[id] || beyond.movesC?.[id] || MOVE_FX.ram; const a = fx.act(o, fn); return a.promise.then(() => { if (!a.hit && !o.miss && a.o.onImpact && !a.wasCleared) a.o.onImpact(0); }); },
     /** Hold (or with null, lift) a looping status look on an omen. */
     status(omen, id) { if (!omen) return; if (id === 'charge') id = { glarion: 'noon', candelhart: 'wicks', saltmother: 'calling' }[omen.id] || id; const l = loop(omen); if (l.id === id) return; if (l.skin) { fx.unskin(fx.skins.get(omen), l.skin.token); l.skin = null; } l.id = STATUS[id] ? id : null; l.k = 0; l.st = {}; if (!l.id && !l.tell) loops.delete(omen); },
     /** Lasting aura while a telling is active; null ends it. */
@@ -62,7 +62,7 @@ export function createVfx(G) {
     ambient: { ...ambientKit(fx), wirespark: (q, vel, dt, brake) => city()?.wirespark(q, vel, dt, brake), boardspray: (q, vel, lean, dt) => track.spray(q, vel, lean, dt), boardland: (q, impact) => track.land(q, impact) },
     shake: (amount, secs) => fx.shake(amount, secs), applyShake: (cam) => fx.applyShake(cam), lines: (...a) => fx.lines(...a), flash: (...a) => fx.flash(...a), mood: (...a) => fx.mood(...a),
     /** Fetch what a land ('tapersea', 'eye') and the omens of the party need beyond chapter two. Await it before `warm`; if nobody does, warm() and playMove() see to it themselves. */
-    load(region = G.region?.id) { const know = new Set(region === 'tapersea' ? ['d'] : region === 'eye' ? ['d', 'e'] : []); for (const m of G.state?.party || []) for (const q of m?.moves || []) for (const k of 'de') if (LATE[k].includes(q.id)) know.add(k); return Promise.all([...know].map(pack)); },
+    load(region = G.region?.id) { const know = new Set(region === 'tapersea' ? ['d'] : region === 'eye' ? ['d', 'e'] : []); for (const m of G.state?.party || []) for (const q of m?.moves || []) for (const k in LATE) if (LATE[k].includes(q.id)) know.add(k); return Promise.all([...know].map(pack)); },
     /** Compile all shaders behind a loading screen or fade. */
     warm: () => {
       if (!asking) { const n = MOVE_FX.snuffout ? 1 : 0, m = MOVE_FX.namecall ? 1 : 0; asking = api.load().then(() => { asking = null; if ((MOVE_FX.snuffout ? 1 : 0) > n || (MOVE_FX.namecall ? 1 : 0) > m) api.warm(); }, () => { asking = null; }); }

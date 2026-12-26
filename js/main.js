@@ -195,7 +195,7 @@ async function boot() {
       const run = battles.run({ setup, spot, foeHuman }); G.ui.fade(0, 0.45); result = await run;
     } finally { inBattle = false; props.stage(false); }
     await G.ui.fade(1, 0.35); player.place(back, yaw); carryOn(); cam.snap(player);
-    const st = battles.last?.state; if (st?.caught) { const m = st.caught; addMon(m); }
+    const st = battles.last?.state; if (st?.caught) { const m = st.caught; if (m.hpScale) { const k = m.hp / m.stats.vigor; delete m.hpScale; delete m.ace; m.stats = data.statsOf(m); m.hp = Math.max(1, Math.round(m.stats.vigor * k)); } /* a legend is only that big until it is yours */ addMon(m); }
     if (st?.gain) G.state.salt += st.gain;
     for (const m of G.state.party) markCaught(m.id);
     G.ui.hud.setParty(G.state.party); G.ui.hud.show(true); G.ui.touch?.show?.(true); player.locked = false; G.input.enabled = true; calm = 0.4;
@@ -209,7 +209,7 @@ async function boot() {
     if (!foes.FOES[id]) { console.error('nobody called ' + id + ' in js/data/foes.js: taken as won'); return 'win'; }
     const best = Math.max(...G.state.party.map((m) => m.level)), starter = ['drumlin', 'tollkin', 'stokit'].find((s) => story.flag('took_' + s)) || 'drumlin';
     const foe = foes.makeFoe(id, { difficulty: G.state.difficulty, starter, level: best, falls: falls[id] }), actor = props.get(foes.FOES[id].human)?.actor || null;
-    const p = battle({ mine: bagOf(), foe, kind: foe.kind, difficulty: G.state.difficulty, weather: foe.weather }, G.world.battleSpot(player.pos.x, player.pos.z), actor, G.region.fight(foe)); p.then((r) => { falls[id] = r === 'loss' ? (falls[id] || 0) + 1 : 0; }); return p;
+    const p = battle({ mine: bagOf(), foe, kind: foe.kind, difficulty: G.state.difficulty, weather: foe.weather }, G.world.battleSpot(player.pos.x, player.pos.z), actor, G.region.fight(foes.FOES[id].song ? { kind: foes.FOES[id].song } : foe)); p.then((r) => { falls[id] = r === 'loss' ? (falls[id] || 0) + 1 : 0; }); return p;
   };
   async function wildBattle(w) {
     G.busy = true; mark(); fighting = true; const foe = foes.makeWild(w.id, w.mon.level); foe.party = [w.mon]; wilds.drop(w);

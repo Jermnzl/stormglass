@@ -19,7 +19,7 @@ export function stillness(k) {
     },
     /** Peggy: quite still, one hand laid over the other; and when she tells you something she counts it off. */
     count(b, t, w) {
-      const g = talk() ? 0 : habit(10.5, 5.2, 3), n = Math.min(3, Math.floor(((T() * 0.9) % 4))), tick = pos(S(T() * 0.9 * PI2)) ** 3; stand(b, w, 0.35 * ebb(16), { sway: 0.022, roll: 0.035, turn: 0.03, apart: 1.05, ahead: [0.02, 0], toes: [0.2, 0.26], heel: 0.05 }); glance(b, w, 0.9); add(b.head, (-0.1 * g + 0.03 * tick * g) * w, 0.12 * g * w, (0.04 + 0.05 * g) * w);
+      const g = talk() ? 0 : habit(10.5, 5.2, 3), x = (T() * 0.9) % 4, go = sm(0.7, 1, x % 1), n = x < 3 ? Math.floor(x) + go : 3 * (1 - go), tick = pos(S(T() * 0.9 * PI2)) ** 3; stand(b, w, 0.35 * ebb(16), { sway: 0.022, roll: 0.035, turn: 0.03, apart: 1.05, ahead: [0.02, 0], toes: [0.2, 0.26], heel: 0.05 }); glance(b, w, 0.9); add(b.head, (-0.1 * g + 0.03 * tick * g) * w, 0.12 * g * w, (0.04 + 0.05 * g) * w);
       const y = belt - 0.06 * size, z = r.girth(y, 0) + 0.036; rest('R', w * (1 - g), 'hips', [0.02, y, z], [0.95, -0.4, 0], [-0.8, -0.6, 0.03], [0.1, 0.55, 0.8]); rest('L', w * (1 - g), 'hips', [0.018, y + 0.012, z + 0.044 * d.hand], [0.95, -0.4, 0.05], [-0.8, -0.6, -0.03], [0, 0.72, 0.5]); hand(b, w, 'R', 0.14); hand(b, w, 'L', 0.2, 0.14);
       if (g > 0) { const Y = up(0.62), Z = r.girth(Y, 0) + 0.15; rest('L2', w * g, 'chest', [0.09, Y, Z], [0.8, -0.8, -0.1], [-0.35, 0.72, 0.6], [0.75, 0.1, 0.62], 0.05); rest('R2', w * g, 'chest', [-0.055 + 0.012 * n, Y + 0.052 - 0.012 * n - 0.018 * tick, Z + 0.05 - 0.01 * n], [0.85, -0.7, 0], [-0.86, -0.18, 0.05], [0, 0.6, 0.8], 0.13); fist(b, w * g, 'L', 0.04, 0.02); fist(b, w * g, 'R', 0.85, 0.05); }
     },

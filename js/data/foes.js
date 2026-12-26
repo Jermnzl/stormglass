@@ -435,8 +435,14 @@ export const FOES = {
     ],
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
   },
+  // the three that came home. Wild, so a chime can be rung; song: they have the big music all the same
+  ...Object.fromEntries([['xlull', 'lull', 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']]].map(([id, omen, temper, big, bite, moves]) => [id, {
+    name: null, human: null, kind: 'wild', song: 'boss', telling: null, salt: 0, par: 42, rise: 6, sink: 3, steep: 1, intro: null, sharp: true, wild: [1, bite, bite + 0.2],      // wild: how much harder they hit than a wild omen does
+    team: ({ story, hard }) => [[omen, story ? 40 : 42, { ace: true, temper, moves, hpScale: big + (story ? -0.4 : hard ? 0.3 : 0) }]],
+  }])),
 };
-export const FOE_IDS = Object.keys(FOES);
+/** Everybody who gives their word before a fight: not the three great ones, who are wild. */
+export const FOE_IDS = Object.keys(FOES).filter((id) => id[0] !== 'x');
 /** Chapter two and everything after it: people who have been at this for longer, in fights with a tempo of their own. */
 const far = (id) => 'vwh'.includes(id[0]);
 /** In story order, for anything that wants one chapter's battles and not the other's. */
@@ -473,7 +479,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
   const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? 1 - 0.08 * ease : 1 + 0.08 * ease));
-  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
+  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 
 /** What level a wild omen stands at, anywhere but on the isle. `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,

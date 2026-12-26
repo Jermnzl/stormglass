@@ -134,6 +134,8 @@ export function createStory(G) {
 
   /* ---------------------------------------------------------------- stage directions in the script */
   const none = () => {}; for (const k of ['street', 'noshadow', 'edge', 'hat', 'office', 'hall', 'juno-outside', 'frames', 'book', 'line', 'hallway', 'junostops', 'cal', 'junocomes', 'hit', 'hold', 'below', 'table', 'enters', 'envelope', 'hollis', 'stag', 'down', 'ships', 'ships2', 'shadows', 'calshadow', 'blottyawn', 'yawn', 'inn', 'roof', 'joryoff', 'market', 'top', 'calsleeps', 'dark', 'stars', 'hollis2', 'hollisoff', 'ring', 'registrar2', 'room', 'waits', 'takes', 'boat', 'morning', 'cups', 'hollis3', 'square', 'hit2', 'listen', 'junoruns', 'seated']) book.cues[k] = none;      // acting3.js plays these with the line that follows
+  /** The coat itself, over all of Tapersea. She stays until the stars are out. */
+  book.cues.nightcoat = async () => { await hush(); const a = axis(), q = { x: a.x - 104, y: 0, z: a.z + 22, size: 12 }, tall = (G.camera?.aspect || 1.6) < 1; q.ry = Math.atan2(a.x - q.x, a.z - q.z); sfx('glide', { vol: 0.7 }); act.view({ x: q.x, y: tall ? 20 : 29, z: q.z }, deck(-9.6, 1.5, 3.4), 1.8); await t.far.show('nightcoat', q); await wait(3.4); }; book.cues.hollis2 = () => t.far.hide('nightcoat');
   Object.assign(book.cues, {
     /** The two of them have bowed, and gone. */
     async leave() { await hush(); await ui().fade(1, 0.3); act.mark('bearer1', null); act.mark('bearer2', null); act.view(rise(stairHead(), 1), deck(-3.6, 1.2, tall(1.9, 1.7)), 0); await wait(0.3); await ui().fade(0, 0.5); },

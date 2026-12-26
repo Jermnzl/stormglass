@@ -128,6 +128,10 @@ export const MOVES = {
   plinthfall: m('Plinthfall', 'stone', 'p', 80, 93, 8, 'The user drops what it was standing on. The better its guard, the harder this lands.', { effects: { stand: true } }),
   aurorafold: m('Aurora', 'dawn', 'e', 84, 96, 8, 'The northern lights fold up round the foe and shut. Some may stay and raise the user\'s ward.', { effects: { self: { ward: 1 }, selfChance: 0.3 } }),
   allthedrowned: m('All the Drowned', 'tide', 'e', 150, null, 5, 'She calls everybody the sea ever kept. A turn later they come, all together, like a wave.', { priority: -3, effects: { charge: 1 } }),
+  // the three that came home
+  twelfthwave: m('The Twelfth Wave', 'tide', 'e', 96, 95, 6, 'Eleven waves go past, very loud. Then a small one comes, and that is the one that hits. Afterwards it is quiet: any weather that somebody called up is over.', { effects: { clears: true } }),
+  washday: m('Washing Day', 'tide', 'e', 92, 95, 6, 'The whole sea comes in like a sheet, goes over the foe, and is pulled out again. Whatever the foe has raised comes out in the wash.', { effects: { plainly: true } }),
+  coatover: m('Coat Over', 'gloom', 'e', 88, 96, 8, 'The night comes down over the foe, and somebody tucks it in at the sides. The foe may fall into a drowse.', { effects: { status: { id: 'drowse', chance: 0.25 } } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

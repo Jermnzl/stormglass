@@ -295,7 +295,7 @@ function clips(r) {
   /** Rests at -1 or 1 and eases across every so often: weight from foot to foot, a look one way then the other. Runs on the rig's own clock so a talk never resets it. */
   const ebb = (T, ph = 0) => { const x = S(r.time / T * PI2 + ph + own); return x / Math.sqrt(0.07 + x * x) * 1.034; };
   /** A small habit: 0..1..0 for `len` seconds, once every T. */
-  const habit = (T, len, ph = 0) => { if (r.face?.blinkAt === Infinity) return 0; /* sitting for a portrait: no hand before the face */ const x = ((r.time + ph + own * 2) % T) / len; return x < 1 ? sm(0, 0.22, x) * (1 - sm(0.76, 1, x)) * r.awake : 0; };
+  const habit = (T, len, ph = 0) => { if (r.face?.blinkAt === Infinity) return 0; /* sitting for a portrait: no hand before the face */ if (!MYLOOP.has(r.cur.name) && !BASELOOP.has(r.cur.name)) return 0; /* nor in the middle of a yawn or a laugh: two gestures on one hand tear it to and fro */ const x = ((r.time + ph + own * 2) % T) / len; return x < 1 ? sm(0, 0.22, x) * (1 - sm(0.76, 1, x)) * r.awake : 0; };
   const J = V(), F = V(), up = V(), up2 = V(), out = V(), qh = Q(), ql = Q(), qf = Q(), qs = Q(), E = new THREE.Euler();
   /** One leg from its hip joint to an ankle spot, knee over the toes; the sole turns to `yaw`, heel lifted by `heel`; rise: knee points up instead (sitting). qh holds how the hips are turned. */
   const place = (b, w, q, hip, ankle, yaw, heel, rise = 0) => {

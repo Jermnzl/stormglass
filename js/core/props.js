@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { toon, addOutline, mergeColored, glow, xf } from './toon.js';
 import { floorAt } from './ground.js';
 import { hasHuman, loadHumans } from '../humans/index.js';
+import { makeOmen as giant } from '../creatures/index.js';
 
 const cache = {};
 const geo = (k, make) => (cache[k] ||= make());
@@ -141,16 +142,22 @@ export function createProps(G, story, makeHuman, makeOmen) {
     const n = { e, made: G.quality, gone: 0, out: 0, at: new THREE.Vector3(1e9, 0, 0), pos: null, home: 0, turn: 0, hold: 0, sx: 0, sz: 0, foot: 0 };
     if (e.kind === 'npc') { n.actor = makeHuman(e.human, { quality: G.quality, look: e.look }); n.root = n.actor.root; n.actor.play(e.anim || 'idle'); }
     else if (e.kind === 'pet') { n.actor = makeHuman(e.human, { quality: G.quality }); n.root = n.actor.root; e.happy = () => { n.joy = 1.2; n.clip = ''; n.actor.play('happy'); }; }
-    else if (e.kind === 'omen') { n.actor = makeOmen(e.omen, { quality: G.quality }); n.root = n.actor.root; n.actor.play('appear'); n.drop = e.enter === 'sky' ? 1 : 0; }
+    else if (e.kind === 'omen') { n.actor = (e.giant ? giant : makeOmen)(e.omen, { quality: G.quality, lite: e.giant }); n.root = n.actor.root; if (e.giant) { n.root.scale.setScalar(e.pos.size); const k = Math.min(1, Math.max(0, G.world.dark ?? 0)); n.root.traverse((o) => { const u = o.material?.userData; if (u?.lift) u.lift.value = 0.5 * k; if (e.pos.size > 1) o.castShadow = false; }); /* no shadow from so far out; bright enough to be seen at night from as far off as that */ } n.actor.play('appear'); n.drop = e.enter === 'sky' ? 1 : 0; }
     else if (make[e.kind]) { n.prop = make[e.kind](e); n.root = n.prop.root; }
     else n.root = new THREE.Group();
     G.scene.add(n.root); live.set(e.id + e.kind, n); return n;
+  }
+  /** How a giant goes: 'now' (behind a black screen), 'sink' (back down where it came from), or 'burn': it is only light, for a moment, and then it is not even that. */
+  function vanish(n, dt) {
+    const k = Math.min(1, n.out / 4.6), o = n.root, how = n.e.how?.(); if (how === 'now') { n.out = 99; return; } if (how !== 'burn') { o.position.y -= n.actor.height * o.scale.x * dt / 4 * Math.min(1, n.out * 1.5); return; }
+    if (!n.pale) { n.pale = new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, fog: false, depthWrite: false }); o.traverse((m) => { if (m.isMesh) { if (m.userData.isOutline) m.visible = false; else { m.material.dispose(); m.material = n.pale; } } }); }
+    n.pale.opacity = (1 - k) ** 1.5; o.position.y += 2.2 * k * dt; o.scale.multiplyScalar(1 + 0.05 * dt);
   }
   function kill(k, n) { if (n.actor) n.actor.dispose(); else n.root.removeFromParent(); n.pen?.g.removeFromParent(); live.delete(k); }
   return {
     live,
     /** Everything here leaves with the region it belongs to. give(body, person?, quality it was made at) takes the bodies back, to be used again. */
-    dispose(give) { deaf(); for (const [k, n] of [...live]) if (n.actor && give) { give(n.actor, n.e.kind !== 'omen', n.made); n.pen?.g.removeFromParent(); live.delete(k); } else kill(k, n); G.player?.human.lookAt?.(null); pal = null; },
+    dispose(give) { deaf(); for (const [k, n] of [...live]) if (n.actor && give && !n.e.giant) { give(n.actor, n.e.kind !== 'omen', n.made); n.pen?.g.removeFromParent(); live.delete(k); } else kill(k, n); G.player?.human.lookAt?.(null); pal = null; },
     /** Clear the stage for a battle: story creatures, markers and bystanders (except `keep`) step out of sight. */
     stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; } },
     get: (id) => [...live.values()].find((n) => n.e.id === id),
@@ -160,21 +167,21 @@ export function createProps(G, story, makeHuman, makeOmen) {
         if (e.kind === 'trigger' || e.kind === 'door' || e.kind === 'locker') continue;
         if (['chest', 'shard', 'stone', 'cloak'].includes(e.kind) && worldly(e)) continue;
         const k = e.id + e.kind, vis = e.visible(), pos = vis ? e.pos : null; let n = live.get(k);
-        if (vis && pos && !n) { const d = Math.hypot(pos.x - p.x, pos.z - p.z); if (d < 95 && (e.kind === 'omen' || !e.human || hasHuman(e.human) || (loadHumans([e.human]).catch(() => null), false))) n = build(e); }      // somebody new, whose file is still on its way, comes when it is here
+        if (vis && pos && !n) { const d = Math.hypot(pos.x - p.x, pos.z - p.z) / (pos.size || 1); if (d < 95 && (e.kind === 'omen' || !e.human || hasHuman(e.human) || (loadHumans([e.human]).catch(() => null), false))) n = build(e); }      // somebody new, whose file is still on its way, comes when it is here
         if (!n) continue;
         if (!vis) {
           if (e.exit && !n.leaving && n.root.visible) { n.leaving = 1; n.vy = 6; n.actor?.lookAt?.(null); if (n.pen) n.pen.g.visible = false; }
           if (!n.leaving || (n.out += dt) > (e.exit === 'fly' ? 2.6 : 5)) { kill(k, n); continue; }
-          if (e.exit === 'leap') leap(n, dt); else { n.root.position.y += 7 * dt; n.root.position.z += 6 * dt; } n.actor?.update(dt); continue;
+          if (e.exit === 'leap') leap(n, dt); else if (e.giant) vanish(n, dt); else { n.root.position.y += 7 * dt; n.root.position.z += 6 * dt; } n.actor?.update(dt); continue;
         }
-        const d = Math.hypot(pos.x - p.x, pos.z - p.z); n.root.visible = d < 90 && !n.hidden;
+        const big = pos.size || 1, d = Math.hypot(pos.x - p.x, pos.z - p.z) / big; n.root.visible = d < 90 && !n.hidden;
         n.drive?.(dt, n); if (n.actor) { if (n.pos !== pos && !n.drive && !(e.kind === 'pet' && e.follow?.() && n.pos)) stand(n, pos, p); n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
-            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z)) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
+            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z) / big) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
             if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
-            n.actor.update(dt); if (e.kind === 'npc') plant(n, dt);
+            n.actor.update(e.giant ? dt * 0.62 : dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
         }
         const mark = typeof e.marker === 'function' ? e.marker() : e.marker;

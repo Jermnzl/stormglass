@@ -19,23 +19,25 @@ export function createBattleUI(kit) {
   let refit = null, kind = 'wild', parties = { mine: [], foe: [] }, cmdEl = null, told = { mine: null, foe: null };
   for (const side of ['foe', 'mine']) {
     const p = (plates[side] = { nm: h('span.nm'), lv: h('span.lv'), tube: kit.tube(1), num: h('span.num'), asp: h('span.asps'), st: h('span'), line: h('span.lineup'), xp: side === 'mine' ? kit.tube(0, 'xp') : null, hp: 1, max: 1 });
-    p.el = h('div.plate.cut.' + side, { hidden: true }, h('div.l1', p.nm, p.lv), p.tube, p.xp, h('div.l3', p.asp, p.st, p.line, side === 'mine' ? p.num : null)); el.append(p.el); // slim strip; .l3 hangs below it with no paper behind
+    p.el = h('div.plate.cut.' + side, { hidden: true }, h('div.l1', p.nm, p.num), p.tube, p.xp, h('div.l3', p.asp, p.st, p.line, p.lv)); el.append(p.el); // slim strip; .l3 hangs below it with no paper behind
   }
   el.append(float, msg);
   // the phone was turned over: the panel has a new height, and the camera has a new space to fill
-  let wide = view.w > view.h; addEventListener('resize', () => { const now = view.w > view.h, over = now !== wide; wide = now; if (el.hidden) return; if (cmdEl) refit?.(); const d = G.battles?.director; if (!d?.shot) return; if (over) every(() => { if (!el.hidden) { if (cmdEl) refit?.(); G.battles.again?.(); } return false; }); else d.measure(d.shot.ui); });
+  let wide = view.w > view.h; addEventListener('resize', () => { const now = view.w > view.h, over = now !== wide; wide = now; if (el.hidden) return; for (const side in plates) fit(plates[side]); if (cmdEl) refit?.(); const d = G.battles?.director; if (!d?.shot) return; if (over) every(() => { if (!el.hidden) { if (cmdEl) refit?.(); G.battles.again?.(); } return false; }); else d.measure(d.shot.ui); });
 
   const lineup = (side) => clear(plates[side].line, parties[side].length > 1 ? parties[side].map((m) => h('i' + (m.hp > 0 ? '' : '.out'))) : []);
+  /** The number of its vigor stands right behind the name: a long name on a narrow plate is written smaller, never cut. */
+  function fit(p) { p.nm.style.fontSize = ''; for (let s = parseFloat(getComputedStyle(p.nm).fontSize); s > 13 && p.nm.scrollWidth > p.nm.clientWidth; s--) p.nm.style.fontSize = s + 'px'; }
   function refresh(side, mon, aspects) {
     const p = plates[side]; if (!mon) return void (p.el.hidden = true); const max = mon.stats?.vigor ?? mon.max; p.el.hidden = false; p.hp = mon.hp; p.max = max;
-    clear(p.nm, mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name); clear(p.lv, `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp} of ${max}`);
+    clear(p.nm, mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name); clear(p.lv, `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
     clear(p.asp, (aspects || OMENS[mon.id].aspects).map((a) => kit.aspect(a))); status(side, mon.status); if (p.xp) p.xp.set(typeof mon.xp === 'number' && mon.stats ? xpProgress(mon) : mon.xp || 0); lineup(side);
   }
   function status(side, id) { const s = STATUS[id]; clear(plates[side].st, s ? h('span.inkstamp', s.name) : ''); }
   function telling(side, mode) { told[side] = mode; plates[side].el.classList.toggle('bright', mode === 'bright'); plates[side].el.classList.toggle('dark', mode === 'dark'); }
   async function hp(side, to, max) {
     const p = plates[side], from = p.hp; p.hp = to; p.max = max || p.max; if (to < from) { p.el.classList.remove('hit'); void p.el.offsetWidth; p.el.classList.add('hit'); }
-    await tween(clamp(Math.abs(to - from) / p.max, 0.15, 0.8) / speed(), (k) => { const v = from + (to - from) * k; p.tube.set(v / p.max); clear(p.num, `${Math.round(v)} of ${p.max}`); }); lineup(side);
+    await tween(clamp(Math.abs(to - from) / p.max, 0.15, 0.8) / speed(), (k) => { const v = from + (to - from) * k; p.tube.set(v / p.max); clear(p.num, `${Math.round(v)}/${p.max}`); }); lineup(side);
   }
 
   /* ---- messages: move on by themselves, sooner if pressed ---- */

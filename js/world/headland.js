@@ -17,7 +17,7 @@ export function buildHeadland(kit) {
     const cl = f.on(cloth); for (let i = 0; i < 9; i++) cl.box([0xf1eadb, 0xc8402f, 0x2c6a74, 0xd8a03c][i % 4], 0.24, 1.1 + (i % 3) * 0.3, 0.02, -2.2 + i * 0.55, 5.55 - (i % 3) * 0.12, 0.72, 0, 0, 0, { sway: (a, b) => (b < 0 ? 0.24 : 0) });
     for (const [ox, oz] of [[-3.6, -3.4], [3.6, -3.4], [-4.6, 2.6], [4.4, 3]]) { const g = solid.frame(x + ox, y, z + oz); g.rock(STONE2, 'slab', 2, 0.7, 0.95, 0.7, 0, 0.42, 0); g.rock(STONE, 'slab', 3, 1, 0.24, 1, 0, 0.98, 0); g.on(glow).ball(0xffd98a, 0.17, 0.24, 0.17, 0, 1.3, 0, { ink: false, ao: 0 }); g.cone(0x4a545c, 0.42, 0.3, 0, 1.78, 0, 0, 0.7, 0, { n: 4 }); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0x4a545c, 0.05, 0.6, 0.05, a * 0.24, 1.35, b * 0.24, 0, 0, 0, { ink: false }); const p = g.point(0, 1.3, 0); kit.halos.push({ p, c: 0xffc46a, s: 1.8 }); kit.lamps.push(p); phys.cyl({ x: x + ox, z: z + oz, r: 0.45, y0: y - 1, y1: y + 1.5 }); }
     for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283, q = 4.4; solid.frame(x + Math.cos(a) * q, y + 0.02, z + Math.sin(a) * q, -a).on(glow).box(i % 4 ? 0x4fae9c : 0x7ff0dc, 0.09, 0.03, 0.72, 0, 0, 0, 0, 0, 0, { ink: false, ao: 0 }); }
-    fence(kit, [[66, -43], [72, -39], [73.4, -31]], { gap: 2.8 }); }
+    fence(kit, [[66, -43], [71.4, -39.4], [72.4, -31]], { gap: 2.8 }); }
 
   // ---- causeway ----
   { const dx = C.d[0] - C.a[0], dz = C.d[1] - C.a[1], yaw = Math.atan2(dx, dz), deck = (p, q, y0, y1, ragged) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(L / 0.95), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; phys.box({ x: mx, z: mz, hx: C.hw, hz: L / 2, ry: yaw, y0: Math.min(y0, y1) - 1.6, y1: y0, y1b: y1 });

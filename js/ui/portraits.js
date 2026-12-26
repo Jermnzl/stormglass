@@ -50,8 +50,10 @@ export function createPortraits(G) {
   };
   const turns = [], turn = () => new Promise((ok) => { if (turns.push(ok) === 1) every(() => { turns.shift()(); return turns.length > 0; }); });
   /** now: do not wait for a frame of its own. The loading screen has none to give. */
+  /** A picture that came out empty is not remembered (a phone may still be busy with its shaders): the next to ask tries again. */
+  const keep = (key, work) => { const p = work.catch(() => null).then((c) => { if (!c && cache.get(key) === p) cache.delete(key); return c; }); cache.set(key, p); return p; };
   const get = ({ key, make, frame }, now) => {
-    if (!cache.has(key)) cache.set(key, mods.then(async () => { if (key[0] === 'o') await omens.loadOmens([key.slice(2)]); else await humans.loadHumans([key.slice(2, -1)]); if (!now) await turn(); return paint(key, make, frame); }).catch(() => null));
+    if (!cache.has(key)) keep(key, mods.then(async () => { if (key[0] === 'o') await omens.loadOmens([key.slice(2)]); else await humans.loadHumans([key.slice(2, -1)]); if (!now) await turn(); return paint(key, make, frame); }));
     return cache.get(key);
   };
   let waiting = [], since = 0; const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > -60 && r.top < innerHeight + 60 && r.right > 0 && r.left < innerWidth; };
@@ -61,8 +63,9 @@ export function createPortraits(G) {
   }
   const fit = (el, pic, fallback) => {
     el.append(fallback);
-    const put = () => get(pic).then((c) => { if (!c) return; const k = document.createElement('canvas'); k.width = k.height = Math.min(256, Math.round((el.clientWidth || 128) * Math.min(2, devicePixelRatio || 1) * 1.25)); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, k.width, k.height); el.replaceChildren(k); el.classList.add('painted'); });
-    if (cache.has(pic.key)) put(); else if (waiting.push({ el, put, lost: 0 }) === 1) every((dt) => ((since += dt) < 0.07 ? true : ((since = 0), glance())));
+    let tries = 0; const put = () => get(pic).then((c) => { if (!c) { if (++tries < 6) setTimeout(queue, 300 * tries); return; } const k = document.createElement('canvas'); k.width = k.height = Math.min(256, Math.round((el.clientWidth || 128) * Math.min(2, devicePixelRatio || 1) * 1.25)); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, k.width, k.height); el.replaceChildren(k); el.classList.add('painted'); });
+    const queue = () => { if (waiting.push({ el, put, lost: 0 }) === 1) every((dt) => ((since += dt) < 0.07 ? true : ((since = 0), glance()))); };
+    if (cache.has(pic.key)) put(); else queue();
     return el;
   };
   const mark = (svg) => h('span.mark', { svg });
@@ -79,7 +82,7 @@ export function createPortraits(G) {
       return fit(h('span.pic.person', { 'aria-hidden': true, style: { '--c': c.colour } }), head(who, dressed(who, look)), mark(stamp(CAST[who] ? stampOf(who) : c.stamp, c.colour)));
     },
     /** Paint a model somebody else has built, while the loading screen is up. It is given back as it was. */
-    async prime(kind, id, model, look = model.look_ || 'A') { const key = kind === 'omen' ? 'o:' + id : faceKey(id, look); if (!cache.has(key)) cache.set(key, paint(key, () => model, kind === 'omen' ? frameOmen : frameHead, 256, true).catch(() => null)); await cache.get(key); if (id === 'hero') await get(head('hero', look === 'A' ? 'B' : 'A'), true); return cache.get(key); },
+    async prime(kind, id, model, look = model.look_ || 'A') { const key = kind === 'omen' ? 'o:' + id : faceKey(id, look); if (!cache.has(key)) keep(key, paint(key, () => model, kind === 'omen' ? frameOmen : frameHead, 256, true)); await cache.get(key); if (id === 'hero') await get(head('hero', look === 'A' ? 'B' : 'A'), true); return cache.get(key); },
     forget() { cache.clear(); },
   };
 }

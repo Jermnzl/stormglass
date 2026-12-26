@@ -34,6 +34,13 @@ export function createHud(kit) {
     va ||= p.clone(); vb ||= p.clone(); const x = (goal.x - p.x) / d, z = (goal.z - p.z) / d; va.set(p.x + x * 1.7, p.y + 0.04, p.z + z * 1.7).project(c); vb.set(p.x + x * 2.2, p.y + 0.04, p.z + z * 2.2).project(c); if (va.z > 1 || vb.z > 1) return void way.classList.remove('on');
     const X = (va.x + 1) * view.w / 2, Y = (1 - va.y) * view.h / 2, dx = (vb.x - va.x) * view.w, dy = (va.y - vb.y) * view.h; way.style.transform = `translate(${clamp(X, 26, view.w - 26).toFixed(1)}px,${clamp(Y, 26, view.h - 22).toFixed(1)}px) scaleY(.62) rotate(${Math.atan2(dx, -dy / 0.62).toFixed(3)}rad)`;
   }
+  // Somebody bold has seen you and is about to come: a warning over the nearest one's head, or at the edge of the picture on the side it comes from.
+  const beware = h('div.beware', { 'aria-hidden': true, svg: '<svg viewBox="-22 -22 44 44"><path d="M0-17 19 15H-19Z" fill="#c8402f" stroke="#16202b" stroke-width="8" stroke-linejoin="round"/><path d="M0-17 19 15H-19Z" fill="#c8402f" stroke="#f4fffb" stroke-width="3" stroke-linejoin="round"/><path d="M-3.200-7.500H3.200L1.900 5H-1.900ZM-2.600 7.500H2.600V12.200H-2.600Z" fill="#fff"/></svg>' }); el.prepend(beware); let vc = null;
+  function warn() {
+    const p = G.player?.pos, c = G.camera; let w = null, d = 99; if (p && !G.busy) for (const q of G.wilds?.list || []) { if (!q.hunt) continue; const o = q.model.root.position, r = Math.hypot(o.x - p.x, o.z - p.z); if (r < d) { d = r; w = q; } }
+    beware.classList.toggle('on', !!w); if (!w) return; const o = w.model.root.position; vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.5, o.z).project(c);
+    const back = vc.z > 1, X = ((back ? -vc.x : vc.x) + 1) * view.w / 2, Y = back ? view.h : (1 - vc.y) * view.h / 2; beware.style.transform = `translate(${clamp(X, 30, view.w - 30).toFixed(1)}px,${clamp(Y, 30, view.h * 0.86).toFixed(1)}px)`;
+  }
   let obj = '', ask = null, zone = '', last = 0, away = null;
   const key = () => (kit.nav.device === 'touch' ? h('span.key', { svg: icon('interact') }) : h('span.key', kit.nav.device === 'gamepad' ? 'X' : 'E'));
   // A prompt is a few words. Beside one of the mirrors (js/core/mirrors.js) it carries a small dial as well: the glass seen from above, up being the way you look, turning as the glass turns.
@@ -73,7 +80,7 @@ export function createHud(kit) {
      *  list [{x,z,kind:'story'|'ask'|'errand'|'omen'|'chest'}]. Chests and stones show only once you are close enough to have spotted them. */
     minimap(pos, heading, seen) {
       const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t; let list = seen || []; maps.visit(pos);
-      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); swing(); run.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
+      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); warn(); swing(); run.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
       if (!Array.isArray(list)) {
         list = (seen.wilds || []).map((w) => ({ x: w.x, z: w.z, kind: 'omen' }));
         for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, z: e.pos.z, kind: k }); }

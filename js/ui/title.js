@@ -9,7 +9,7 @@ import { titlePart, titleLine } from './account.js';
 import { hereOf, regionOf } from '../region.js';
 import { landOf, NAMES } from './lore.js';
 
-export const VERSION = 'Chapters one to three, version 8.0';
+export const VERSION = 'Chapters one to three, version 8.1';
 const BOX = 'viewBox="0 0 2400 690" aria-hidden="true" focusable="false"', use = (id) => `<use href="#oos-${id}"/>`;
 /** The name at rest, and the light that runs along its split. Same markup as the loading screen's. */
 export const MARK = `<svg ${BOX}>${use('back')}<g class="face">${use('face')}</g></svg><div class="run"><div><svg ${BOX}>${use('lit')}</svg></div></div>`;
@@ -75,7 +75,7 @@ export function createTitle(kit) {
           const hint = h('p.hint', MODES[1][2]), go = h('button.btn.cut.go', { onclick: () => done({ action: 'new', name: name.value.replace(/\s+/g, ' ').trim().slice(0, 12) || 'Wren', look, difficulty: mode }) }, 'Begin'), back = h('button.btn.cut.quiet', { onclick: menu }, 'Back');
           const sign = h('div.sign.cut.ruled', h('h2', 'Sign the log'), h('div', h('label', { for: 'oos-name' }, 'Your name'), name));
           const looks = h('div.looks', { role: 'radiogroup', 'aria-label': 'Your look' }, radio(LOOKS.map(([id, t]) => [id, stage ? null : pics.person('hero', { look: id }), h('span.tag.cut', h('i'), t)]), '.figure', look, (v) => { look = v; stage?.look(v); }));
-          const terms = h('div.terms.cut.ruled', h('span.lab', 'How hard it fights back'), h('div.three', { role: 'radiogroup', 'aria-label': 'Difficulty' }, radio(MODES.map(([id, t]) => [id, t]), '.cut', mode, (v) => { mode = v; clear(hint, MODES.find((m) => m[0] === v)[2]); })), hint, h('div.foot', back, go));
+          const terms = h('div.terms.cut.ruled', h('span.lab', 'Difficulty'), h('div.three', { role: 'radiogroup', 'aria-label': 'Difficulty' }, radio(MODES.map(([id, t]) => [id, t]), '.cut', mode, (v) => { mode = v; clear(hint, MODES.find((m) => m[0] === v)[2]); })), hint, h('div.foot', back, go));
           form = { sign, terms, tag: looks.querySelector('.tag') }; clear(front, h('div.join', { role: 'form', 'aria-label': 'Sign the log' }, sign, looks, terms));
           layer({ first: () => go, back: menu, key: (e) => { if (e.key === 'Enter' && e.target === name && matchMedia('(pointer: coarse)').matches) { name.blur(); return true; } return false; } }); stage?.page('join'); frame(); rise();
         }

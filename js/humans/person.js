@@ -55,7 +55,7 @@ export function dims(o) {
 export class HumanRig extends Rig {
   constructor(id, d, style, quality) {
     super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.54, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
-    Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, away: 0 /* their back is turned on whoever watches: see POSE.ready */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, hookOn: false, hookK: 0, hookSpeed: null /* metres a second along the wire; null: worked out from how the root moves */, hookY: hookHeight(d) /* how far the wire runs above the root of somebody hanging from it */, awake: 1 /* 0: asleep, no small habits, no looking about */, slack: 0 /* knees giving way */, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
+    Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, hookOn: false, hookK: 0, hookSpeed: null /* metres a second along the wire; null: worked out from how the root moves */, hookY: hookHeight(d) /* how far the wire runs above the root of somebody hanging from it */, awake: 1 /* 0: asleep, no small habits, no looking about */, slack: 0 /* knees giving way */, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
     /** Hands asked to rest somewhere: w how much, on which bone, where in the bind pose, and which way elbow, fingers and thumb point. L2 and R2 go on top: a gesture made from the resting pose. */
     this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, self: false };
     this.abs.body = V(); const A = d.arm * Math.PI / 180, c30 = C(A), s30 = S(A);
@@ -314,21 +314,23 @@ function clips(r) {
   /** Rest a palm on a spot. p from on() or [x, y, z] in the bind pose; elbow, fingers and thumb are directions; x always means away from the middle. */
   const spot = [0, 0, 0], on = (q, y, az, gap = 0) => { const a = az * SIDE[q], R = Math.max(r.girth(y, a - 0.2), r.girth(y, a), r.girth(y, a + 0.2)) + gap; spot[0] = S(az) * R; spot[1] = y; spot[2] = C(az) * R; return spot; };
   const rest = (q, w, bone, p, elbow, fingers, thumb, palm = 0.055) => { const h = r.hold[q], s = SIDE[q[0]]; h.w = w; h.self = false; h.on = bone; h.palm = palm; h.at.set(p[0] * s, p[1], p[2]); h.elbow.set(elbow[0] * s, elbow[1], elbow[2]); h.fingers.set(fingers[0] * s, fingers[1], fingers[2]); h.thumb.set(thumb[0] * s, thumb[1], thumb[2]); };
-  /** A hand behind the back at height y. u: 0 at the side of the waist .. 1 all the way round, so it goes round the body and never through it. */
-  const behind = (b, w, q, u, y, gap) => {
+  /** A hand behind the back at height y. u: 0 at the side of the waist .. 1 all the way round, so it goes round the body and never through it. fall: how steeply the fingers point down. */
+  const behind = (b, w, q, u, y, gap, fall = 0.25) => {
     const az = lerp(1.65, 3.14, u), R = Math.max(r.girth(y, 3.14), r.girth(y, 1.7)) + lerp(0.075, gap, u); arm(b, w, q, 0.07, clear() + 0.04, 0.45, -0.12, -0.35); if (u < 0.01) return; spot[0] = S(az) * R + 0.012 * u; spot[1] = y; spot[2] = C(az) * R;
-    rest(q, w * sm(0, 0.3, u), 'hips', spot, [0.95, 0.1, -0.35], [-0.9 * u, lerp(-1, -0.25, u), 0.02], [0.2 * u, 0.9 * u, lerp(1, -0.1, u)]); r.hold[q].self = true;
+    rest(q, w * sm(0, 0.3, u), 'hips', spot, [0.95, 0.1, -0.35], [-0.9 * u, lerp(-1, -fall, u), 0.02], [0.2 * u, 0.9 * u, lerp(1, -0.1, u)]); r.hold[q].self = true;
   };
+  /** Both hands behind the back: crossed, the back of the right one lying in the open left palm, whose fingertips show past its edge. */
+  const clasped = (b, w, u, y) => { const g = 0.048; behind(b, w, 'L', u, y, g, 0.8); behind(b, w, 'R', u, y, g + 0.042 * d.hand, 0.8); hand(b, w, 'L', lerp(0.32, 0.1, u), lerp(0.25, 0.1, u)); hand(b, w, 'R', lerp(0.32, 0.24, u), lerp(0.25, 0.16, u)); };
   /** Left fist closed on the front edge of a mantle, the arm out of sight under the cloth. */
   const gather = (b, w) => { const g = r.grip; if (!g) { hang(b, w, 'L'); return; } rest('L', w, 'man1', [g.x - 0.018, g.y, g.z + 0.034], [-0.45, 0, -0.9], [0.42, -0.78, 0.46], [-0.4, 0.35, 0.85], 0.06); r.hold.L.self = true; hand(b, w, 'L', 0.94, 0.9); };
   const belt = lerp(d.hipY, d.neckY, 0.3), glance = (b, w, a = 1) => { a *= r.awake; const f = (1 - r.lookW) * w * a, g = ebb(9.7, 1.3); add(b.neck, 0, 0.09 * g * f, 0); add(b.head, (0.03 * ebb(13.1, 2) + 0.012 * wave(r.time, 0.19)) * w * a, (0.13 * g + 0.03 * wave(r.time, 0.13)) * f, 0.02 * ebb(11.3, 0.4) * w * a); };
+  /** Left hand on the hip, fingers back, so that whoever follows sees a hand and not only a cuff. */
+  const onHip = (b, w) => { rest('L', w, 'hips', on('L', belt + 0.03 * size, 1.9, 0.016), [0.95, 0.05, 0.02], [-0.5, -0.7, -0.4], [0.18, 0.56, 0.8]); hand(b, w, 'L', 0.2, 0.1); };
   const POSE = {
-    /** The player. A: a hand on the hip, fingers back, so that whoever follows sees a hand and not only a cuff. B: minding the end of her braid; r.away (0..1) lets go of it and takes the hip too. */
+    /** The player, in either look. */
     ready(b, t, w) {
-      const k = -0.35 + 0.65 * ebb(17), braid = r.look_ === 'B' && b.braid2, away = braid ? sm(0, 1, r.away) : 1; stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
-      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); hand(b, w, 'L', lerp(0.36, 0.2, away), lerp(0.36, 0.1, away));
-      if (away < 0.5) { const p = r.abs.braid2; rest('L', w * (1 - 2 * away), 'braid2', [p.x + 0.012, p.y - 0.055, p.z + 0.016], [0.8, -0.6, -0.5], [-0.75, 0.25, 0.35], [0.1, 0.75, 0.5], 0.075); }
-      else rest('L', w * (2 * away - 1), 'hips', on('L', belt + 0.03 * size, 1.9, 0.016), [0.95, 0.05, 0.02], [-0.5, -0.7, -0.4], [0.18, 0.56, 0.8]);
+      const k = -0.35 + 0.65 * ebb(17); stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
+      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); onHip(b, w);
     },
     /** Juno: weight thrown on one leg, fist on her hip, chin up. */
     hip(b, t, w) {
@@ -338,7 +340,7 @@ function clips(r) {
     /** Mother Oda: hands folded over the apron, head on one side. */
     clasp(b, t, w) {
       const k = 0.5 * ebb(19); stand(b, w, k, { sway: 0.02, roll: 0.03, apart: 1.1, toes: [0.28, 0.28], heel: 0 }); glance(b, w, 0.8); add(b.head, 0.02 * w, 0, 0.07 * w); const pat = habit(14, 2.6, 2), y = belt + 0.05 * size, u = 0.028 * pat * pos(wave(r.time, 1.5)); add(b.head, 0.05 * pat * wave(r.time, 1.5) * w);
-      rest('R', w, 'spine', [0.02, y, r.girth(y, 0) + 0.038], [1, -0.3, 0.35], [-0.92, -0.26, 0.02], [0, 0.72, 0.5]); rest('L', w, 'spine', [0.018, y + 0.012 + u, r.girth(y, 0) + 0.07 + u * 0.5], [1, -0.3, 0.35], [-0.93, -0.22, -0.03], [0, 0.72, 0.5]); hand(b, w, 'R', 0.14); hand(b, w, 'L', 0.42, 0.34);
+      rest('R', w, 'spine', [0.02, y, r.girth(y, 0) + 0.038], [1, -0.3, 0.35], [-0.8, -0.6, 0.02], [0, 0.72, 0.5]); rest('L', w, 'spine', [0.018, y + 0.012 + u, r.girth(y, 0) + 0.038 + 0.044 * d.hand + u * 0.5], [1, -0.3, 0.35], [-0.8, -0.6, -0.03], [0, 0.72, 0.5]); hand(b, w, 'R', 0.14); hand(b, w, 'L', 0.2, 0.14);
     },
     /** Gran Thrupp: both hands on the stick, leaning on it. */
     cane(b, t, w) {
@@ -365,7 +367,7 @@ function clips(r) {
     kid(b, t, w) {
       const tip = habit(9, 1.4, 1), rock = wave(r.time, 0.42) * (1 - tip), k = 0.25 * wave(r.time, 0.21); stand(b, w, k, { sway: 0.02, roll: 0.03, turn: 0.09 * wave(r.time, 0.21), tip: 0.03 * rock, back: -0.012 * rock, apart: 1.2, toes: [0.24, 0.24], heel: 0, lift: [0.22 * pos(rock) + 0.55 * tip, 0.22 * pos(rock) + 0.55 * tip] }); glance(b, w, 1.2); add(b.chest, 0.02 * w); add(b.head, -0.03 * w, 0, 0.05 * ebb(6.1) * w);
       // hands behind the back; to talk they come round the waist, not through it, and go back the same way
-      const u = r.cur.name === 'talk' ? 1 - ramp01(t, 0, 0.45) : r.was === 'talk' || r.fresh ? ramp01(t, 0.2, 0.75) : 1, y = belt - 0.01; behind(b, w, 'L', u, y, 0.045); behind(b, w, 'R', u, y + 0.016, 0.085); hand(b, w, 'L', 0.5); hand(b, w, 'R', 0.6);
+      const u = r.cur.name === 'talk' ? 1 - ramp01(t, 0, 0.45) : r.was === 'talk' || r.fresh ? ramp01(t, 0.2, 0.75) : 1, y = belt - 0.01; clasped(b, w, u, y);
     },
     /** Bett: thumbs in her belt, weight back, all the time in the world. */
     belt(b, t, w) {
@@ -496,7 +498,7 @@ function clips(r) {
   r.clip('ring', (b, t, k, w) => { // lift the bell high, shake it three times, then hold it by the ear and listen
     const sh = k > 0.2 && k < 0.7 ? S(ramp01(k, 0.2, 0.7) * PI2 * 3) : 0, ls = ramp01(k, 0.68, 0.82);
     stand(b, w, -0.3 + 0.12 * sh, { sway: 0.026, roll: 0.05, apart: 1.35, ahead: [0.07, -0.05], toes: [0.2, 0.34], heel: 0.12 }); add(b.spine, -0.05 * w, 0.02 * sh * w, (0.05 - 0.09 * ls) * w); add(b.chest, -0.06 * (1 - ls) * w, 0.12 * w, 0.05 * (1 - ls) * w); add(b.head, (-0.24 + 0.34 * ls) * w, (-0.26 + 0.06 * ls) * w, (-0.03 - 0.2 * ls) * w);
-    b.shR.position.y += 0.022 * size * (1 - ls) * w; arm(b, w, 'R', lerp(-2.42, -1.72, ls) + 0.07 * sh, lerp(0.3, 0.5, ls), lerp(0.5, 1.75, ls) + 0.24 * sh, 0, -0.3); hand(b, w, 'R', 1, 1, 0.38 * sh); arm(b, w, 'L', -0.18, 0.2, 1.62, -0.35, 0.95); hand(b, w, 'L', 0.22, 0.1, 0, 0.15);
+    b.shR.position.y += 0.022 * size * (1 - ls) * w; arm(b, w, 'R', lerp(-2.42, -1.72, ls) + 0.07 * sh, lerp(0.3, 0.5, ls), lerp(0.5, 1.75, ls) + 0.24 * sh, 0, -0.3); hand(b, w, 'R', 1, 1, 0.38 * sh); onHip(b, w);
   });
   r.clip('sit', (b, t, k, w) => { // on the ground, knees up, hands clasped round the shins
     breathe(b, t, w); const y0 = 0.105 * size, tip = -0.2, g = ebb(9, 1) * 0.5; qh.setFromEuler(E.set(tip, 0.04, 0)); b.hips.position.y += (y0 - d.hipY) * w; add(b.hips, tip * w, 0.04 * w);
@@ -506,6 +508,6 @@ function clips(r) {
     const late = ramp01(t, 0.25, 0.8); rest('R', w * late, 'shinR', [0.018, d.kneeY - 0.1 * size, 0.118 * size], [1, -0.25, 0.1], [-0.93, -0.28, 0.05], [0, 0.9, 0.4]); rest('L', w * late, 'shinR', [0.016, d.kneeY - 0.085 * size, 0.158 * size], [1, -0.25, 0.1], [-0.93, -0.24, -0.05], [0, 0.9, 0.4]);
   });
   // the people of the Vitrine, sitting down for good, and riding a slipboard
-  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, behind, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); evening(tools); stillness(tools);
+  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); evening(tools); stillness(tools);
 }
 export { Face };

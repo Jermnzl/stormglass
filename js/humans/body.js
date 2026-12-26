@@ -121,17 +121,17 @@ export class Body {
     this.s.grid(2, 8, (i, j) => { const a = j / 8 * TAU, r = i ? 0 : 0.5; return V(s * 0.02 * e, Math.cos(a) * 0.108 * e * r, Math.sin(a) * 0.068 * e * r).applyMatrix4(m); }, { col: shade(this.skin, 0.72), w: 'head', ink: false, out: () => V(s, 0, 0.4) }); return this;
   }
   /** Palm, thumb and four fingers with a natural bend, so the same hand reads open, relaxed and as a fist. The knuckles sit on the curl/point pivots.
-   *  wrist: how far it reaches up the sleeve; tips(length): colour of a finger, or a function of how far along it, for ink and burns. */
-  hand(q, { col = this.skin, glove = false, cuff, size = 1.06, wrist = 0.02, tips } = {}) {
+   *  wrist: how far it reaches up the sleeve, unless a bare forearm is there already; tips(length): colour of a finger, or a function of how far along it, for ink and burns. */
+  hand(q, { col = this.skin, glove = false, cuff, size = 1.06, wrist = this.bare?.[q] ? 0.02 : 0.06, tips } = {}) {
     const s = q === 'L' ? 1 : -1, r = this.r, d = this.d, k = d.hand * size, h = r.abs['hand' + q], u = this.dir[q], ca = Math.cos(d.arm * D), sa = Math.sin(d.arm * D), P = (a, z = 0, x = 0) => V().copy(h).addScaledVector(u, a * k).add(V(-s * x * ca * k, -x * sa * k, z * k)), g = k * (glove ? 1.1 : 1), H = 'hand' + q, kn = 0.074 / size;
-    this.s.tube([P(-wrist), P(0.004, 0.001), P(0.034, 0.001), P(kn - 0.006, 0, 0.001)], [[0.017 * g, 0.021 * g], [0.0175 * g, 0.026 * g], [0.019 * g, 0.035 * g], [0.0155 * g, 0.0365 * g]], { n: 8, col, w: (p, i) => (i ? H : [[H, 0.6], ['fore' + q, 0.4]]), cap: [0, 1], capLen: 0.6 });
+    this.s.tube([P(-wrist), P(0.004, 0.001), P(0.034, 0.001), P(kn - 0.006, 0, 0.001)], [[0.017 * g, 0.021 * g], [0.0175 * g, 0.026 * g], [0.019 * g, 0.035 * g], [0.0155 * g, 0.0365 * g]], { n: 8, col, w: (p, i) => (i ? H : this.bare?.[q] ? [[H, 0.6], ['fore' + q, 0.4]] : 'fore' + q), cap: [0, 1], capLen: 0.6 });
     for (const [z, l, b] of [[0.0262, 0.058, 'point'], [0.0088, 0.066, 'curl'], [-0.0088, 0.061, 'curl'], [-0.0258, 0.049, 'curl']]) { const e = kn - 0.008; this.s.tube([P(e, z, -0.002), P(e + l * 0.55, z * 1.04, 0.001), P(e + l, z * 1.01, 0.0165)], [[0.0112 * g, 0.0106 * g], [0.0106 * g, 0.0101 * g], [0.0074 * g, 0.0076 * g]], { n: 5, col: tips ? tips(l) : col, w: (p, i) => (i ? b + q : [[H, 0.45], [b + q, 0.55]]), cap: [0, 1], capLen: 0.8 }); }
     this.s.tube([P(0.004, 0.018, 0.002), P(0.036, 0.041, 0.01), P(0.073, 0.0435, 0.024)], [0.0142 * g, 0.0128 * g, 0.008 * g], { n: 5, col, w: (p, i) => (i ? 'thumb' + q : [[H, 0.6], ['thumb' + q, 0.4]]), cap: [0, 1], capLen: 0.8 });
     if (cuff) this.s.lathe(h, u, V(0, 0, 1), [[-0.052 * k, 0.028 * k], [-0.056 * k, 0.034 * k], [-0.03 * k, 0.034 * k], [-0.004 * k, 0.031 * k], [0, 0.024 * k]], { n: 8, col: cuff, w: 'fore' + q }); return this;
   }
   hands(o) { this.hand('L', o); this.hand('R', o); return this; }
   /** Bare forearm from `from` (metres down the arm) to the wrist. */
-  forearm(q, { from = this.d.up * 0.9, r = [0.04, 0.042, 0.024], col = this.skin } = {}) { const d = this.d, a = this.r.abs['arm' + q], u = this.dir[q], P = (x) => V().copy(a).addScaledVector(u, x), L = d.up + d.fo; this.s.tube([P(from), P(Math.max(from + 0.02, d.up)), P(d.up + d.fo * 0.32), P(L - d.fo * 0.22), P(L - 0.004)], [r[0], r[0], r[1], lerp(r[1], r[2], 0.7), r[2]], { n: this.hq ? 8 : 6, col, w: this.wArm(q), cap: [0, 0] }); return this; }
+  forearm(q, { from = this.d.up * 0.9, r = [0.04, 0.042, 0.024], col = this.skin } = {}) { (this.bare ||= {})[q] = true; const d = this.d, a = this.r.abs['arm' + q], u = this.dir[q], P = (x) => V().copy(a).addScaledVector(u, x), L = d.up + d.fo; this.s.tube([P(from), P(Math.max(from + 0.02, d.up)), P(d.up + d.fo * 0.32), P(L - d.fo * 0.22), P(L - 0.004)], [r[0], r[0], r[1], lerp(r[1], r[2], 0.7), r[2]], { n: this.hq ? 8 : 6, col, w: this.wArm(q), cap: [0, 0] }); return this; }
   /** r: [shoulder, upper, elbow, fore, cuff] radii; end: how far down the forearm (0..1.1). Ends in a turned-back cuff, or a plain hem with a dark inside. */
   sleeve(q, { r = [0.062, 0.058, 0.05, 0.046, 0.05], end = 0.98, col, cuff, cuffLen = 0.16, inset = 0.05, lift = 0.008, n = 8, band, lining, puff = 1.02, fat = 1.2 } = {}) {
     const s = q === 'L' ? 1 : -1, d = this.d, a = this.r.abs['arm' + q], u = this.dir[q], P = (x) => V().copy(a).addScaledVector(u, x), L = d.up + d.fo, e = end * L, c0 = e - (cuff ? cuffLen * d.fo : 0), in_ = lining ?? shade(cuff || col, 0.42);
@@ -216,8 +216,9 @@ export class Body {
     const rows = ts.map((t) => ({ ...frame(t), t })), X = seg === 2 ? [-1, 0, 1] : seg === 3 ? [-1, -0.5, 0.5, 1] : [-1, -0.58, 0, 0.58, 1], Hh = seg === 2 ? [0, 1, 0] : seg === 3 ? [0, 0.92, 0.92, 0] : [0, 0.76, 1, 0.76, 0];
     const tm = (hiAt[0] + hiAt[1]) / 2, bent = lens.map((i, k) => (i > 0 ? X.map((x) => frame(Math.max(0.01, Math.min(0.99, tm + (k ? 1 : -1) * (hiAt[1] - hiAt[0]) * 0.62 * (1 - Math.abs(x) ** 1.7))))) : null));
     const wF = chain ? (p, i) => { const t = rows[i].t * chain.length, k = Math.min(chain.length - 1, Math.floor(t)), f = sm(0.2, 0.8, t - k); return k ? [[chain[k - 1], 1 - f], [chain[k], f]] : [[bone, 1 - f], [chain[0], f]]; } : bone;
+    const crown = head && pts[0][1] > 0.9; // locks start open at the crown: ink there would show from above as a dark hole in the hair
     this.s.grid(n, X.length, (i, j) => { const e = i > 0 ? lens.indexOf(i) : -1, q = e >= 0 ? bent[e][j] : rows[i], b = w * q.f * X[j]; return V().copy(q.c).addScaledVector(q.S, b).addScaledVector(q.N, Hh[j] * th * Math.min(1, q.f * 1.4) - b * b * wrap); }, {
-      w: wF, hull: loose ? undefined : (i, j) => j === X.length - 1, ink, col: (i, j) => { const t = (rows[i].t + rows[i + 1].t) / 2; if (j === X.length - 1) return dark; if (tip && t > tipAt) return tip; if (hi && t > hiAt[0] && t < hiAt[1]) return hi; return col; },
+      w: wF, hull: loose ? undefined : (i, j) => j === X.length - 1 && !(crown && !i), noInk: crown ? (i) => !i : undefined, ink, col: (i, j) => { const t = (rows[i].t + rows[i + 1].t) / 2; if (j === X.length - 1) return dark; if (tip && t > tipAt) return tip; if (hi && t > hiAt[0] && t < hiAt[1]) return hi; return col; },
       nrm: (p, m, i) => { m.lerp(V().copy(p).sub(h.c).normalize(), round).normalize(); if (keen && i === n - 1) m.lerp(cv.getTangent(1), 0.85).normalize(); } }); return this;
   }
   /** One loc or cornrow laid over the skull from the hairline [azimuth deg, y] to where the hair is tied [azimuth deg, y]. */

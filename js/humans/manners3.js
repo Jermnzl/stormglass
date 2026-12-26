@@ -15,7 +15,7 @@ const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seate
 const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R' };
 
 export function evening(k) {
-  const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, behind, place, breathe, posture, stance, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
+  const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, clasped, place, breathe, posture, stance, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
   const eyes = (v) => { if (r.face) r.face.lid = Math.max(r.face.lid, v); };
   Object.assign(POSE, {
     /** Ottoline: straight as her own candle. The pole feels the floor ahead of her; what she turns to you is an ear. */
@@ -28,7 +28,7 @@ export function evening(k) {
     /** The Registrar: hands folded, heels together, as if somebody had just finished drawing her. */
     desk(b, t, w) {
       const nod = habit(15, 3.2, 3); stand(b, w, 0.12 * ebb(31), { sway: 0.012, roll: 0.015, apart: 0.7, toes: [0.3, 0.3], heel: 0 }); glance(b, w, 0.35); add(b.chest, -0.025 * w); add(b.head, (0.035 + 0.05 * nod) * w, 0, (0.045 + 0.05 * nod) * w); const y = belt - 0.055 * size, z = r.girth(y, 0);
-      rest('L', w, 'hips', [0.022, y, z + 0.036], [1, -0.35, 0.1], [-0.9, -0.38, 0.04], [0.06, 0.7, 0.55]); rest('R', w, 'hips', [0.024, y + 0.014, z + 0.066], [1, -0.35, 0.1], [-0.9, -0.36, -0.03], [0.06, 0.7, 0.55]); hand(b, w, 'L', 0.16); hand(b, w, 'R', 0.36, 0.28);
+      rest('L', w, 'hips', [0.022, y, z + 0.036], [1, -0.35, 0.1], [-0.8, -0.6, 0.04], [0.06, 0.7, 0.55]); rest('R', w, 'hips', [0.024, y + 0.014, z + 0.036 + 0.044 * d.hand], [1, -0.35, 0.1], [-0.8, -0.6, -0.03], [0.06, 0.7, 0.55]); hand(b, w, 'L', 0.16); hand(b, w, 'R', 0.2, 0.14);
     },
     /** Hollis: all his weight on the pole. About every nine seconds sleep has him for half of one, and he takes himself back. */
     drowse(b, t, w) {
@@ -58,7 +58,7 @@ export function evening(k) {
     /** Marnie: as the handbook has it. Feet apart, hands behind her, chin level, eyes left, eyes right. */
     duty(b, t, w) {
       const rock = pos(wave(T(), 0.13)) ** 4 * r.awake, e = ebb(7), busy = talk() ? 1 - ramp01(t, 0, 0.45) : r.was === 'talk' || r.fresh ? ramp01(t, 0.2, 0.75) : 1; stand(b, w, 0.1 * ebb(25), { sway: 0.014, roll: 0.012, back: -0.008, apart: 1.75, toes: [0.34, 0.34], heel: 0, lift: [0.2 * rock, 0.2 * rock] }); add(b.chest, -0.055 * w); add(b.neck, 0, 0.1 * e * (1 - r.lookW) * r.awake * w); add(b.head, 0.01 * w, 0.2 * e * (1 - r.lookW) * r.awake * w);
-      behind(b, w, 'L', busy, belt - 0.02, 0.05); behind(b, w, 'R', busy, belt, 0.095); hand(b, w, 'L', 0.5); hand(b, w, 'R', 0.6);
+      clasped(b, w, busy, belt - 0.01);
     },
     /** Silas: he and the pole hold each other up. */
     punt(b, t, w) {

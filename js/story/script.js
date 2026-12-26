@@ -78,11 +78,11 @@ export const SCENES = {
   ],
   oathDrumlin: [['oda', 'Drumlin, the storm lamb. Put your hand on its drum. Feel that? It beats in time with your heart.']],
   oathTollkin: [['oda', 'Knellet. It’s a crab that lives in a sunken ship’s bell. Don’t ask which ship. It gets sad.']],
-  oathStokit: [['oda', 'Stokit. There’s a real fire in its belly. Warm hands, black pillows. Keep it away from paper.']],
+  oathStokit: [['oda', 'Stokit. There’s a real fire in its belly. It’ll keep your hands warm. Just don’t let it near paper.']],
   oath2: [
     ask('oda', 'Now make your promise. What will you tell it?', [
       { text: '“I’ll remember you.”', set: 'vowRemember', then: [['oda', '…That’s the oldest promise there is. I haven’t heard it since I was small.']] },
-      { text: '“I’ll keep you safe.”', set: 'vowKeep', then: [['oda', 'Brave words, from somebody who’s just lost both boots.']] },
+      { text: '“I’ll keep you safe.”', set: 'vowKeep', then: [['oda', 'Brave words, from somebody who nearly drowned last night.']] },
       { text: '“Don’t bite, and we’ll get on.”', set: 'vowFair', then: [['oda', 'Honest. I’ve heard worse promises at weddings.']] },
     ]),
     ['oda', 'There. Now it’s with you. The other two can stay here. They’ve already eaten my doormat.'],
@@ -575,7 +575,7 @@ export const TALK = {
     ] },
     { if: 'oath', says: [
       [['kid', 'We play Twelve and Lull. Count to twelve, then freeze! The Lull is watching, so no cheating.']],
-      [['kid', 'Is it true your boots are still out there, walking about?']],
+      [['kid', 'Is it true your ship’s bell still rings, down there under the water?']],
     ] },
     { if: '', says: [[['kid', 'I found you! So I get first pick of whatever’s in your pockets.']]] },
   ],

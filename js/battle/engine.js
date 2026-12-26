@@ -592,7 +592,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     setWeather(...g.weather);
     say(fill(g.rise.enter, side));
     emit('send', { side: side.id, index: side.active, omen: mon.id, mon: snap(mon), boss: true, part: 2 });
-    const me = state.mine; if (me.tellingUsed && !me.telling) { me.tellingUsed = false; say(g.rise.again); }
+    const me = state.mine; if (me.tellingUsed) { me.tellingUsed = false; say(g.rise.again); }      // even while the first one still runs: she has to be able to hear you
   }
 
   /* ---------- tellings ---------- */

@@ -102,6 +102,8 @@ export function createProps(G, story, makeHuman, makeOmen) {
     const other = !story.busy || !line.who ? null : on ? line.to || (id === 'juno' && story.flag('arrived') && !story.flag('metCaldis') ? 'caldis' : null) : line.who, who = (n.near && rigOf(other)) || (n.near ? G.player.human : null); let want = n.home; const see = n.gaze;      // the story may point somebody at a thing: see
     if (see || who) {
       const q = see || who.root.position, to = Math.atan2(q.x - n.at.x, q.z - n.at.z), off = wrap(to - n.home); want = see || on || (n.close && who === G.player.human) ? to : n.home + Math.sign(off) * Math.max(0, Math.abs(off) - 1);
+      // in a conversation the head goes from one to the other and the body stays where it is, as long as the neck can manage: nobody shuffles round at every line
+      if (story.busy && line.who && !see) { const rel = wrap(to - r.y), far = Math.abs(rel); want = far > (on ? 0.75 : 1.15) ? to - Math.sign(rel) * (on ? 0.3 : 0.95) : r.y; }
       if (see) eye.set(see.x, see.y, see.z); else headOf(who, eye); const rel = wrap(to - r.y); if (Math.abs(rel) > NECK) { const k = r.y + Math.sign(rel) * NECK, l = Math.hypot(eye.x - n.at.x, eye.z - n.at.z); eye.x = n.at.x + Math.sin(k) * l; eye.z = n.at.z + Math.cos(k) * l; } a.lookAt?.(eye);
     } else { const own = NPCS[id], at = own?.see && Math.hypot(own.x - n.at.x, own.z - n.at.z) < 1 ? own.see : null; a.lookAt?.(at ? eye.set(at[0], n.at.y + at[1], at[2]) : null); }      // alone: back to the flowers, the fire, the water
     if (n.e.seated) return;                                                      // only the head comes round

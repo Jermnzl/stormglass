@@ -179,7 +179,7 @@ async function boot() {
   G.bus.on('story:scene', ({ on }) => { G.busy = on; if (on) { race.quit(); player.alight('talk'); mark(); } if (!on) { calm = 0.4; mirrors.dim = false; player.scripted = false; talker?.play('idle'); talker = null; } });
   G.bus.on('story:line', ({ who }) => {
     const n = who && props?.get(who), a = n?.actor, sits = !!n?.e.seated; if (talker && talker !== a) talker.play('idle'); talker = (!sits && a) || null; if (!sits) a?.play('talk');      // whoever is sitting down for good talks from there
-    if (a && player && player.human.cur?.name !== 'sit') player.face(a.root.position);
+    if (!a || !player || player.human.cur?.name === 'sit') return; const q = a.root.position, to = Math.atan2(q.x - player.pos.x, q.z - player.pos.z), rel = Math.atan2(Math.sin(to - player.yaw), Math.cos(to - player.yaw)); if (Math.abs(rel) > 0.9) player.yaw = to - Math.sign(rel) * 0.35;      // a small way round is for the head alone
   });
   G.bus.on('story:strike', () => { G.audio.sfx('erase'); G.vfx.shake(0.25, 1.4); });
   G.bus.on('settings', ({ key, value }) => { if (key === 'turn') turn(value === 'side'); if (key === 'full') setFull(value); });

@@ -7,7 +7,7 @@ import { polish } from '../core/refine.js';
 
 export const HUMAN_IDS = ['hero', 'juno', 'oda', 'maro', 'caldis', 'sable', 'fisher', 'kid', 'salvor', 'gran'];
 /** Chapter two's people. */
-export const HUMAN_IDS_2 = ['posy', 'rhona', 'finch', 'tully', 'noor', 'brack', 'crispin'];
+export const HUMAN_IDS_2 = ['posy', 'rhona', 'finch', 'tully', 'noor', 'brack', 'crispin', 'wayfarer', 'drover', 'pupil'];
 /** Chapter three's people (js/humans/cast3.js exports CAST3 and SKIN3, as cast2.js does), and chapter four's (cast4.js: CAST4, SKIN4). */
 export const HUMAN_IDS_3 = ['ottoline', 'registrar', 'hollis', 'dorrit', 'jory', 'blott', 'marnie', 'silas', 'clerk', 'finn'];
 export const HUMAN_IDS_4 = ['nan', 'peggy', 'isk', 'edric', 'tam'];
@@ -22,7 +22,7 @@ export const loadHumans = (ids) => { return Promise.all([...TROUPES.filter(([l])
 export const OWN_FILES = Object.keys(OWN);
 export const HUMAN_ANIMS = ['idle', 'walk', 'run', 'jump', 'fall', 'glide', 'talk', 'command', 'cheer', 'defeat', 'ring', 'sit'];
 /** Everybody has these too: see hook.js and manners3.js. */
-export const HUMAN_ANIMS_3 = ['hook', 'yawn', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair'];
+export const HUMAN_ANIMS_3 = ['hook', 'yawn', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair', 'kneel', 'turn'];
 
 /** look: a letter, for whoever has more than one set of clothes. quality: low | med | high */
 export function makeHuman(id, { look = 'A', quality = 'med' } = {}) {

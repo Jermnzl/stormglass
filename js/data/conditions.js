@@ -25,8 +25,8 @@ export const WEATHER = {
     on: 'A hard white glare settles on the field.', off: 'The glare softens.' },
   glassfall: { name: 'Glassfall', desc: 'Glass moves hit harder. Falling slivers cut anything not made of glass, iron or stone.', boost: { glass: 1.2 }, cut: {}, chip: 1 / 18, safe: ['glass', 'iron', 'stone'],
     on: 'The rain hardens. Glass begins to fall.', off: 'The last of the glass comes down.', hurt: 'Falling glass cuts {x}.' },
-  fog: { name: 'Sea Fog', desc: 'Gloom and echo moves hit harder. Everything else is a little easier to miss with.', boost: { gloom: 1.2, echo: 1.2 }, cut: {}, blur: 0.88,
-    on: 'Fog comes in off the water.', off: 'The fog lifts.' },
+  fog: { name: 'Sea Fog', desc: 'Gloom and echo moves hit harder. Everything else is a little easier to miss with.', boost: { gloom: 1.2, echo: 1.2 }, cut: {}, blur: 0.95,
+    on: 'Fog comes in off the water. Moves miss a little more often in it.', off: 'The fog lifts.' },
   dust: { name: 'Dust Storm', desc: 'Gale and stone moves hit harder, and dawn moves are smothered. Everything else is a little easier to miss with.', boost: { gale: 1.2, stone: 1.15 }, cut: { dawn: 0.8 }, blur: 0.92,
     on: 'A wall of dust rolls over the field!', off: 'The dust settles.' },
 };

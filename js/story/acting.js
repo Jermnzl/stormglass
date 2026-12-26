@@ -160,9 +160,9 @@ export function createActing(t, places, make) {
     LINES: lines, marks, poses, mark, pose, mood, play, look, walk, enter, clear, view, group, close, later, where, pt, stage, up, live, rig,
     at: (id, p) => marks[id] || p,
     async onLine(text, w) {
-      if (w) mood(w, null); const was = [...eyes]; fresh = new Set();      // a look lasts as long as the line it goes with
+      if (w) mood(w, null); const was = [...eyes].filter((id) => !places.cues || !fresh.has(id)); fresh = new Set();      // a look lasts as long as the line it goes with; where places.cues is set, one that a stage direction gave lasts through the line that follows it
       for (const id in poses) { const a = rig(id); if (a && a.cur?.name !== poses[id] && !live(id)?.drive) a.play(poses[id]); }
-      const m = lines.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; for (const id of was) if (!fresh.has(id)) look(id, null);
+      const m = lines.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; for (const id of was) if (!fresh.has(id)) look(id, null); fresh = new Set();
       if (kept || !w || w === 'hero') return kept; return close(w);
     },
   };

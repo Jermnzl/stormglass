@@ -74,7 +74,7 @@ export const REGIONS = {
     hail: ['Waking the legends', 'Counting the chimneys', 'Hanging out the lanterns', 'Taking a number'], card: { title: 'Tapersea', sub: 'The Patient Anne, bound for Eelgate Stairs' },
   },
   eye: {
-    id: 'eye', name: 'The Eye', chapter: 4, store: 'four', beats: ['hsail', 'hland', 'hhush', 'hkite', 'hjuno', 'hpages', 'hcal', 'hname', 'hstorm', 'htell', 'hend'], after: 'wend', sailed: 'hsail', held: (f) => !f.hname, shut: true,          // shut until js/eye/index.js and js/story/four.js are in
+    id: 'eye', name: 'The Eye', chapter: 4, store: 'four', beats: ['hsail', 'hland', 'hhush', 'hkite', 'hjuno', 'hpages', 'hcal', 'hname', 'hstorm', 'htell', 'hend'], after: 'wend', sailed: 'hsail', held: (f) => !f.hname,
     world: () => import('./eye/index.js'),
     story: () => import('./story/four.js'),
     title: () => either(() => import('./ui/title-eye.js'), () => ({ createTitleScene: () => null })), zones: () => import('./eye/layout.js').then((m) => m.ZONES),

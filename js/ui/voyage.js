@@ -1,7 +1,7 @@
 // Crossing the water. Captain Finch's page, where you choose to sail, and the page you look at while the boat is under way and one land is taken down and the other put up behind it.
 //   await G.ui.travel() -> the id of the place to sail to, or null to stay. It offers every harbour the boat knows (ports() in place.js); travel(['isle', 'vitrine']) or travel('isle') offers only those, and with a name the answer is true or false
 //   const page = G.ui.sail({ from, to, title, sub });  page.progress(0..1, line)  await page.done()
-// Both show the same small chart of the coast, inked with the pens of the big ones. The isle lies in the west, Tapersea in the north once anybody has spoken of it; an upright page is turned, as the big ones are.
+// Both show the same small chart of the coast, inked with the pens of the big ones. The isle lies in the west, Tapersea in the north once anybody has spoken of it, and in the middle of the sea, once you have sailed for it, the Long Storm; an upright page is turned, as the big ones are.
 import { h, clear, every, calm, clamp } from './dom.js';
 import { icon } from './icons.js';
 import { view } from '../core/view.js';
@@ -11,6 +11,7 @@ import { regionOf } from '../region.js';
 import { CHARTS } from './charts.js';
 import './chart-vitrine.js';
 import { CANDLE, TALLHOUSE, WILLOW } from './chart-tapersea-pics.js';
+import { FIRSTLIGHT, ISLET } from './chart-eye-pics.js';
 import { lerp, vnoise } from '../world/util.js';
 import { FOAM, INK, LIGHTHOUSE, PENCIL, RED, SEA, SLATE, cottage, make, nib, press, rose, sight, tooth, trace } from './chart-ink.js';
 import { HOUSE, LENS, SHIP } from './chart-sands-ink.js';
@@ -25,7 +26,18 @@ const COURSES = {
   'isle vitrine': [[-154, 22], [-150, 44], [-104, 58], [-50, 44], [-6, 12], [30, -6], [58, 2], [69, 6]],                      // from Lowbell's jetty, round the south of the isle, to Far Landing
   'isle tapersea': [[-154, 22], [-167, 30], [-179, 10], [-175, -20], [-148, -44], [-108, -56], [-66, -66], [-32, -82], [-10, -101]],
   'vitrine tapersea': [[69, 6], [56, 2], [44, -18], [38, -46], [24, -70], [6, -84], [-6, -101]],
+  'isle eye': [[-154, 22], [-150, 44], [-116, 55], [-84, 42], [-66, 16], [-52, -4], [-40, -14]], 'vitrine eye': [[69, 6], [54, 10], [32, 6], [10, 2], [-6, -8], [-20, -15]], 'tapersea eye': [[-10, -101], [-12, -86], [-20, -68], [-20, -50], [-27, -36], [-29, -26]],
 };
+/** The middle of the sea, which every course has always gone round: the Long Storm. */
+const STORM = [-30, -16, 21];
+/** Black cloud wound round a still place with something shining in it; once she has gone to sleep, only a pale ring, and a lamp. */
+function storm(g, V, k, calmed) {
+  const [cx, cz, R] = STORM, [X, Y] = V.at(cx, cz), r = R * k; g.save(); g.translate(X, Y); g.lineCap = 'round';
+  { const q = g.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.35); q.addColorStop(0, '#fdf1d2'); q.addColorStop(0.32, calmed ? '#f3efe0' : '#cdbfe0'); q.addColorStop(0.5, calmed ? '#cfe6e0' : '#2f3c56'); q.addColorStop(0.8, calmed ? '#cdebe5' : '#46607a'); q.addColorStop(1, '#cdebe500'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r * 1.35, 0, 7); g.fill(); }
+  for (let a = 0; a < 5; a++) { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26, w = a * 1.2566 + t * 2.7, q = r * (0.52 + t * 0.78) + (vnoise(a * 9 + t * 8, 3) - 0.5) * r * 0.1; p.push([Math.cos(w) * q, Math.sin(w) * q * 0.94]); } g.fillStyle = calmed ? '#7fb4b8' : INK; nib(g, p, false, (nx, ny, i) => (calmed ? 0.5 : 0.7 + 2.6 * Math.sin((i / 27) * Math.PI)) * clamp(k, 0.7, 1.4)); }
+  if (!calmed) { g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.500; g.lineJoin = 'round'; g.beginPath(); for (const a of [0.5, 2.3, 4.1, 5.4]) { const u = Math.cos(a) * r * 0.86, v = Math.sin(a) * r * 0.8, e = r * 0.075; g.moveTo(u + e, v - e * 2.6); g.lineTo(u - e * 0.7, v - e * 0.2); g.lineTo(u + e * 0.8, v); g.lineTo(u - e * 0.8, v + e * 2.7); } g.stroke(); }
+  g.restore(); const u = clamp(k * 0.62, 0.55, 1.05); for (const [x, z, s, flip] of [[-5, 4, 0.8, false], [5.5, 6, 0.65, true]]) press(g, ISLET, X + x * k, Y + z * k, s * u, { flip }); press(g, FIRSTLIGHT(true, calmed), X + 1.500 * k, Y + 1.500 * k, 0.85 * u);
+}
 const DEPTHS = [[-60, -58, 34], [-20, -40, 41], [12, -66, 38], [40, 58, 27], [-36, 78, 44], [-172, -56, 22], [-70, 84, 31], [14, 70, 46], [48, -44, 19], [-184, 6, 28], [-24, 104, 52], [30, 100, 33], [-90, -84, 29], [40, -98, 24], [-150, 96, 26]];
 /** A point of the course and the way the bow points there, t from 0 to 1. */
 const lines = new Map(), along = (way) => { if (lines.has(way)) return lines.get(way); const COURSE = COURSES[way], pts = []; for (let i = 0; i < COURSE.length - 1; i++) { const P = [COURSE[Math.max(0, i - 1)], COURSE[i], COURSE[i + 1], COURSE[Math.min(COURSE.length - 1, i + 2)]]; for (let q = 0; q < 14; q++) { const t = q / 14, a = t * t, b = a * t; pts.push([0, 1].map((c) => 0.5 * (2 * P[1][c] + (P[2][c] - P[0][c]) * t + (2 * P[0][c] - 5 * P[1][c] + 4 * P[2][c] - P[3][c]) * a + (3 * P[1][c] - P[0][c] - 3 * P[2][c] + P[3][c]) * b))); } } pts.push(COURSE.at(-1)); const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const line = { pts, at(t) { const l = clamp(t, 0, 1) * len.at(-1); let i = 1; while (i < len.length - 1 && len[i] < l) i++; const k = (l - len[i - 1]) / (len[i] - len[i - 1] || 1), a = pts[i - 1], b = pts[i]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), b[0] - a[0], b[1] - a[1]]; } }; lines.set(way, line); return line; };
@@ -34,7 +46,7 @@ const crossing = (from, to) => { const way = COURSES[`${from} ${to}`] ? `${from}
 const shaky = (p, n = 3, by = 2.2) => { const o = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / n)); for (let q = 0; q < m; q++) { const x = lerp(a[0], b[0], q / m), z = lerp(a[1], b[1], q / m); o.push([x + (vnoise(x * 0.18, z * 0.18) - 0.5) * by * 2, z + (vnoise(x * 0.18 + 40, z * 0.18) - 0.5) * by * 2]); } } return o; };
 
 /** The chart, w by h page pixels: canvas, draw(t) to put the ship at t of the way there, and course(from, to) to bend the way to another harbour. lit: is each lamp burning. north: has anybody spoken of Tapersea yet? */
-export function coast(w, h, { from = 'isle', to = 'vitrine', isleLit = true, glassLit = true, candle = 'lit', north = [from, to].includes('tapersea') } = {}) {
+export function coast(w, h, { from = 'isle', to = 'vitrine', isleLit = true, glassLit = true, candle = 'lit', eye = [from, to].includes('eye') ? 'storm' : null, north = !!eye || [from, to].includes('tapersea') } = {}) {
   const dpr = Math.min(2.5, devicePixelRatio || 1), up = h > w * 0.92, k = up ? Math.min(w / (north ? 246 : 190), h / 330) : Math.min(w / 330, h / (north ? 236 : 176)), V = sight({ k, cx: up ? -19 : -30, cz: north ? (up ? -30 : -46) : up ? 8 : 6, w, h, a: up ? -Math.PI / 2 : 0 }), RX = north ? (up ? -34 : -152) : -14, RZ = north ? (up ? 62 : -116) : up ? -62 : -46, P = (p) => p.map(([x, z]) => V.at(x, z)), base = make(w * dpr, h * dpr), g = base.getContext('2d'); g.scale(dpr, dpr); g.lineJoin = g.lineCap = 'round';
   g.fillStyle = '#e4f3ef'; g.fillRect(0, 0, w, h); const lands = [P(shaky(ISLE)), P(shaky(STACK)), P(shaky(north ? [...NORTH, ...MAIN.slice(1), [260, -300]] : MAIN, 5, 3))];
   { const [x, y] = V.at(RX, RZ); g.beginPath(); for (let i = 0; i < 32; i++) { const a = (i * Math.PI) / 16 + V.a; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 2000, y + Math.sin(a) * 2000); } g.strokeStyle = SEA; g.lineWidth = 0.7; g.globalAlpha = 0.13; g.stroke(); g.globalAlpha = 1; }
@@ -56,9 +68,10 @@ export function coast(w, h, { from = 'isle', to = 'vitrine', isleLit = true, gla
   for (const [x, z, i] of [[-161, 6, 0], [-150, 2, 1], [-157, 13, 2]]) at(x, z, cottage(hut([0xf1eadb, 0xe6b9a6, 0x9fc1bd][i], [0xc8402f, 0x24384a, 0xd8a03c][i]), i), 1.25, { flip: i === 1 }); at(-89, 5, LIGHTHOUSE(isleLit), 1.15);
   for (const [x, z, b] of [[90, 17, { paint: 0xa84a36, band: 0xf1e6cf, door: 0x2c6a74 }], [85, 5, { paint: 0x3f7f86, band: 0xf1e6cf, door: 0xc8402f, kind: 'sawn' }], [95, 27, { paint: 0xe8dcc0, band: 0xb5553c, door: 0x5f7d3a }]]) at(x, z, HOUSE(b, Math.round(x)), 1.25); at(up ? 103 : 117, up ? -14 : 12, LENS(glassLit), 1.25);
   if (north) { for (const [x, z] of [[-40, -138], [-28, -128], [34, -134], [22, -146]]) at(x, z, WILLOW, 1.1); for (const [x, z, i] of [[-20, -118, 1], [-3, -121, 3], [6, -118, 0], [-13, -122, 2], [-26, -114, 4], [-15, -113, 0], [2, -112, 1], [-6, -115, 5]]) at(x, z, TALLHOUSE(i, candle !== 'told'), 1.2, { flip: i % 2 > 0 }); at(up ? 26 : 24, up ? -103 : -101, CANDLE(candle !== 'out', candle === 'told'), 0.95); }
+  if (eye) storm(g, V, k, eye === 'calm');
   const [rx, ry] = V.at(RX, RZ), rr = clamp(Math.min(w, h) * 0.1, 18, 32), keep = [[rx - rr * 1.7, ry - rr * 1.7, rx + rr * 1.7, ry + rr * 1.7]]; g.textAlign = 'center'; g.lineJoin = 'round';
   const name = (t, x, z, dy) => { g.font = '700 21px "Grenze Gotisch", serif'; const [X, Y] = V.at(x, z), half = g.measureText(t).width / 2, q = clamp(X, half + 13, w - half - 13), y = clamp(Y + dy, 30, h - 15); keep.push([q - half - 6, y - 22, q + half + 6, y + 10]); g.strokeStyle = '#f3f8f2'; for (const [al, l] of [[0.55, 8], [1, 5.5]]) { g.globalAlpha = al; g.lineWidth = l; g.strokeText(t, q, y); } g.globalAlpha = 1; g.fillStyle = INK; g.fillText(t, q, y); };
-  if (up) { name(NAMES.isle, -126, north ? 80 : -74, 6); name(NAMES.vitrine, 94, 62, 4); } else { name(NAMES.isle, -128, 36, 10); name(NAMES.vitrine, 112, 52, 8); } if (north) name(NAMES.tapersea, up ? -4 : -10, up ? -162 : -141, 0);
+  if (up) { name(NAMES.isle, -126, north ? 80 : -74, 6); name(NAMES.vitrine, 94, 62, 4); } else { name(NAMES.isle, -128, 36, 10); name(NAMES.vitrine, 112, 52, 8); } if (north) name(NAMES.tapersea, up ? -4 : -10, up ? -162 : -141, 0); if (eye) { name(NAMES.eye, STORM[0], STORM[1], up ? -STORM[2] * k * 1.2 - 8 : STORM[2] * k + 22); const [X, Y] = V.at(STORM[0], STORM[1]), r = STORM[2] * k * 1.25; keep.push([X - r, Y - r, X + r, Y + r]); }
   g.font = 'italic 500 15px "Alegreya Sans", sans-serif'; g.fillStyle = '#3c8089'; for (const [x, z, n] of DEPTHS) { const [X, Y] = V.at(x, z); if (X > 20 && Y > 24 && X < w - 20 && Y < h - 16 && !keep.some((b) => X > b[0] - 10 && X < b[2] + 10 && Y > b[1] - 2 && Y < b[3] + 14)) g.fillText(n, X, Y); }
   rose(g, rx, ry, rr, V.a, false); tooth(g, w, h);
   { const b = 4.5, step = 11; g.fillStyle = FOAM; for (const r of [[0, 0, w, b + 2], [0, h - b - 2, w, b + 2], [0, 0, b + 2, h], [w - b - 2, 0, b + 2, h]]) g.fillRect(...r); g.fillStyle = SLATE; for (let x = b + 2; x < w - b; x += step * 2) for (const y of [1, h - b - 1]) g.fillRect(x, y, Math.min(step, w - b - 2 - x), b); for (let y = b + 2; y < h - b; y += step * 2) for (const x of [1, w - b - 1]) g.fillRect(x, y, b, Math.min(step, h - b - 2 - y)); g.strokeStyle = INK; g.lineWidth = 1.2; g.strokeRect(b + 2, b + 2, w - 2 * b - 4, h - 2 * b - 4); }
@@ -76,11 +89,13 @@ const SAYS = {
   isle: ['It’s two days by sea. I’ll bring you back here whenever you like.'],
   vitrine: ['It’s two days by sea. I’ll bring you home again whenever you like.', 'Back to the Vitrine? The wind’s good, and there’s plenty of cheese.'],
   tapersea: ['It’s three days north, and it’ll be raining when we get there. I’ll bring you home whenever you like.', 'Back to Tapersea? Bring a coat. The wind’s good, and there’s soup.'],
-  eye: ['Nobody has ever sailed there on purpose. Hold on to something.', 'Back into the Eye? It knows the ship by now.'],
+  eye: ['Nobody has ever sailed there on purpose. Hold on to something.', 'Back to the Eye? It’s asleep. We’ll go in quietly, and there’s soup.'],
 };
 
 export function createVoyage(kit) {
-  const { G, root, nav, pics } = kit, flags = () => G.state?.flags || {}, lamps = () => { const f = flags(); return { isleLit: !!f.forgot, glassLit: !(f.vharrow && !f.vtell), candle: f.wtell ? 'told' : f.wboss ? 'out' : 'lit', north: !!(f.wsail || regionOf(G.state) === 'tapersea') }; };
+  const { G, root, nav, pics } = kit, flags = () => G.state?.flags || {}, lamps = () => { const f = flags(); return { isleLit: !!f.forgot, glassLit: !(f.vharrow && !f.vtell), candle: f.wtell ? 'told' : f.wboss ? 'out' : 'lit', north: !!(f.wsail || regionOf(G.state) === 'tapersea'), eye: f.htell ? 'calm' : f.hsail || regionOf(G.state) === 'eye' ? 'storm' : null }; };
+  /** What this particular page has to show, whatever the journey knew before. */
+  const seen4 = (ids) => { const l = lamps(); return { ...l, north: l.north || ids.includes('tapersea') || ids.includes('eye'), eye: l.eye || (ids.includes('eye') ? 'storm' : null) }; };
   /** What is still to be found over there, so that going back is worth thinking about. */
   const COUNTS = { isle: 'stones', vitrine: 'windows', tapersea: 'plaques', eye: 'songs' }, left = (to) => { const st = hereIn(G, to) || {}, R = CHARTS[to]; return ['stone', 'shard', 'chest'].map((k, i) => { const of = R?.finds[k].of || [5, 12, 8][i], n = (st[k + 's'] || []).length; return h('li' + (n >= of ? '.all' : ''), h('b', `${n} of ${of}`), ` ${i ? k + 's' : COUNTS[to]}`); }); };
   function travel(where) {
@@ -91,14 +106,14 @@ export function createVoyage(kit) {
       const picks = list.length > 1 && h('div.ports', { role: 'radiogroup', 'aria-label': 'Where to?' }, list.map((p) => h('button.opt.cut', { role: 'radio', 'data-id': p.id, onclick: () => { kit.sfx('ui_move'); choose(p.id); } }, p.name.replace(/^The /, 'The ')))), more = () => !been(to) ? null : [h('h4.grp', `Found so far ${SHORES[to].in}`), h('ul.tally', left(to))];
       const choose = (id) => { to = id; clear(says, SAYS[to][been(to) ? SAYS[to].length - 1 : 0]); clear(go, h('span', { svg: icon('ship') }), to === 'isle' ? 'Sail home' : 'Set sail'); clear(found, more()); found.hidden = !found.firstChild; if (picks) for (const b of picks.children) b.setAttribute('aria-checked', String(b.dataset.id === to)); chart?.course(here, to); chart?.draw(0.02, bob); }; choose(to);
       const el = h('div.pickmon.voyage' + (picks ? '.many' : ''), { role: 'dialog', 'aria-label': 'Captain Finch' }, h('div.in.cut.ruled', h('header', pics.person('finch'), h('div', h('h2', CAST.finch?.name || 'Captain Finch'), says)), box, h('div.side', picks, found, h('div.acts', go, stay))));
-      const fit = () => { const a = box.clientWidth, b = box.clientHeight; if (a < 40 || b < 40 || (Math.abs(a - w) < 2 && Math.abs(b - H) < 2)) return; w = a; H = b; chart?.free(); chart = coast(w, H, { from: here, to, ...lamps(), north: lamps().north || list.some((p) => p.id === 'tapersea') }); clear(box, chart.canvas); chart.draw(0.02); }, watch = new ResizeObserver(fit); root.insertBefore(el, root.lastChild); watch.observe(box); fit(); document.fonts?.load('700 21px "Grenze Gotisch"').then(() => { if (alive) { w = 0; fit(); } }).catch(() => {});
+      const fit = () => { const a = box.clientWidth, b = box.clientHeight; if (a < 40 || b < 40 || (Math.abs(a - w) < 2 && Math.abs(b - H) < 2)) return; w = a; H = b; chart?.free(); chart = coast(w, H, { from: here, to, ...seen4(list.map((p) => p.id)) }); clear(box, chart.canvas); chart.draw(0.02); }, watch = new ResizeObserver(fit); root.insertBefore(el, root.lastChild); watch.observe(box); fit(); document.fonts?.load('700 21px "Grenze Gotisch"').then(() => { if (alive) { w = 0; fit(); } }).catch(() => {});
       const shut = nav.open({ el, back: () => end(false), first: () => picks ? picks.querySelector('[aria-checked=true]') : go, pad: (n) => { if (n === 'start') { end(false); return true; } return false; } }); if (!calm()) every((dt) => { if (!alive) return false; bob += dt; chart?.draw(0.02 + 0.012 * Math.sin(bob * 0.7), bob); return true; });
     });
   }
   /** Stands on a black screen and leaves a black screen behind. The ship is as far along as the work is. */
   function sail({ from, to, title, sub }) {
     const line = h('p.line', { role: 'status' }, '\u00a0'), box = h('div.seaway', { 'aria-hidden': true }), el = h('div.sailing2', h('div.words', h('h2', title), h('p', sub)), box, line); let chart = null, k = 0, seen = 0, bob = 0, alive = true, w = 0, H = 0;
-    root.append(el); const fit = () => { const a = box.clientWidth, b = box.clientHeight; if (a < 40 || b < 40 || (Math.abs(a - w) < 2 && Math.abs(b - H) < 2)) return; w = a; H = b; chart?.free(); chart = coast(w, H, { from: from || regionOf(G.state), to, ...lamps(), north: lamps().north || [from, to].includes('tapersea') }); clear(box, chart.canvas); chart.draw(seen); }, watch = new ResizeObserver(fit); watch.observe(box); fit(); document.fonts?.load('700 21px "Grenze Gotisch"').then(() => { if (alive) { w = 0; fit(); } }).catch(() => {});
+    root.append(el); const fit = () => { const a = box.clientWidth, b = box.clientHeight; if (a < 40 || b < 40 || (Math.abs(a - w) < 2 && Math.abs(b - H) < 2)) return; w = a; H = b; chart?.free(); chart = coast(w, H, { from: from || regionOf(G.state), to, ...seen4([from, to]) }); clear(box, chart.canvas); chart.draw(seen); }, watch = new ResizeObserver(fit); watch.observe(box); fit(); document.fonts?.load('700 21px "Grenze Gotisch"').then(() => { if (alive) { w = 0; fit(); } }).catch(() => {});
     every((dt) => { if (!alive) return false; bob += dt; seen += (k - seen) * Math.min(1, dt * 1.6); chart?.draw(calm() ? k : seen, calm() ? 0 : bob); return true; });
     return { el, progress(v, text) { k = Math.max(k, clamp(v, 0, 1)); if (text) clear(line, text); /* the thread is busy between two reports, so catch up now */ seen = Math.max(seen, k * 0.92); chart?.draw(seen, bob); }, /* at once: until main.js has it back there is nobody on the new shore for its loop to look after */ async done() { alive = false; watch.disconnect(); el.remove(); chart?.free(); } };
   }

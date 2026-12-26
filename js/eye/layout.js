@@ -2,14 +2,14 @@
 // From below to above: the sea of cloud at CLOUD, the Wreck (4), Hush (8) with Isk's perch (16), the Hanging Fleet (24), the Standing Lightning (30), the Paper Wood (36), the Bridge of Names (42 to 51), First Light (52).
 //
 // WHAT THE STORY FINDS HERE (world.points.<name>; people in points.npc.<name>)
-//   hland    wake (= landing), wreckBow, keel (foot of the way up to Hush)          hhush   hushGate (top of that way), hush (square), nanDoor, peggyDoor, tamPond, knots (the pole with everybody's knot), stall
+//   hland    wake (= landing), wreckBow, wreckTable, keel (foot of the way up to Hush)          hhush   hushGate (top of that way), hush (square), hushFire, nanDoor, peggyDoor, tamPond, knots (the pole with everybody's knot), stall
 //   hkite    perch, kiteStart (the edge you jump from), kiteEnd (where the seventh ring lets you down)          hjuno   fleet (where the wind sets you down), junoDeck
 //   hpages   pages[0..2] (the three pieces: fleetPage, lightningPage, paperPage), fleetStones, lightningStones, paperStones (in the middle of each ring of stones), edric, strikes, paperwood
-//   hcal     bridge (its foot), bridgeStones, caldis, bridgeMid, bridgeHead          hname   arena, lampDoor, lampRoom, desk, tea, firstLog, flame, anneLamp (where the ship comes in), gangplank
-//   hstorm   edge (you, looking at her), saltmother (she; setStorm(1) brings the cloud up to her waist)          htell   circle[0..12] (a half ring on the arena, everybody looks out), LAMPS (the eight on the horizon)
+//   hcal     bridge (its foot), bridgeGreen (the meadow before it), caldis, bridgeMid, bridgeHead          hname   arena, lampDoor, lampRoom, desk, tea, firstLog, flame, anneLamp (where the ship comes in), gangplank
+//   hstorm   edge (you, looking at her), saltmother = sea (she, 17 m from arenaFoe, her feet at the top of the cloud once setStorm(1) has brought it up)          htell   circle[0..12] (a half ring on the arena, everybody looks out), LAMPS (the eight on the horizon)
 //   hend     anne (the boat lies here afterwards, at the Wreck), farewell (Hush), stars (a good place to sit)          always  stones[0..4], shards[0..11], chests[0..7], islets.<id>, ledges.<road> (where to jump for each road of wind)
 // GATES (world.setGate(id, open)): 'fleet' the great cabin, 'lightning' a cage of bolts, 'paperwood' a hedge of pages: a piece of your page lies behind each. 'bridge' the storm that stands round the Bridge and First Light (nobody flies in). 'firstlight' the door of the lamp.
-// SINGERS open them: ids 'fleet' 'strikes' 'paperwood' 'bridge'; three notes, four, five, and at the bridge the Lull's: 1 4 3 2 0.
+// SINGERS open the first three: ids 'fleet' 'strikes' 'paperwood'; three notes, four, five, and the last is the Lull's: 1 4 3 2 0. The story opens 'bridge' and 'firstlight'.
 // Who does what: js/eye/solids.js makes everything in this file solid (houses, ships, spans, blocks, trees, stones, the lamp). Builders only DRAW on it, and add solids only for things that are not in here.
 import { clamp, lerp, smooth, vnoise } from '../world/util.js';
 import { curve } from '../core/kite.js';
@@ -65,7 +65,7 @@ export const PATHS = [
   { id: 'through the glass', hw: 1.4, pts: [[61, 31], [69, 28.6], [78, 26], [89, 33]] }, { id: 'through the wood', hw: 1.3, pts: [[-41, -37.6], [-40, -48], [-46, -61]] }, { id: 'to the ledge of the wood', hw: 1.1, pts: [[-40, -48], [-28, -53], [-19.6, -53]] }, { id: 'to the bridge', hw: 1.6, pts: [[5, -31], [13, -31.4], [22, -30]] }, { id: 'to First Light', hw: 2.2, pts: [[54.4, -60.4], [60, -67], [69, -75.4]] },
 ];
 
-/** Ways made of planks, keels and doors: where the feet stand, [x, y, z] from point to point. w wide. rail: true, a rope along both sides that you cannot walk through. */
+/** Ways made of planks, keels and doors: where the feet stand, [x, y, z] from point to point. w wide. rail: true, a rope along both sides that you cannot walk through; a last piece that is level lies on the ship's own deck and has none. */
 export const SPANS = [
   { id: 'keel', kind: 'keel', w: 2.4, pts: [[0.4, 4, 81.4], [-0.6, 5.2, 77.4], [-1.4, 6.8, 74], [-1.8, 8.02, 70.8], [-2, 8.04, 68.4]] },                                 // the Anne's own keel, from the Wreck up to Hush
   { id: 'gang1', kind: 'gangway', w: 1.7, rail: true, pts: [[-84, 24, 19.6], [-84, 25.2, 25.4]] }, { id: 'gang2', kind: 'gangway', w: 1.7, rail: true, pts: [[-100, 24, 10], [-109, 26.4, 9]] }, { id: 'gang3', kind: 'gangway', w: 1.7, rail: true, pts: [[-88, 27.6, 3.6], [-88, 28, -9]] },
@@ -114,7 +114,7 @@ export const ARENA = { x: 62, z: -70, r: 9, y: 52 };
 /** The storm that stands round the Bridge and First Light until gate 'bridge' opens. */
 export const VEIL = { x: 60.5, z: -66, r: 46.5 };
 /** Where the Saltmother stands: off the edge of the arena, to the north west, with the storm wall behind her. rise: how high the cloud comes with setStorm(1). */
-export const SEAWARD = { x: 46.4, z: -81.7, y: 47, rise: 48.5 };
+export const SEAWARD = { x: 43.9, z: -83.5, y: 47.4, rise: 48.5 };
 
 /** The ship: at the Wreck in the end, for anybody who wants to leave, and at First Light when it comes through the storm. y: her waterline; the deck lies 1.5 over it. */
 export const ANNE = { x: -20.6, z: 95, y: 3, ry: 0.25 }, ANNE2 = { x: 74.6, z: -53, y: 50.8, ry: 1.75 };
@@ -143,15 +143,15 @@ export const FALLS = [
 const on = (id, t) => { const c = curve(WINDS.find((w) => w.id === id).pts), i = Math.min(c.length - 2, Math.round(t * (c.length - 1))), a = c[i], b = c[i + 1]; return [a[0], a[1], a[2], Math.atan2(b[0] - a[0], b[2] - a[2])]; };
 export const RINGS = [[-53.6, 16.6, 42.2, -1.6], [-62, 15.8, 42.4, -1.5], on('lesson', 0.3), on('lesson', 0.62), on('lesson', 0.94), [-28, 28.4, 72.6, 1.9], [-17, 22.4, 66.4, 2.2]];
 export const RACE = {
-  par: 74, start: [72.4, -61.6, 0.15],                                                       // from the south edge of First Light, down over the Lightning, up the Great Upfall, over the wood and the fleet, home to Hush
-  gates: [[76, 51, -44, 0.2], [81, 46, -16, 0.1], [79.6, 40, 8, -0.1], [77, 38.4, 27, -0.3], [66, 36, 46, -0.9], [42, 30, 27, -2.2], [11, 46, 5, -1.7], [-14, 55, -1, -1.6], [-54, 50, -14, -1.9], [-79, 43, -26, -2], [-98, 36.6, -5, -0.3], [-97, 30.6, 17, 0.2], [-84, 23.6, 44, 0.7], [-60, 19.4, 65, 1.2], [-32, 16, 72, 1.5], [-5, 12.4, 71.6, 1.6]],
+  par: 62, start: [72.4, -61.6, 0.15],                                                       // from the south edge of First Light, down over the Lightning, up the Great Upfall, over the wood and the fleet, home to Hush
+  gates: [[76, 51, -44, 0.2], [81, 46, -16, 0.1], [79.6, 40, 8, -0.1], [77, 38.4, 27, -0.3], [66, 36, 46, -0.9], [42, 30, 27, -2.2], [17, 28.6, 9.4, -2.2], [-14, 55, -1, -1.6], [-54, 50, -14, -1.9], [-79, 43, -26, -2], [-98, 36.6, -5, -0.3], [-97, 30.6, 17, 0.2], [-84, 23.6, 44, 0.7], [-60, 19.4, 65, 1.2], [-32, 16, 72, 1.5], [-5, 12.4, 71.6, 1.6]],
 };
 
 /* ------------------------------------------------------------------ singing stones (js/core/singers.js) */
 const ring = (id, opens, x, z, r, a0, notes, tune, y) => ({ id, opens, tune, x, z, r, stones: notes.map((note, i) => { const a = a0 + (i / notes.length) * Math.PI * 2; return { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y, note, sign: note }; }) });
 /** note 0..4 (G A B C D). sign: the mark cut in it, one for each note. tune: which stone after which. y only where they stand on a deck. */
 export const SINGERS = [
-  ring('fleet', 'fleet', -111.7, -20, 2.7, 1.9, [0, 2, 4], [1, 0, 2], 31), ring('strikes', 'lightning', 88.6, 33, 3.8, 0.4, [0, 1, 3, 4], [2, 0, 3, 1]), ring('paperwood', 'paperwood', -46, -61, 4, 0.9, [0, 1, 2, 3, 4], [4, 2, 0, 3, 1]), ring('bridge', 'bridge', 14.6, -24.6, 4.2, -0.4, [0, 1, 2, 3, 4], [1, 4, 3, 2, 0]),
+  ring('fleet', 'fleet', -111.7, -20, 2.7, 1.9, [0, 2, 4], [1, 0, 2], 31), ring('strikes', 'lightning', 88.6, 33, 3.8, 0.4, [0, 1, 3, 4], [2, 0, 3, 1]), ring('paperwood', 'paperwood', -46, -61, 4, 0.9, [0, 1, 2, 3, 4], [1, 4, 3, 2, 0]),
 ];
 
 /* ------------------------------------------------------------------ names */
@@ -163,11 +163,11 @@ export const PLACES = {
   fleet: { x: -82, z: 12, ry: -2.2 }, junoDeck: { x: -88, z: -12.6, y: 28, ry: 1.57 }, fleetStones: { x: -111.7, z: -20, y: 31, ry: -2.82 }, fleetPage: { x: -115.4, z: -31.3, y: 31, ry: -2.82 },
   strikes: { x: 68, z: 29, ry: 1.7 }, edric: { x: 78, z: 26, ry: -1.4 }, lightningStones: { x: 88.6, z: 33, ry: 1.2 }, lightningPage: { x: 95, z: 36, ry: 1.2 },
   paperwood: { x: -41, z: -40, ry: 3.14 }, paperStones: { x: -46, z: -61, ry: -2.4 }, paperPage: { x: -51.4, z: -66, ry: -2.3 },
-  bridge: { x: 20.4, z: -29.2, ry: 2.4 }, bridgeStones: { x: 14.6, z: -24.6, ry: 2.2 }, bridgeMid: { x: 38, z: -45.6, y: 46, ry: 2.4 }, bridgeHead: { x: 56, z: -62, ry: 2.4 },
+  bridge: { x: 20.4, z: -29.2, ry: 2.4 }, bridgeGreen: { x: 14.6, z: -24.6, ry: 2.2 }, bridgeMid: { x: 38, z: -45.6, y: 46, ry: 2.4 }, bridgeHead: { x: 56, z: -62, ry: 2.4 },
   arena: { x: 64, z: -68.4, ry: -2.2 }, arenaFoe: { x: 57.6, z: -73.2, ry: 0.94 }, lampDoor: { x: 69, z: -75.4, ry: 2.2 }, lampRoom: { x: 74.6, z: -79.8, ry: 2.2 }, desk: { x: 81, z: -82.4, ry: 1.1 }, tea: { x: 77.4, z: -87.8, ry: -2.4 }, firstLog: { x: 87, z: -82, ry: 1.3 }, flame: { x: 84, z: -87, ry: 2.2 },
-  anneLamp: { x: 74.6, z: -53, y: 52.3, ry: 1.75 }, gangplank: { x: 73, z: -61, ry: 0.2 }, anne: { x: -20.6, z: 95, y: 4.5, ry: 0.25 }, edge: { x: 54.6, z: -75.6, ry: -2.21 }, saltmother: { x: SEAWARD.x, z: SEAWARD.z, y: SEAWARD.y, ry: 0.94 },
+  anneLamp: { x: 74.6, z: -53, y: 52.3, ry: 1.75 }, gangplank: { x: 73, z: -61, ry: 0.2 }, anne: { x: -20.6, z: 95, y: 4.5, ry: 0.25 }, edge: { x: 54.6, z: -75.6, ry: -2.21 }, saltmother: { x: SEAWARD.x, z: SEAWARD.z, y: SEAWARD.y, ry: 0.927 }, sea: { x: SEAWARD.x, z: SEAWARD.z, y: SEAWARD.y, ry: 0.927 },
 };
-PLACES.spawn = PLACES.landing;
+Object.assign(PLACES, { spawn: PLACES.landing, page1: PLACES.fleetPage, page2: PLACES.lightningPage, page3: PLACES.paperPage, lamp: PLACES.flame, firstBook: PLACES.firstLog, shipSide: PLACES.gangplank, hushFire: { x: -8.6, z: 51.6, ry: 0.9 }, wreckTable: { x: 8.4, z: 93.6, ry: 0.8 } });      // the last two: the fire in the square that everybody sits round; the table Juno laid for two, washed up on its feet
 /** Thirteen places in a half ring on the arena, all looking north west, for the telling: nobody stands before anybody else. */
 export const CIRCLE = Array.from({ length: 13 }, (_, i) => { const a = 0.6435 + (i - 6) * 0.235, r = i % 2 ? 8.2 : 6.9; return { x: 60 + Math.cos(a) * r, z: -71.4 + Math.sin(a) * r, ry: -2.21 }; });
 export const NPCS = {
@@ -193,10 +193,11 @@ export const aboard = (s, x, z) => { const c = Math.cos(s.ry), q = Math.sin(s.ry
 export const fromShip = (s, along, across) => { const c = Math.cos(s.ry), q = Math.sin(s.ry); return [s.x + q * along + c * across, s.z + c * along - q * across]; };
 const deckOf = (id) => { const s = SHIPS.find((q) => q.id === id); return (x, z, y) => { const [a, b] = aboard(s, x, z); return y > s.deck - 1.4 && Math.abs(a) < s.l / 2 + 0.6 && Math.abs(b) < s.w / 2 + 0.6; }; };
 export const FIGHTS = [
+  // the Saltmother herself stands at points.sea (js/battle/scene.js); foe here only says which way, near enough that yours keeps off the edge
   { id: 'storm', at: (x, z, y, storm) => storm && near(ARENA.x, ARENA.z, 22)(x, z), mine: [54.4, 52, -75.7], foe: [48, 47, -80.5] },
   { id: 'lamp', at: near(LAMP.x, LAMP.z, LAMP.r), mine: [77.2, 52, -81.85], foe: [82.8, 52, -86.15] }, { id: 'arena', at: near(ARENA.x, ARENA.z, 12), mine: [64.8, 52, -67.9], foe: [59.2, 52, -72.1] },
   { id: 'bridge', at: (x, z, y) => y > 44.6 && near(38, -45.6, 13)(x, z), mine: [35.5, 46, -43.3], foe: [40.6, 46, -48.1] }, { id: 'promise', at: deckOf('promise'), mine: [-91.5, 28, -12.6], foe: [-84.5, 28, -12.6] },
-  { id: 'nobody', at: deckOf('nobody'), mine: [...fromShip(SHIPS[4], -2.4, 0)], foe: [...fromShip(SHIPS[4], 4.6, 0)] }, { id: 'thursday', at: deckOf('thursday'), mine: [-88.4, 25.2, 28.6], foe: [-81.4, 25.2, 28.6] }, { id: 'regards', at: deckOf('regards'), mine: [-112, 26.4, 13], foe: [-112, 26.4, 6] }, { id: 'marigold', at: deckOf('marigold'), mine: [...fromShip(SHIPS[3], -6.4, 0)], foe: [...fromShip(SHIPS[3], 0, 0)] },
+  { id: 'nobody', at: deckOf('nobody'), mine: [...fromShip(SHIPS[4], -2.4, 0)], foe: [...fromShip(SHIPS[4], 4.6, 0)] }, { id: 'thursday', at: deckOf('thursday'), mine: [-88.4, 25.2, 28.6], foe: [-81.4, 25.2, 28.6] }, { id: 'regards', at: deckOf('regards'), mine: [-112, 26.4, 13], foe: [-112, 26.4, 6] }, { id: 'marigold', at: deckOf('marigold'), mine: [...fromShip(SHIPS[3], -5.7, 0)], foe: [...fromShip(SHIPS[3], 0.4, 0)] },
 ].map((f) => ({ ...f, mine: f.mine.length < 3 ? [f.mine[0], SHIPS.find((s) => s.id === f.id).deck, f.mine[1]] : f.mine, foe: f.foe.length < 3 ? [f.foe[0], SHIPS.find((s) => s.id === f.id).deck, f.foe[1]] : f.foe }));
 
 /* ------------------------------------------------------------------ who lives where */

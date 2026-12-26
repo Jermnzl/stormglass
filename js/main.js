@@ -102,7 +102,9 @@ async function boot() {
   pace = createPace(G, { rescale: resize, busy: () => inBattle || !playing }); if (save?.settings?.quality) G.setQuality(save.settings.quality);
   const warm = createWarm(G, { who: () => { const c = cast(built); bodies.keep(c.bodies, c.bodies.length + 4); return { omens: c.bodies, humans: c.people.filter(hasHuman) }; }, pool, bodies, people });
   /** Make everybody ready, and draw the whole place once where nobody sees it. */
-  const furnish = async (say) => { G.world.setTime(7.5); G.world.update(0.01, G.camera, G.world.points.arena); G.camera.updateMatrixWorld(); say(0, REGIONS[built].hail[3]); await warm({ show: true, onProgress: say }); };
+  /** The storm kite is made while the page is up, too, not at the first leap over nothing. */
+  const rig = (h) => { if (!h?.setKite) return; h.setKite(true); h.update(0.1); h.setKite(false); h.update(0.4); };
+  const furnish = async (say) => { if (built === 'eye') rig(player?.human); G.world.setTime(7.5); G.world.update(0.01, G.camera, G.world.points.arena); G.camera.updateMatrixWorld(); say(0, REGIONS[built].hail[3]); await warm({ show: true, onProgress: say }); };
   if (regionOf(save) !== built) { raze(); await raise(regionOf(save), (k, msg) => bar(0.7 + k * 0.08, msg)); }     // the cloud took its time to say so
   await furnish((k, msg) => bar(0.8 + k * 0.16, msg)); G.warm = warm;
   const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
@@ -288,7 +290,7 @@ async function boot() {
     else { G.state = { ...fresh(), settings: G.state.settings, name: (choice.name || 'Wren').slice(0, 16), look: choice.look || 'A', difficulty: choice.difficulty || 'normal' }; }
     if (choice.state) Object.assign(G.state, choice.state); begun = true;      // state: for tests, a journey already some way along
     G.ui.title.shut(); G.setQuality(G.state.settings.quality); applyVolumes(); if (regionOf(G.state) !== built) await swap(regionOf(G.state)); else await yonder(reachOf(G.state)).catch(() => {});   // a new journey starts on the isle, wherever the last one was
-    const hero = person('hero', { look: G.state.look, quality: G.quality }); if (!hero.cloak) { hero.setCloak?.(true); hero.play('ring'); hero.update(0.1); hero.setCloak?.(false); hero.play('idle'); hero.update(0.4); }   // cloak and bell are sewn now, while it is dark, not at the first jump
+    const hero = person('hero', { look: G.state.look, quality: G.quality }); if (!hero.cloak) { hero.setCloak?.(true); hero.play('ring'); hero.update(0.1); hero.setCloak?.(false); hero.play('idle'); hero.update(0.4); } if (built === 'eye') rig(hero);   // cloak and bell are sewn now, while it is dark, not at the first jump
     player = G.player = createPlayer(G, hero); G.scene.add(player.human.root); cam = G.cam = createFollowCam(G);
     if (G.state.party.length && G.state.party.every((m) => m.hp <= 0)) G.healParty();
     const p0 = G.here.pos; settleIn(p0 && [p0.x, p0.y, p0.z].every(Number.isFinite) ? p0 : abroad(G.state) ? ashore() : { ...G.world.points.spawn, yaw: 0 });

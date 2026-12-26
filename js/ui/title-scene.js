@@ -22,9 +22,9 @@ const DECK = { x: 70, z: -22.6, ux: 0.9348, uz: 0.3552, s: 9.2 }, TIP = 49.5, TO
 const TALL = 1.7;                                                                                  // the hero, hair and all
 /** Omens that are never on their feet: how wide they are, wings and all, and how high above the ground the middle of them hangs by itself, in metres. They keep to the open sky between somebody's
  *  head and the tower; the wide ones further out over the gap, so that they fit. */
-const WINGS = { gullrag: [1.15, 0.46], nettlewick: [0.75, 0.45], kitelet: [0.7, 0.45], kitewyrm: [2.1, 0.95], tesserwing: [2.3, 1.0], shroudsail: [3.5, 1.05], halcyr: [9.4, 2.9], shrinewing: [3, 0.95], redactyl: [3.4, 1] };
+const WINGS = { gullrag: [1.15, 0.46], nettlewick: [0.75, 0.45], kitelet: [0.7, 0.45], kitewyrm: [2.1, 0.95], tesserwing: [2.3, 1.0], shroudsail: [3.5, 1.05], halcyr: [9.4, 2.9], shrinewing: [3, 0.95], redactyl: [3.4, 1], petrelic: [0.8, 0.45], archaeopetrel: [4.6, 1.2], palimpseer: [2.6, 0.95], mizzle: [1.1, 0.4], cumulorca: [7, 1.500], errata: [0.8, 0.4], somebodkin: [1.5, 1], forgetmeknot: [0.6, 0.35] };
 /** Too tall for the end of a causeway. One of the others in the party stands there; if there is nobody else, they come at the height of a tall person. */
-const GIANTS = ['thundermoor', 'steepletide', 'grimforge', 'aeonstead', 'glarion', 'cairnwright', 'hullwarden', 'wickerwhelm', 'peatwyrm', 'candelhart'], ROOM = 1.7;
+const GIANTS = ['thundermoor', 'steepletide', 'grimforge', 'aeonstead', 'glarion', 'cairnwright', 'hullwarden', 'wickerwhelm', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'strikewood', 'plinthwalker', 'aurorochs', 'saltmother'], ROOM = 1.7;
 /** How far round somebody turns toward their person, where the usual profile would show only an edge: paper, glass and spread wings show their faces instead (radians). */
 const FACE = { kitelet: 2.1, mirrikin: 2.15, nettlewick: 2.2, gullrag: 1.9, tesserwing: 2.2, shroudsail: 2.2, halcyr: 0.8, kitewyrm: 1.5, shrinewing: 2.2, redactyl: 2 };
 export const STRIKE = 0.5;
@@ -213,7 +213,7 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
   function weather(dt, k) {
     const f = soft(), asp = cam.aspect;
     // now and then the whole cloud bank lights from inside; every so often one runs down through the name and finds the tower
-    if ((S.sheet -= dt) <= 0) { S.sheet = 3.2 + Math.random() * 4.5; S.far1 = S.calm ? 0.22 : 0.5 + Math.random() * 0.3; S.sky?.uBolt?.value.set(0.02 + Math.random() * 0.12, Math.random()); if (S.t > 3 && !S.calm && Math.random() < 0.5) G.audio?.sfx('thunder', { vol: 0.16, pitch: 0.7 }); }
+    if ((S.sheet -= dt) <= 0) { S.sheet = 3.2 + Math.random() * 4.5; S.far1 = S.calm ? 0.22 : 0.5 + Math.random() * 0.3; S.sky?.uBolt?.value?.set?.(0.02 + Math.random() * 0.12, Math.random()); if (S.t > 3 && !S.calm && Math.random() < 0.5) G.audio?.sfx('thunder', { vol: 0.16, pitch: 0.7 }); }
     if (k < 0.02 && S.out < 0 && (S.next -= dt) <= 0) { S.next = 11 + Math.random() * 7; S.charge = 0; api.onStrike?.(S.hits); }
     if (S.charge >= 0 && (S.charge += dt) >= (S.hits ? STRIKE : STRIKE * 0.68)) { S.charge = -1; hit(); }
     S.far1 = Math.max(0, S.far1 - dt * 1.7); S.flash = Math.max(0, S.flash - dt * (f ? 0.5 : 1.9)); const b = S.bolt.u, age = 1 - S.flash; b.uB.value = f ? 0 : (age > 0.1 && age < 0.2 ? 0.4 : 1) * clamp((S.flash - 0.3) * 2.2); b.uS.value = clamp(S.flash * 1.25) * (f ? 0.6 : 1); S.bolt.mesh.visible = b.uB.value > 0.01 || b.uS.value > 0.01;
@@ -232,7 +232,7 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
   }
   function hit() {
     S.hits++; if (S.lamp) S.pulse = 1; if (S.calm) { S.rings.push([1.4, () => G.audio?.sfx('bells', { vol: 0.16 })]); return; }          // nothing strikes a lit lamp: it answers instead
-    S.flash = soft() ? 0.35 : 1; const B = show(S.tower, [0, 0]), from = S.marks.menu?.from; S.bolt.draw(from ? [from[0] * 2 - 1, 1 - from[1] * 2] : [B[0] + 0.5, 1.2], B, cam.aspect); S.sky?.uBolt?.value.set(0.035, Math.random()); S.far1 = 0.6;
+    S.flash = soft() ? 0.35 : 1; const B = show(S.tower, [0, 0]), from = S.marks.menu?.from; S.bolt.draw(from ? [from[0] * 2 - 1, 1 - from[1] * 2] : [B[0] + 0.5, 1.2], B, cam.aspect); S.sky?.uBolt?.value?.set?.(0.035, Math.random()); S.far1 = 0.6;
     S.rings.push([0.35, () => { S.whip = 1; }], [0.85, () => { G.audio?.sfx('thunder', { vol: 0.55 }); if (S.hits % 2 && S.page === 'menu') { S.mate?.play('happy'); if (S.mate) G.audio?.cry(S.mate.id, { vol: 0.3 }); } }], [2.3, () => G.audio?.sfx('bells', { vol: 0.16 })]);
   }
 

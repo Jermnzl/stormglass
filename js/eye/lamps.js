@@ -1,0 +1,17 @@
+// The other lamps of the coast, out on the horizon, for the telling: eight small lighthouses standing in the mist, dark until setFarLamps(n) lights them one after another. Each lights with a flash, then burns, and its beam goes round.
+import * as THREE from 'three';
+import { LAMPS } from './layout.js';
+
+export function createFarLamps(G, U) {
+  const g = new THREE.InstancedBufferGeometry(), a = [], on = new Float32Array(8), age = new Float32Array(8).fill(9); let want = 0, up = 0;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); LAMPS.forEach((l, i) => a.push(l.x * 0.8, l.y - 40, l.z * 0.8, i)); g.setAttribute('aL', new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.instanceCount = LAMPS.length;
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, uniforms: { uTime: U.uTime, uOn: { value: on }, uAge: { value: age }, uMist: U.uFogColor, uShade: U.uWallShade, uUp: { value: 0 } },
+    vertexShader: 'attribute vec4 aL; uniform float uOn[8]; uniform float uAge[8]; uniform float uUp; varying vec2 vQ; varying float vOn, vI, vAge; void main(){ int i = int(aL.w + .5); vOn = uOn[i]; vAge = uAge[i]; vI = aL.w; vQ = position.xy; vec4 v = viewMatrix * vec4(aL.xyz + vec3(0., 26., 0.), 1.); v.xy += position.xy * 62.; gl_Position = uUp < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * v; }',
+    fragmentShader: `varying vec2 vQ; varying float vOn, vI, vAge; uniform float uTime, uUp; uniform vec3 uMist, uShade; void main(){ vec2 q = vQ * 62.; q.y += 14.; float w = 2.9 - q.y * .040; float body = step(-60., q.y) * step(q.y, 21.) * step(abs(q.x), w), cap = step(21., q.y) * step(q.y, 27.) * step(abs(q.x), (27. - q.y) * .62 + .2), deck = step(abs(q.y - 20.), .7) * step(abs(q.x), 3.4); float tower = max(body, max(cap, deck)) * smoothstep(-34., -6., q.y);
+      vec2 l = q - vec2(0., 22.6); float r = length(l), glow = exp(-r * .13) * .95 + exp(-r * .030) * .34, core = smoothstep(2.6, 1.6, r), flash = exp(-vAge * 1.6); float t = uTime * .55 + vI * 1.7, beam = smoothstep(.10, .0, abs(l.y) / (abs(l.x) + 6.)) * exp(-abs(l.x) * .028) * smoothstep(.2, 1., abs(cos(t))) * step(0., l.x * cos(t)); float star = smoothstep(.9, .0, min(abs(l.x), abs(l.y))) * exp(-r * .09);
+      float light = (glow + star * .8 + beam * .75) * vOn + (exp(-r * .022) * 1.3) * flash * vOn; float edge = smoothstep(1., .72, length(vQ)); vec3 c = mix(mix(uShade, uMist, .55), vec3(1., .80, .46), clamp(light * 1.2, 0., 1.)); c = mix(c, vec3(1., .97, .86), clamp(max(core * vOn, light * light * .7), 0., 1.)); float al = clamp(max(tower * .8, light * edge), 0., 1.) * uUp; if (al < .004) discard; gl_FragColor = vec4(c, al);
+      #include <colorspace_fragment>
+      }` })); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = 'farlamps'; mesh.renderOrder = 6; mesh.visible = false;
+  return { mesh, /** How many burn, in the order of layout LAMPS; 0: none, and the towers sink back into the mist. */ set(n, now) { want = Math.max(0, Math.min(8, n | 0)); if (now) for (let i = 0; i < 8; i++) { on[i] = i < want ? 1 : 0; age[i] = 9; } },
+    update(dt) { up += ((want > 0 ? 1 : 0) - up) * (1 - Math.exp(-1.2 * dt)); mesh.visible = up > 0.01; mesh.material.uniforms.uUp.value = up; for (let i = 0; i < 8; i++) { const w = i < want ? 1 : 0; if (w && on[i] < 0.05) age[i] = 0; age[i] += dt; on[i] += (w - on[i]) * (1 - Math.exp(-3 * dt)); } } };
+}

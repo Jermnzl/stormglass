@@ -2,12 +2,50 @@
 // The words of chapter three are fetched only when chapter two is done, so that nobody waits for them before.
 //   const far = crossing(t, { act, region, at, beside, from })     at() where she stands, beside() where Juno waits, from() where Juno comes running from
 //   await far.finch()   -> true if there was nothing left for the older chapter to say        far.objective()  -> the errand once chapter two is done, or null        far.gone()  is Juno away with you?
+// Once chapter three is over she means to take you to First Light. She gets as far as the middle of your name (js/story/script4.js, `plan` and `forgotten`); after that there is no way back until chapter four lets you go.
+import { REGIONS } from '../region.js';
+import { OMENS } from '../data/omens.js';
+
 /** Chapter three's flags in order, and those worth a save the moment they go up, even in the middle of a scene. */
 export const BEATS = ['wsail', 'wland', 'wcity', 'whook', 'wjuno', 'woffice', 'wfen', 'wcal', 'wkeeper', 'wboss', 'wtell', 'wend'];
 export const SAFE = ['wsail', 'wland', 'wdorrit', 'wcity', 'whook', 'wjuno', 'whall', 'wblank', 'wregister', 'woffice', 'wqueue', 'wfen', 'wsable', 'wmarnie', 'wcal', 'wkeeper', 'warrive', 'wmet', 'wboss', 'wtell', 'wdawn', 'wend'];
 
+/** The omen you have had the longest, and what it was when it was small: the one you chose in Oda's yard, if it still travels with you, or whoever goes first. */
+const LINES = { drumlin: ['drumlin', 'gorrumble', 'thundermoor'], tollkin: ['tollkin', 'knellhulk', 'steepletide'], stokit: ['stokit', 'hearthgar', 'grimforge'] }, SMALL = { drumlin: 'only a lamb, with a drum on', tollkin: 'only a crab, in a bell', stokit: 'only a cub, with a hot tummy' };
+export function partnerOf(G) {
+  const f = G.state.flags || {}, l = G.state.party || [], own = Object.keys(LINES).find((k) => f['took_' + k]), m = l.find((q) => LINES[own]?.includes(q.id)), a = m || l[0], id = a?.id || own || 'drumlin';
+  return { id, first: !!m, small: m ? SMALL[own] : 'only little', name: a?.name || OMENS[id]?.name || 'your omen' };
+}
+/** What chapter four's words need filled in, wherever they are spoken. */
+export const tokens4 = (G) => { const name = () => G.state.name || 'Wren'; return { bit: () => name().slice(0, Math.max(1, Math.ceil(name().length / 2))), shout: () => name().toUpperCase(), partner: () => partnerOf(G).name, beast: () => partnerOf(G).small }; };
+
 export function crossing(t, { act, region, at, beside, from }) {
-  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null;
+  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null, FOUR = null, last = null;
+  /** Is there anywhere to go after Tapersea yet? */
+  const further = () => flag('wend') && !REGIONS.eye.shut, next = () => further() && !flag('hsail');
+  const load4 = () => (last ||= import('./script4.js').then((m) => {
+    FOUR = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; t.book.tokens = { ...tokens4(G), ...t.book.tokens }; t.refresh();
+  }).catch((e) => { last = null; console.warn('the words of chapter four', e.message); }));
+  t.add({ id: 'partner', kind: 'omen', get omen() { return partnerOf(G).id; }, radius: 0, prompt: null, at: () => act.marks.partner, face: () => G.player?.pos, visible: () => !!act?.marks.partner });
+  /** Captain Finch has the chart out. Then somebody, a long way off, strikes a match. */
+  const four = () => {
+    const wait = async (s) => { await ui().wait?.(s); }, me = () => G.player?.pos, f = () => at(), sfx = t.sfx, near = (d, r) => { const p = me(), q = f(), a = Math.atan2(q.x - p.x, q.z - p.z) + d; return { x: p.x + Math.sin(a) * r, y: p.y, z: p.z + Math.cos(a) * r, ry: a + Math.PI }; }, none = () => {};
+    Object.assign(t.book.cues, {
+      junocomes() { const to = beside?.(); if (!to) return; act.mood('juno', 'joy'); act.enter('juno', from(), [to], { v: 5, clip: 'run' }); return act.group(['juno'], me(), { secs: 0.7, low: 0.7 }); },
+      async match() { await hush(); music(null); G.audio?.ambience?.('wind'); sfx('forget'); act.mood('finch', null); await wait(1.4); act.group(['finch'], me(), { secs: 1.6, low: 0.4, near: 1.1 }); },
+      async junoasks() { await hush(); sfx('page_tear', { vol: 0.25 }); music('hsail'); act.look('juno', f()); act.group(['juno', 'finch'], me(), { low: 0.6 }); }, stranger() { act.look('juno', { ...me(), y: me().y + 1.4 }); act.mood('juno', 'neutral'); act.group(['juno'], me(), { secs: 1.2, low: 0.4, near: 1.1 }); },
+      arms() { const j = act.where('juno'); act.look('juno', { x: j.x + Math.sin(j.ry || 0) * 0.4, y: j.y + 0.9, z: j.z + Math.cos(j.ry || 0) * 0.4 }); act.mood('juno', 'shock'); act.group(['juno'], me(), { low: 0.6 }); }, tear() { sfx('page_tear'); act.group(['hero'], f(), { low: 0.5 }); },
+      async partner() { await hush(); act.mark('partner', near(2.2, 2)); sfx('pages', { vol: 0.2 }); await wait(0.3); act.play('partner', 'happy'); act.group(['hero', 'partner'], f(), { low: 0.7, secs: 1.2 }); }, dog() { sfx('bark'); t.entities.find((e) => e.id === 'biscuit')?.happy?.(); act.group(['hero'], f(), { low: 1, secs: 0.8 }); }, wind: none,
+    });
+  };
+  async function plan() {
+    four(); const S = FOUR.SCENES, was = t.book.onLine, kept = t.book.follow; t.book.onLine ||= act?.onLine; t.book.follow = true; let go = null;
+    try {
+      if (!flag('metPlan')) { await say(S.plan); flag('metPlan', true); } else await say(S.planAgain); go = await say(S.planAsk);
+      if (go === 'go') { act.mark('juno', act.where('juno')); G.ahead?.('eye', true); await say(S.forgotten); await hush(); await ui().fade(1, 1.4); act.clear(); await say(S.voyage4); await hush(); }
+    } finally { t.book.onLine = was; t.book.follow = kept; }
+    if (go === 'go') { flag('hsail', true); t.sail('eye'); }
+  }
   const load = () => (coming ||= import('./script3.js').then((m) => {
     BOOK = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])];
     if (flag('vend')) t.refresh();
@@ -29,16 +67,18 @@ export function crossing(t, { act, region, at, beside, from }) {
     else if (to && to !== 'later') { await hush(); if (G.ui.travel ? await G.ui.travel(to) : true) t.sail(to); }
   }
   return {
-    load, get words() { return BOOK; }, gone: () => flag('wsail') && !flag('wend'), waits: () => flag('metLetter') && !flag('wsail'),
+    load, get words() { return BOOK; }, gone: () => (flag('wsail') && !flag('wend')) || (flag('hsail') && !flag('hend')), waits: () => (flag('metLetter') && !flag('wsail')) || (flag('metPlan') && !flag('hsail')), next,
     async finch() {
       if (!flag('vend')) return false; await load(); if (!BOOK) return false;
       if (!flag('wsail')) { await letter(); return true; }
+      if (further()) { await load4(); if (FOUR && !flag('hsail')) { await plan(); return true; } if (flag('hsail') && !flag('hland')) { t.sail('eye'); return true; } }
       if (t.book.TALK.finch) await t.chat('finch');
-      if ((await say(BOOK.EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
+      if ((await say((flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
       return true;
     },
     objective() {
       if (!flag('vend')) return null; if (!BOOK) { load(); return null; }
+      if (further()) { if (!FOUR) { load4(); return null; } return flag('hend') ? t.goal('hhomeEnd', null, {}, FOUR) : t.goal(flag('hsail') ? 'hhome' : 'hready', at(), {}, FOUR); }
       return flag('wend') ? t.goal('whomeEnd', null, {}, BOOK) : t.goal(flag('wsail') ? 'whome' : 'wletter', at(), {}, BOOK);
     },
   };

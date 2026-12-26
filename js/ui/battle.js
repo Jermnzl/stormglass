@@ -10,6 +10,7 @@ import { ASPECTS, effectiveness } from '../data/aspects.js';
 import { MOVES } from '../data/moves.js';
 import { OMENS, displayName, xpProgress } from '../data/omens.js';
 import { ITEMS } from '../data/items.js';
+import { BOSSES } from '../data/foes.js';
 import { STATUS, WEATHER } from '../data/conditions.js';
 import { createChimeGame } from './chime.js';
 
@@ -25,12 +26,15 @@ export function createBattleUI(kit) {
   // the phone was turned over: the panel has a new height, and the camera has a new space to fill
   let wide = view.w > view.h; addEventListener('resize', () => { const now = view.w > view.h, over = now !== wide; wide = now; if (el.hidden) return; for (const side in plates) fit(plates[side]); if (cmdEl) refit?.(); const d = G.battles?.director; if (!d?.shot) return; if (over) every(() => { if (!el.hidden) { if (cmdEl) refit?.(); G.battles.again?.(); } return false; }); else d.measure(d.shot.ui); });
 
-  const lineup = (side) => clear(plates[side].line, parties[side].length > 1 ? parties[side].map((m) => h('i' + (m.hp > 0 ? '' : '.out'))) : []);
+  /** A boss in two parts has a mark for each on its plate; the first goes out when it gets up again, and the name it had is wiped away to make room for the one it has now. */
+  const parts = (side) => (side === 'foe' && kind === 'boss' && BOSSES[plates.foe.id]?.rise ? 2 : 1);
+  function rename(p, name) { const old = p.name; p.name = name; if (!old || old === name || p.el.hidden) return void clear(p.nm, name); p.part = 2; clear(p.nm, h('span.was', { 'aria-hidden': true }, old), h('span.is', name)); p.el.classList.remove('risen'); void p.el.offsetWidth; p.el.classList.add('risen'); }
+  const lineup = (side) => clear(plates[side].line, parts(side) > 1 ? [0, 1].map((i) => h('i.part' + (i < plates.foe.part - 1 ? '.out' : ''))) : parties[side].length > 1 ? parties[side].map((m) => h('i' + (m.hp > 0 ? '' : '.out'))) : []);
   /** The number of its vigor stands right behind the name: a long name on a narrow plate is written smaller, never cut. */
   function fit(p) { p.nm.style.fontSize = ''; for (let s = parseFloat(getComputedStyle(p.nm).fontSize); s > 13 && p.nm.scrollWidth > p.nm.clientWidth; s--) p.nm.style.fontSize = s + 'px'; }
   function refresh(side, mon, aspects) {
     const p = plates[side]; if (!mon) return void (p.el.hidden = true); const max = mon.stats?.vigor ?? mon.max; p.el.hidden = false; p.hp = mon.hp; p.max = max;
-    clear(p.nm, mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name); clear(p.lv, `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
+    { const name = mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name; if (side === 'foe' && p.id === mon.id && parts(side) > 1) rename(p, name); else { p.id = mon.id; p.part = 1; p.name = name; p.el.classList.remove('risen'); clear(p.nm, name); } } clear(p.lv, `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
     clear(p.asp, (aspects || OMENS[mon.id].aspects).map((a) => kit.aspect(a))); status(side, mon.status); if (p.xp) p.xp.set(typeof mon.xp === 'number' && mon.stats ? xpProgress(mon) : mon.xp || 0); lineup(side);
   }
   function status(side, id) { const s = STATUS[id]; clear(plates[side].st, s ? h('span.inkstamp', s.name) : ''); }
@@ -110,7 +114,7 @@ export function createBattleUI(kit) {
   const pickMon = (s) => (s?.party ? s.party[s.active ?? Math.max(0, s.party.findIndex((m) => m.hp > 0))] : s);
   return {
     el, plates,
-    open({ mine, foe, kind: k = 'wild' }) { kind = k; parties = { mine: mine?.party || [], foe: k === 'wild' ? [] : foe?.party || [] }; told = { mine: null, foe: null }; el.hidden = false; for (const [s, v] of [['mine', mine], ['foe', foe]]) { telling(s, null); refresh(s, pickMon(v)); } },
+    open({ mine, foe, kind: k = 'wild' }) { kind = k; parties = { mine: mine?.party || [], foe: k === 'wild' ? [] : foe?.party || [] }; told = { mine: null, foe: null }; plates.foe.id = null; el.hidden = false; for (const [s, v] of [['mine', mine], ['foe', foe]]) { telling(s, null); refresh(s, pickMon(v)); } },
     close() { line?.(); el.hidden = true; msg.hidden = true; clear(float); cmdEl?.remove(); cmdEl = null; },
     /** which side's plate to hide or show, for entrances */
     plate(side, on) { plates[side].el.hidden = !on; },

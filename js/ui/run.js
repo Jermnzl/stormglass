@@ -6,7 +6,7 @@ import { h, clear, clamp, calm } from './dom.js';
 import { icon } from './icons.js';
 
 /** What each line of rings or gates is: against the clock or only counted, what is counted, whose time there is to beat. */
-const KINDS = { race: { timed: true, what: 'gates', faster: 'faster than Tully!' }, practice: { what: 'hoops' }, whook: { what: 'rings', round: true }, jory: { timed: true, what: 'rings', round: true, faster: 'faster than Jory!' } };
+const KINDS = { race: { timed: true, what: 'gates', faster: 'faster than Tully!' }, practice: { what: 'hoops' }, whook: { what: 'rings', round: true }, jory: { timed: true, what: 'rings', round: true, faster: 'faster than Jory!' }, hkite: { what: 'rings', round: true }, isk: { timed: true, what: 'rings', round: true, faster: 'faster than Isk!' } };
 export const kindOf = (id) => KINDS[id] || KINDS.practice;
 /** 23.42 -> '23.4', 83.42 -> '1:23.4' */
 export const lap = (s) => { const t = Math.floor(Math.max(0, s) * 10 + 1e-6), m = Math.floor(t / 600), r = (t % 600) / 10; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1); };
@@ -42,7 +42,7 @@ export function createRun(kit) {
   /** Cheap: a class, a number and a clock's text. */
   function frame(dt = 0) {
     const r = G.race; if (r && 'on' in r) { go -= dt; told -= dt; if (r.on) { const [text, mood] = words(r); set({ kind: r.on, t: r.secs, gates, of: r.of, best: r.best, par: r.par, count: r.phase === 'count' ? r.count : go > 0 ? 0 : null, note: text, mood }); } else if (now) set(null); }
-    const p = G.player, on = !!(p?.board?.on || p?.wire?.on), v = on && p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0, want = on && !calm() && !kit.setting('reduceFlash', false) ? clamp((v - 8.5) / 5, 0, 1) : 0; wind += (want - wind) * 0.08; const q = Math.round(wind * 20) / 20; if (q !== at) { at = q; rush.style.opacity = q * 0.5; rush.classList.toggle('on', q > 0); }
+    const p = G.player, fly = !!p?.kite?.on, on = fly || !!(p?.board?.on || p?.wire?.on), v = on && p.vel ? Math.hypot(p.vel.x, p.vel.z) - (fly ? 4.5 : 0) : 0, want = on && !calm() && !kit.setting('reduceFlash', false) ? clamp((v - 8.5) / 5, 0, 1) : 0; wind += (want - wind) * 0.08; const q = Math.round(wind * 20) / 20; if (q !== at) { at = q; rush.style.opacity = q * 0.5; rush.classList.toggle('on', q > 0); }
   }
   return { el, count, rush, set, frame, get on() { return !!now; } };
 }

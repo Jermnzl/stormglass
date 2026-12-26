@@ -452,7 +452,7 @@ const GRAIN = { story: 3, normal: 5, hard: 7 }, SECOND = { story: 4, normal: 7, 
 
 /**
  * Build a foe ready for createBattle: createBattle({mine, foe: makeFoe('maro', {...}), kind: foe.kind, weather: foe.weather, ...}).
- * opts: {falls: how often it has beaten you in a row (from the second time on it comes a level lower each time, three at most; not on Hard), difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
+ * opts: {falls: how often it has beaten you in a row (from the second time on it comes a level lower each time, three at most, and after chapter one from the fourth time on its blows grow softer and yours harder, so that no team is stuck for ever; not on Hard), difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
  */
 export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level = 0, falls = 0, rng } = {}) {
   const f = FOES[id];
@@ -471,7 +471,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   });
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
-  const tempo = f.tempo || TEMPO;
+  const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? 1 - 0.08 * ease : 1 + 0.08 * ease));
   return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 

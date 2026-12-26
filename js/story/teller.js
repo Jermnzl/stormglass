@@ -204,7 +204,7 @@ export function createTeller(G, book) {
   const entities = [];
   const add = (e) => {
     const { at, face, ...rest } = e;
-    const out = { radius: 2.2, prompt: 'Look', marker: null, visible: () => true, done: () => false, ...rest };
+    const out = { radius: 2.2, prompt: 'Look', marker: null, visible: () => true, done: () => false, ...rest }, live = Object.getOwnPropertyDescriptor(e, 'omen'); if (live?.get) Object.defineProperty(out, 'omen', live);      // whoever it is by now
     // where things stand changes only when the story does, so work it out once per change instead of forty times a frame
     let p = null, seen = -1; Object.defineProperty(out, 'pos', { enumerable: true, get() { if (seen !== rev) { seen = rev; p = at(); } return p; } });
     Object.defineProperty(out, 'yaw', { enumerable: true, get() {

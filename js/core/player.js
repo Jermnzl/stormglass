@@ -8,11 +8,24 @@ const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) 
 
 export function createPlayer(G, human) {
   const pos = human.root.position, vel = new THREE.Vector3(), last = new THREE.Vector3(), safe = new THREE.Vector3();
-  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
+  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, openT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
   /** Always back to somewhere you can walk on from. */
   /** Not on the very edge of a quay: whoever is carried back there with the stick still held would go straight in again. */
   const rim = new THREE.Vector3(), firm = () => { for (let i = 0; i < 4; i++) { rim.set(pos.x + [0.8, -0.8, 0, 0][i], pos.y + 0.3, pos.z + [0, 0, 0.8, -0.8][i]); const g = G.world.resolve(rim, 0.05, -1); if (g.water || g.ground < pos.y - 1) return false; } return true; };
   const home = () => { const n = G.land && !G.land.linked(safe) ? G.land.near(safe.x, safe.z) : safe; p.place(new THREE.Vector3(n.x, n.y, n.z)); };
+  // ---- over a sea of cloud (world.cloud) nobody falls to their death. The wind takes you back the way you came down, up over the edge and on to your feet; far out, where you folded the kite yourself, it throws you up again with the kite open
+  let trail = [], trailT = 0, caught = null; const DROP = 34, FAR = 30;
+  function wander(dt) { if (G.world.cloud === undefined) return false; if (grounded || kite.on) { trail.length = 0; trailT = 0; return false; } if ((trailT -= dt) <= 0) { trailT = 0.07; trail.push(pos.clone()); } return !gliding && fromY - pos.y > DROP && G.world.heightAt(pos.x, pos.z) < G.world.cloud; }
+  function rescue() {
+    if (G.world.cloud === undefined) { G.audio?.sfx('splash'); home(); G.bus.emit('splash'); return; } G.audio?.sfx('updraft'); G.bus.emit('splash'); const n = G.land && !G.land.linked(safe) ? G.land.near(safe.x, safe.z) : safe, top = trail[0] || pos;
+    if (Math.hypot(top.x - n.x, top.z - n.z) > FAR && kite.ready) { p.yaw = Math.atan2(n.x - pos.x, n.z - pos.z); vel.set(Math.sin(p.yaw) * 8, 0, Math.cos(p.yaw) * 8); pos.y = Math.max(pos.y, G.world.cloud + 0.6); trail.length = 0; grounded = false; lift(true, 'thrown'); kite.toss(15); return; }
+    const way = trail.slice().reverse(), end = new THREE.Vector3(n.x, n.y, n.z); if (Math.hypot(top.x - n.x, top.z - n.z) > FAR) way.length = 0; way.unshift(pos.clone()); way.push(end.clone().lerp(top, 0.5).setY(Math.max(n.y, top.y) + 1.9), end.clone().setY(end.y + 0.9), end); const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + way[i].distanceTo(way[i - 1])); caught = p.carried = { way, len, t: 0, secs: Math.min(1.9, 0.75 + len.at(-1) * 0.017), end }; gliding = false; human.setCloak?.(false); anim = ''; p.setAnim('fall');
+  }
+  /** One frame in the arms of the wind. */
+  function carrying(dt) {
+    const c = caught; c.t += dt; const u = Math.min(1, c.t / c.secs), e = u * u * (3 - 2 * u), s = e * c.len.at(-1); let i = 1; while (i < c.len.length - 1 && c.len[i] < s) i++; const k = (s - c.len[i - 1]) / (c.len[i] - c.len[i - 1] || 1); last.copy(pos); pos.lerpVectors(c.way[i - 1], c.way[i], Math.min(1, k)); vel.subVectors(pos, last).divideScalar(Math.max(dt, 1e-3));
+    human.root.rotation.x += ((u < 0.8 ? -0.35 : 0) - human.root.rotation.x) * (1 - Math.exp(-6 * dt)); G.audio?.loop?.('windroad', { near: 0.8, speed: 14 }); human.update(dt); if (u >= 1) { const y = p.yaw; p.place(c.end, y); human.land?.(3); G.vfx?.ambient?.dust?.(pos, 5); G.audio?.sfx('land'); grounded = true; anim = ''; p.setAnim('idle'); }
+  }
   /** Whatever was under you, and whether there is a dry way home from it. A long drop or a glide may end on a rock in the surf: that is no place for the sea to carry anybody back to. */
   function footing(g, was, dt) {
     if (!G.land || G.land.has(pos.x, pos.z, pos.y)) linked = true; else if (!was && (flown || fromY - pos.y > 1.3)) linked = false; flown = false; fromY = pos.y;
@@ -62,24 +75,32 @@ export function createPlayer(G, human) {
   }
   /** The kite up over your head, or folded. Until the rig has one of its own it is the storm-cloak. */
   function lift(on, why = '') {
-    gliding = on; if (on) { kite.open(p.yaw); struck = 0; flown = true; } else kite.fold(); (human.setKite ? (v) => human.setKite(v) : (v) => human.setCloak?.(v))(on); if (!on) { const r = human.root.rotation; r.x = r.z = 0; } G.audio?.sfx(on ? 'kite_open' : 'kite_close'); G.bus.emit('kite', { on, why });
+    gliding = on; if (on) { openT = 0; kite.open(p.yaw); struck = 0; flown = true; } else { kite.fold(); fromY = pos.y; } (human.setKite ? (v) => human.setKite(v) : (v) => human.setCloak?.(v))(on); if (!on) { const r = human.root.rotation; r.x = r.z = 0; } G.audio?.sfx(on ? 'kite_open' : 'kite_close'); G.bus.emit('kite', { on, why });
   }
   let struck = 0;
+  /** About to slip under the edge of an island that you were surely aiming for. Whoever dives means to go under it. */
+  function under() { const W = G.world; if (W.cloud === undefined || kite.dive > 0.6 || W.heightAt(last.x, last.z) > W.cloud) return false; const h = W.heightAt(pos.x + Math.sin(kite.yaw) * 0.9, pos.z + Math.cos(kite.yaw) * 0.9); return h > pos.y - 0.1 && h < pos.y + 2.65; }
+  /** Flown into something a little too low: if its top is within reach, you are up on it with one swing of the legs. */
+  function ledge() {
+    const s = Math.sin(kite.yaw), c = Math.cos(kite.yaw); for (const far of [0.8, 1.5]) { tmp.set(last.x + s * far, last.y + 2.7, last.z + c * far); const x = tmp.x, z = tmp.z, top = G.world.resolve(tmp, 0.3, -1).ground; if (Math.abs(tmp.x - x) + Math.abs(tmp.z - z) > 0.05 || top < last.y - 0.2 || top > last.y + 2.65) continue;
+      const end = new THREE.Vector3(x, top, z), from = pos.clone(), up = from.clone().setY(top + 0.5), a = from.distanceTo(up), b = up.distanceTo(end); p.yaw = kite.yaw; lift(false, 'landed'); caught = p.carried = { way: [from, up, end], len: [0, a, a + b], t: 0, secs: 0.24 + a * 0.07, end }; anim = ''; p.setAnim('jump'); struck = 0; return true; } return false;
+  }
   /** One frame under the kite. */
   function flying(dt, free, mx, my) {
-    const inp = G.input; last.copy(pos); airT += dt; coyote = buffer = 0; if (free && inp.hit('jump')) { opened = true; p.yaw = kite.yaw; lift(false, 'asked'); return false; }
+    const inp = G.input; last.copy(pos); airT += dt; coyote = buffer = 0; openT += dt; if (free && inp.hit('jump') && openT > 0.45) { opened = true; p.yaw = kite.yaw; lift(false, 'asked'); return false; }
     const was = kite.road, said = kite.step(dt, free ? mx : 0, free ? my : 0, struck); if (said) { G.audio?.sfx(said === 'in' ? 'wind_in' : 'wind_out'); G.bus.emit('wind', { on: said === 'in', id: kite.road || was }); } if (kite.road) G.audio?.loop?.('windroad', { near: 1, speed: kite.speed });
     const n = Math.ceil(vel.length() * dt / 0.3) || 1, h = dt / n; let g; for (let i = 0; i < n; i++) { pos.x += vel.x * h; pos.y += vel.y * h; pos.z += vel.z * h; g = G.world.resolve(pos, R, vel.y); if (g.onGround && vel.y <= 0.5 && !kite.road) break; }
     const far = Math.hypot(vel.x, vel.z) * dt; struck = far > 0.02 ? Math.max(0, 1 - Math.hypot(pos.x - last.x, pos.z - last.z) / far) : 0; if (struck > 0.6 && !kite.road) kite.yaw = Math.atan2(pos.x - last.x, pos.z - last.z) || kite.yaw;
-    p.yaw = kite.yaw; pace = kite.speed; const r = human.root.rotation; r.y = lerpAngle(r.y, kite.yaw, 1 - Math.exp(-14 * dt)); r.z += (-kite.bank * 0.75 - r.z) * (1 - Math.exp(-9 * dt)); r.x += (Math.max(-0.5, Math.min(0.6, -vel.y / Math.max(6, kite.speed) * 0.8)) - r.x) * (1 - Math.exp(-6 * dt));
-    if (g.water) { lift(false, 'fell'); G.audio?.sfx(G.world.winds ? 'updraft' : 'splash'); home(); G.bus.emit('splash'); grounded = true; }
+    if (!kite.road && (struck > 0.4 || under()) && ledge()) return true;
+    p.yaw = kite.yaw; pace = kite.speed; const r = human.root.rotation; r.y = lerpAngle(r.y, kite.yaw, 1 - Math.exp(-14 * dt)); r.z += (kite.bank * 0.75 - r.z) * (1 - Math.exp(-9 * dt)); r.x += (Math.max(-0.5, Math.min(0.6, -vel.y / Math.max(6, kite.speed) * 0.8)) - r.x) * (1 - Math.exp(-6 * dt));
+    if (g.water) { lift(false, 'fell'); rescue(); }
     else if (g.onGround && vel.y <= 0.5 && (!kite.road || kite.at > 0.9)) { const down = -vel.y; lift(false, 'landed'); grounded = true; gy = g.ground; gv = 0; vel.x *= 0.6; vel.z *= 0.6; vel.y = 0; pos.y = g.ground; human.land?.(Math.min(10, down)); G.audio?.sfx('land'); G.vfx?.ambient?.dust?.(pos, 5); footing(g, false, dt); airT = 0; }
     else { grounded = false; flown = true; p.setAnim('glide'); } human.update(dt); return true;
   }
   const tmp = new THREE.Vector3();
   const p = {
     human, pos, vel, board, /** The hook and the wire it hangs on: on, speed, way, brake, near, owned (js/core/wires.js). */ wire, grab, /** The storm kite: on, speed, lift, turn, dive, road, at, owned (js/core/kite.js). */ kite, yaw: 0, locked: false, get gliding() { return gliding; }, get grounded() { return grounded; }, get safe() { return safe; }, get stranded() { return grounded && !linked; },
-    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } wire.forget(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
+    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; caught = p.carried = null; trail.length = 0; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } wire.forget(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
     face(target) { p.yaw = Math.atan2(target.x - pos.x, target.z - pos.z); },
     /** A battle is starting: the cloak comes off your back and you stand straight, even if you flew into it. Call what this returns once you are back where you were, and you carry on as before. */
     fold() { if (kite.on) lift(false, 'battle'); if (wire.on) { wire.drop(); human.setHook?.(false); human.lean = human.brake = 0; } const flew = gliding, rode = board.on, kept = safe.clone(); gliding = false; human.setCloak?.(false); if (rode) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; return () => { safe.copy(kept); if (rode && !flew && board.runs()) ride(true); if (!flew) return; if (rode) { board.on = true; show(true); } gliding = flown = true; grounded = false; human.setCloak?.(true); anim = 'glide'; human.play('glide'); }; },
@@ -90,6 +111,7 @@ export function createPlayer(G, human) {
     setAnim(n) { if (n !== anim) { anim = n; human.play(n); } },
     update(dt, cam) {
       if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
+      if (caught) return carrying(dt);
       const inp = G.input, free = !p.locked;
       const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, mag = Math.hypot(mx, my);
       const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
@@ -135,7 +157,7 @@ export function createPlayer(G, human) {
         footing(g, was, dt); soft = G.world.slick ? Math.max(0, G.world.slick(pos.x, pos.z) - 0.5) * 2 : 0;
         if (soar) { if (board.runs()) { board.catch(p.yaw, -impact); show(true); human.play('idle'); anim = 'idle'; grounded = false; airT = 0.3; } else { board.leave(); show(false); } }      // out of the glide and straight on over the sand
       } else { airT += dt; if (gliding) flown = true; }
-      if (g.water && !gliding) { G.audio?.sfx('splash'); home(); G.bus.emit('splash'); }
+      if (g.water && !gliding || wander(dt)) { rescue(); if (caught || kite.on) return void human.update(dt); }
       if (free && !p.scripted && wire.any) { const got = wire.feel(dt, { grounded, gliding, hx: mag ? wx / mag : 0, hz: mag ? wz / mag : 0 }); if (got) { hook(got); return void human.update(dt); } }
       // held in a cleft of the cliff: not standing, yet a second later no further on
       if (grounded || p.scripted) hang = 0; else { if (hang === 0) held.copy(pos); if ((hang += dt) > 1.1) { hang = 0; if (held.distanceToSquared(pos) < 0.3) home(); } }

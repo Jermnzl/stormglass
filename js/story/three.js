@@ -122,7 +122,7 @@ export function createStory(G) {
     morning: () => (tall(1, 0) ? act.group(['hero', 'juno', 'caldis'], deck(7, -0.6), { low: 1, secs: 0, pitch: 7 }) : view({ x: axis().x - 70, y: 14, z: axis().z + 12 }, deck(1.4, -1.6, 2.2), 0)), pairAt: () => inn(5.7, 11), byBed: () => inn(5.3, 4.4), clearing: () => setWeather('clear'), noon: (k) => { const s = v3(P().square), i = v3(P().inn); return k ? view(rise(act.where('clerk2') || s, 0.4), { x: (act.where('clerk2') || s).x + 2.4, y: s.y + 1.7, z: (act.where('clerk2') || s).z + 3 }, 0.9) : view({ x: i.x + 2, y: i.y + 3.4, z: i.z - 1 }, { x: s.x + tall(6.6, 8), y: s.y + tall(2.3, 3.2), z: s.z + tall(3.4, 4) }, 0); },
   };
   const act = createActing({ ...t, busy: () => G.story?.busy !== false }, places, scenes3(places)); Object.assign(book, { follow: true, onLine: (text, who) => { tea?.sheet(null); tea?.lantern(null); shades(); rests(); if (rode && !--rode && telling) places.back(); return act.onLine(text, who); }, offstage: () => { tea?.sheet(null); tea?.lantern(null); tea?.key(null); risen.clear(); act.clear(); } });
-  const far = crossing(t, { act, region: 'tapersea', at: () => npc3('finch', 'landing', 2.6, -2.6) });
+  const far = crossing(t, { act, region: 'tapersea', at: () => npc3('finch', 'landing', 2.6, -2.6), beside: () => at(by(P().landing, 0.4, -3), npc3('finch', 'landing', 2.6, -2.6)), from: () => by(P().landing, 0, 0) });
 
   /** Shadows on people, one or all. */
   function shade(id, on) { if (on) homed.add(id); else homed.delete(id); shades(); }
@@ -328,13 +328,13 @@ export function createStory(G) {
   /* ---------------------------------------------------------------- the list of everything you can walk up to */
   const npc = (id, where, more = {}) => { const e = t.npc(more.like || id, () => act.marks[id] || where(), { act: people[more.like || id], ...more, id }); if (!e.seated) Object.defineProperty(e, 'seated', { get: () => !!(act.poses[id] || rest(id)) }); Object.defineProperty(e, 'anim', { get: () => rest(id) || 'idle' }); return e; };
   const thing = (id, prompt, where, does, more) => add({ id, kind: 'door', prompt, at: where, act: does, ...more }), lit = (f) => () => (f() ? 'story' : null);
-  npc('finch', () => npc3('finch', 'landing', 2.6, -2.6));
+  npc('finch', () => npc3('finch', 'landing', 2.6, -2.6), { marker: lit(far.next) });
   add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => npc3('biscuit', 'landing', 3.4, 0.6), act: people.biscuit });
   { const e = npc('dorrit', () => npc3('dorrit', 'inn', 2, 0), { marker: lit(() => flag('wland') && !flag('wdorrit')) }); Object.defineProperty(e, 'prompt', { enumerable: true, get: () => (asleep() ? 'Look at Dorrit' : 'Talk to Dorrit. She mends omens') }); }
   npc('blott', () => (top() && came && !flag('wshore') ? spot.blott() : flag('wshore') && !flag('wend') ? at({ ...bell(), z: bell().z - 0.7 }, { ...bell(), z: bell().z + 3 }) : flag('wend') ? at({ ...bell(), z: bell().z - 0.7 }, { ...bell(), z: bell().z + 3 }) : npc3('blott', 'officeWindow', 0, 1.9)), { prompt: 'Talk to Percival Blott', radius: 3.6, visible: () => !flag('wmet') || (came && !flag('wdawn')) || flag('wend') || flag('wshore'), marker: lit(() => flag('wdorrit') && !flag('wcity')) });
   Object.defineProperty(t.entities.find((e) => e.id === 'blott'), 'fixed', { get: () => !flag('wmet') });      // in his little bay, which is solid to everybody else
   npc('jory', () => npc3('jory', 'loftTop', 0, 1), { marker: lit(() => flag('wcity') && !flag('whook')) });
-  npc('juno', () => (!flag('wland') ? npc3('juno', 'landing', -2.4, 0.6) : flag('wend') || flag('wshore') ? inn(5, 6.4) : top() ? spot.juno() : flag('wcal') ? inn(4.4, 1.2) : flag('wmarnie') ? hall(-6.4, 0) : flag('wsable') ? hall(-6.2, 1.2) : flag('wjuno') ? by(P().officeWindow, 1.4, -1.3) : by(P().exchange, -1, 3.2)), { look: 'C', prompt: 'Talk to Juno', visible: () => !!act.marks.juno || (!(flag('wqueue') && !flag('wsable')) && !away()), marker: lit(() => (flag('whook') && !flag('wjuno')) || (flag('woffice') && !flag('wqueue'))) });
+  npc('juno', () => (!flag('wland') ? npc3('juno', 'landing', -2.4, 0.6) : far.waits() ? at(by(P().landing, 0.4, -3), npc3('finch', 'landing', 2.6, -2.6)) : flag('wend') || flag('wshore') ? inn(5, 6.4) : top() ? spot.juno() : flag('wcal') ? inn(4.4, 1.2) : flag('wmarnie') ? hall(-6.4, 0) : flag('wsable') ? hall(-6.2, 1.2) : flag('wjuno') ? by(P().officeWindow, 1.4, -1.3) : by(P().exchange, -1, 3.2)), { look: 'C', prompt: 'Talk to Juno', visible: () => !!act.marks.juno || (!(flag('wqueue') && !flag('wsable')) && !away()), marker: lit(() => (flag('whook') && !flag('wjuno')) || (flag('woffice') && !flag('wqueue'))) });
   npc('caldis', () => (!flag('wcal') ? prisoner() : flag('wend') || flag('wshore') ? inn(6.4, 6.2) : top() ? spot.caldis() : inn(5.8, 0.8)), { look: 'B', visible: () => flag('wsable'), marker: lit(() => flag('wmarnie') && !flag('wcal')) });
   npc('sable', () => (flag('wend') || flag('wshore') ? inn(-7.4, 6) : flag('wsable') && !flag('wcal') ? hall(-5.4, 3.2) : at(by(P().drainDoor, 0.6, -0.1), by(P().drainDoor, 0, 3))), { visible: () => flag('wqueue'), marker: lit(() => flag('wfen') && !flag('wsable')) });
   npc('marnie', () => (flag('wend') ? by(P().reedgate, 2, -1.6, 0) : flag('wmarnie') ? seat2() : at(hall(0.6, -0.6), hall(-8, 0))), { visible: () => flag('wsable'), marker: lit(() => flag('wsable') && !flag('wmarnie')) });
@@ -389,7 +389,7 @@ export function createStory(G) {
     if (west) return v3(up ? P().wheel2 : P().wheel1); return up ? (p.z < -61 ? null : v3(P().wheel2)) : v3(P().wheel3);
   }
   function objective() {
-    if (flag('wend')) return goal('wend', null);
+    if (flag('wend')) return (far.next() || flag('hsail')) && far.objective() || goal('wend', null);
     if (flag('wtell')) return goal('wtell', P().inn);
     if (flag('wboss')) return goal('wboss', flame());
     if (flag('wmet')) return goal('wmet', spot.foe());

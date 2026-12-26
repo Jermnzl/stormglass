@@ -17,6 +17,7 @@ export const FEEL = {
   turn: [2, 1.15], bank: 6,                    // quickest turn, slow and fast; how fast it leans into one
   pull: 5, reach: 2.6,                         // it also draws you in, from this many times its own width away, unless you are diving; near its top it lets go
   lift: 9, rise: 5,                            // the most an updraft carries you up, and how soon it does
+  mouth: 2.2,                                  // where a road begins it reaches this much further down for whoever is going its way: somebody who opens the kite late comes in low
   steer: 15, hold: 7, calm: 3.4, leave: 0.4,   // in a road of wind: what the stick does, what draws you back to the middle, how soon you settle, and how long you must push at the edge to get out
   skim: 4.5,                                   // from this high over the cloud it begins to carry you
   round: [1.5, 9],                             // how quickly the storm turns you back, and from how many metres before it
@@ -35,14 +36,14 @@ export function createKite(G, pos, vel) {
   const at = (r, s) => { const L = r.line; let i = Math.min(L.length - 2, Math.max(0, Math.floor((s / r.len) * (L.length - 1)))); while (i > 0 && L[i][3] > s) i--; while (i < L.length - 2 && L[i + 1][3] < s) i++; const a = L[i], b = L[i + 1], d = b[3] - a[3] || 1, t = clamp((s - a[3]) / d); T.x = lerp(a[0], b[0], t); T.y = lerp(a[1], b[1], t); T.z = lerp(a[2], b[2], t); T.tx = (b[0] - a[0]) / d; T.ty = (b[1] - a[1]) / d; T.tz = (b[2] - a[2]) / d; return T; };
   const k = {
     /** Can you fly here, with your own or on the loan of one? */ get ready() { if (G.world !== W) attach(); return roads.length > 0 && (k.lent || !!G.state.flags.hkite); }, get owned() { return k.lent || !!G.state.flags.hkite; }, lent: false,
-    on: false, speed: 0, lift: 0, turn: 0, dive: 0, yaw: 0, bank: 0, get road() { return k.in?.w.id ?? null; }, in: null, s: 0, way: 1, get at() { return k.in ? k.s / k.in.len : 0; }, open, fold, step,
+    on: false, speed: 0, lift: 0, turn: 0, dive: 0, yaw: 0, bank: 0, get road() { return k.in?.w.id ?? null; }, in: null, s: 0, way: 1, get at() { return k.in ? k.s / k.in.len : 0; }, open, fold, step, /** Thrown up by the wind: this fast to begin with. */ toss(v) { rise = v; path = 0.25; },
     /** For whoever draws or tests a road: its line. */ line: (id) => { if (G.world !== W) attach(); return roads.find((r) => r.w.id === id)?.line || null; },
   };
   function open(yaw) { k.on = true; const h = Math.hypot(vel.x, vel.z); k.yaw = h > 1.5 ? Math.atan2(vel.x, vel.z) : yaw; k.speed = clamp(Math.hypot(h, vel.y * 0.4), 7, 16); path = clamp(Math.atan2(vel.y, Math.max(h, 4)) * 0.5, -0.4, 0.3); k.bank = k.turn = k.dive = k.lift = 0; k.in = null; blend = 0; hush = null; rise = suckX = suckZ = 0; }
   function fold() { k.on = false; k.in = null; k.speed = k.lift = k.turn = k.dive = k.bank = 0; }
   /** Is there a road here that takes you, and which way? */
   function find() {
-    let got = null, best = 1; for (const r of roads) { if ((r === hush && hushT > 0) || (r.w.need && !G.state.flags[r.w.need])) continue; const L = r.line; let d = 1e9, n = 0; for (let i = 0; i < L.length; i++) { const q = (L[i][0] - pos.x) ** 2 + (L[i][1] - pos.y - 1) ** 2 + (L[i][2] - pos.z) ** 2; if (q < d) { d = q; n = i; } } d = Math.sqrt(d) / r.w.r; if (d < best && (L[n][3] < r.len - 5 || r.w.both)) { best = d; got = { r, s: L[n][3] }; } } if (!got) return null;
+    if (W.courses?.[G.race?.on]?.still) return null; let got = null, best = 1; for (const r of roads) { if ((r === hush && hushT > 0) || (r.w.need && !G.state.flags[r.w.need])) continue; const L = r.line, mouth = (L[3][0] - L[0][0]) * Math.sin(k.yaw) + (L[3][2] - L[0][2]) * Math.cos(k.yaw) > 0 ? FEEL.mouth : 1; let d = 1e9, n = 0; for (let i = 0; i < L.length; i++) { const up = L[i][1] - pos.y - 1, q = (L[i][0] - pos.x) ** 2 + (up > 0 && L[i][3] < 9 ? up / mouth : up) ** 2 + (L[i][2] - pos.z) ** 2; if (q < d) { d = q; n = i; } } d = Math.sqrt(d) / r.w.r; if (d < best && (L[n][3] < r.len - 5 || r.w.both)) { best = d; got = { r, s: L[n][3] }; } } if (!got) return null;
     at(got.r, got.s); got.way = got.r.w.both && T.tx * Math.sin(k.yaw) + T.tz * Math.cos(k.yaw) < 0 ? -1 : 1; if (got.way < 0 && got.s < 5) return null; return got;
   }
   /** One frame. x, y: the stick, y forward. Sets vel; player.js moves the body and says in `hit` what the last frame ran into (0 nothing .. 1 a wall). Returns 'in' or 'out' on the frame a road takes you or lets you go. */

@@ -63,7 +63,7 @@ export function createPlace() {
   const line = (list) => list.map((p) => ({ x: p.x, y: p.y, z: p.z, ry: p.ry, r: 2.4, set() {} })), from = (v) => ({ x: v.x, y: v.y, z: v.z, ry: v.ry });
   return {
     layout, field, phys, solids, player, points, zones, state, singers, walls, bellyAt, cloud: CLOUD, offEdge: layout.offEdge, edge: layout.EDGE, winds: WINDS.map((w) => ({ ...w })), updrafts: FALLS.map((f) => ({ id: f.id, x: f.x, z: f.z, r: f.r, top: f.top, y: CLOUD })), tallGrass: TALL.map(([x, z, r]) => ({ x, z, r })), firm: FIRM,
-    rings: points.rings, courses: { hkite: { kind: 'kite', start: from(points.kiteStart), line: line(points.rings) }, isk: { kind: 'kite', start: from(points.raceStart), line: line(points.gates), par: RACE.par } },
+    rings: points.rings, courses: { hkite: { kind: 'kite', start: from(points.kiteStart), line: line(points.rings) }, isk: { kind: 'kite', start: from(points.raceStart), line: line(points.gates), par: RACE.par, /* the roads of wind hold their breath: they would only throw you back */ still: true } },
     bounds: { ...BOUNDS }, heightAt: phys.heightAt, resolve, raycastCamera: phys.raycastCamera, battleSpot, surfaceAt, slick: () => 0, zoneAt: (x, z, y) => zones.find((q) => q.contains(x, z, y)) || null, aboard,
     setAnne(where) { for (const k in solids.anne) for (const c of solids.anne[k]) c.on = k === where; },
   };

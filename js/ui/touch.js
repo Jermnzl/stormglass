@@ -19,11 +19,13 @@ export function createTouch(kit) {
     hook: { icon: 'wirehook', of: (p) => p.wire, near: (p) => !!p.wire.near, on: 'Hook on', off: 'Let go', tells: ['Hook on to the wire', 'Let go of the wire'], top: 13, seen: 'hooked', hint: 'hook' },
   };
   let kind = 'board'; const board = btn('board', 'board', 'Slipboard', () => G.input?.tap('board')), say = h('b', 'Ride'); board.append(say); board.setAttribute('aria-pressed', 'false');
-  let tick = 0, near = 0, far = 9, shown = false, was = '', told = {}; every((dt) => {
+  let sky = 'jump', tick = 0, near = 0, far = 9, shown = false, was = '', told = {}; every((dt) => {
     if ((tick += dt) < 0.1) return true; const d = tick, p = G.player, now = p && Object.keys(RIDES).find((k) => { const b = RIDES[k].of(p); return b && (b.on || (b.owned && RIDES[k].near(p))); }); tick = 0; if (now && now !== kind) { kind = now; near = 0; far = 9; shown = false; }
     const R = RIDES[kind], b = p && R.of(p), on = !!b?.on; near = now ? near + d : 0; far = now ? 0 : far + d; shown = on || (!!b?.owned && (shown ? far < (kind === 'hook' ? 0.5 : 1.2) : near > 0.12));   // it does not flicker along the edge of the sand
     if (shown && !told[kind]) { told[kind] = true; if (!on && !found(G)[R.seen]) kit.hints?.[R.hint]?.(); } if (on && !found(G)[R.seen]) found(G)[R.seen] = true; kit.root.classList.toggle('boards', shown); kit.root.classList.toggle('riding', on);
     if (was !== kind + on) { was = kind + on; board.firstChild.outerHTML = icon(R.icon); say.textContent = on ? R.off : R.on; board.classList.toggle('on', on); board.setAttribute('aria-pressed', String(on)); board.setAttribute('aria-label', R.tells[+on]); kit.ride?.(kind, R); }
+    { // under the kite, or in the air with one on your back, the same thumb opens and folds it
+      const k = p?.kite, s = k?.on ? 'fold' : k?.ready && !p.grounded && p.airborne !== false ? 'kite' : 'jump'; if (s !== sky) { sky = s; jump.innerHTML = icon(s); jump.classList.toggle('sky', s !== 'jump'); jump.setAttribute('aria-label', { fold: 'Fold the kite', kite: 'Open the kite', jump: 'Jump, or open the cloak in the air' }[s]); kit.root.classList.toggle('flying', s === 'fold'); } }
     board.style.setProperty('--v', on && p.vel ? clamp(Math.hypot(p.vel.x, p.vel.y * (kind === 'hook'), p.vel.z) / R.top, 0, 1).toFixed(2) : 0); return true;
   });
   const el = h('div.touch', look, stick, base, act, board, jump);

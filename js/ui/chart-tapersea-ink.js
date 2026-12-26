@@ -95,7 +95,7 @@ function wires(g, V, o) {
 }
 const quads = (V, x0, z0, x1, z1, w) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * w / 2, nz = ((x1 - x0) / l) * w / 2; return [V.at(x0 + nx, z0 + nz), V.at(x1 + nx, z1 + nz), V.at(x1 - nx, z1 - nz), V.at(x0 - nx, z0 - nz)]; };
 /** Planks from one point to the next, drawn board by board. */
-function planks(g, V, a, b, w, c = PLANK, least = 2.6) {
+export function planks(g, V, a, b, w, c = PLANK, least = 2.6) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]), wide = Math.max(w, least / V.k), n = Math.max(2, Math.round((l * V.k) / 3.2)), q = quads(V, a[0], a[1], b[0], b[1], wide); g.lineJoin = 'round'; g.beginPath(); trace(g, q, true); g.fillStyle = c; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.95; g.stroke();
   g.beginPath(); for (let i = 1; i < n; i++) { const t = i / n; g.moveTo(lerp(q[0][0], q[1][0], t), lerp(q[0][1], q[1][1], t)); g.lineTo(lerp(q[3][0], q[2][0], t), lerp(q[3][1], q[2][1], t)); } g.lineWidth = 0.55; g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1;
 }

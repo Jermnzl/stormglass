@@ -5,7 +5,7 @@
 //     chapter 2        chart, WINDOW, WINDOWLESS, createVoyage, movesC, Tale          and its people, through makeHuman
 //     charts           { vitrine, tapersea, eye }: js/ui/chart-tapersea.js exports `tapersea`, js/ui/chart-eye.js exports `eye`, as js/ui/chart-vitrine.js exports `vitrine`
 //     moves            every move that is not in the first two chapters' files, by id: js/vfx/moves-c.js (movesC), moves-d.js (movesD, chapter three), moves-e.js (movesE, chapter four)
-//     lands3, lands4   everything else js/vfx/tapersea.js and js/vfx/eye.js export (shadows running home, the Long Candle catching, ...), if there are such files
+//     lands3   everything else js/vfx/tapersea.js exports (shadows running home, the Long Candle catching, ...)          four   chapter four's things are here
 import { HUMAN_IDS_2, HUMAN_IDS_3, HUMAN_IDS_4, loadHumans } from '../humans/index.js';
 import { either } from '../region.js';
 export const beyond = { charts: {}, moves: {} };
@@ -13,9 +13,9 @@ const none = () => ({}), coming = [], STEPS = [
   () => Promise.all([import('../ui/chart-vitrine.js'), import('../ui/chart-sands-ink.js'), import('../ui/voyage.js'), import('../vfx/moves-c.js'), import('../vfx/tale.js'), loadHumans([...HUMAN_IDS_2, 'biscuit'])])
     .then(([a, b, c, d, e]) => { Object.assign(beyond, { chart: a.vitrine, WINDOW: b.WINDOW, WINDOWLESS: b.WINDOWLESS, createVoyage: c.createVoyage, movesC: d.movesC, Tale: e.Tale }); beyond.charts.vitrine = a.vitrine; Object.assign(beyond.moves, d.movesC); }),
   () => Promise.all([import('../ui/chart-tapersea.js'), import('../vfx/moves-d.js'), import('../vfx/tapersea.js'), loadHumans(HUMAN_IDS_3)]).then(([a, b, c]) => { if (a.tapersea) beyond.charts.tapersea = a.tapersea; Object.assign(beyond.moves, b.movesD); beyond.lands3 = c; }),
-  () => Promise.all([either(() => import('../ui/chart-eye.js'), none), either(() => import('../vfx/moves-e.js'), none), either(() => import('../vfx/eye.js'), none), loadHumans(HUMAN_IDS_4)]).then(([a, b, c]) => { if (a.eye) beyond.charts.eye = a.eye; Object.assign(beyond.moves, b.movesE); beyond.lands4 = c; }),
+  () => Promise.all([either(() => import('../ui/chart-eye.js'), none), either(() => import('../vfx/moves-e.js'), none), loadHumans(HUMAN_IDS_4)]).then(([a, b]) => { if (a.eye) beyond.charts.eye = a.eye; Object.assign(beyond.moves, b.movesE); beyond.four = true; }),
 ];
 /** upTo: the last chapter whose things are wanted. */
 export const yonder = (upTo = 2) => Promise.all(STEPS.slice(0, upTo - 1).map((get, i) => (coming[i] ||= get().catch((e) => { coming[i] = null; throw e; }))));
 /** The last chapter that is all here. */
-export const fetchedTo = () => { let n = 1; if (beyond.chart) n = 2; if (n === 2 && beyond.lands3) n = 3; if (n === 3 && beyond.lands4) n = 4; return n; };
+export const fetchedTo = () => { let n = 1; if (beyond.chart) n = 2; if (n === 2 && beyond.lands3) n = 3; if (n === 3 && beyond.four) n = 4; return n; };

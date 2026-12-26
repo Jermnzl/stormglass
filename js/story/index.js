@@ -191,7 +191,8 @@ export function createStory(G) {
       await chat('salvor');
       if (first) { await ui().dialogue.close?.(); return void (await giveItem('gullfeather', 1)); }
       if (!flag('oath')) return;
-      const pick = await talk('shop');
+      if (!flag('toldHeal') && !flag('sable')) { await talk('healFirst'); await talk('healHelp'); flag('toldHeal', true); }
+      let pick = await talk('shop'); if (pick === 'heal') { await talk('healHelp'); pick = await talk('shop'); } if (pick === 'heal') await talk('healHelp');
       if (pick === 'buy') { await ui().dialogue.close?.(); if ((await ui().menu.shop?.(STOCK, { who: 'salvor' })) !== 0) await talk('shopDone'); }
       else if (pick === 'fight') await duel('salvor', 'salvorFight', 'salvorWin', 'salvorLoss');
     },

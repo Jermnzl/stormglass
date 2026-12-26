@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { wave, ramp01, bump } from '../creatures/rig.js';
 import { V, sm, lerp, at, Sculpt } from './kit.js';
-import { PAL } from '../core/toon.js';
+import { PAL, toon } from '../core/toon.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 }, UP = V(0, 1, 0), PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = V(), _v = V(), _e = new THREE.Euler();
 // Which hands go on holding what they hold when their owner has dropped off, and which hand is free to go before a yawn.
@@ -106,6 +106,15 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
       const u = sm(0.05, 0.6, t), line = (t * 0.55) % 1; add(b.chest, 0.06 * u * w); add(b.neck, 0.12 * u * w); add(b.head, 0.26 * u * w, (0.09 - 0.18 * line) * u * w); if (!both) return;
       for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, (0.69 + 0.004 * wave(r.time, 0.2)) * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); }
     },
+    /** The same with a letter in them (r.sheet, below): read, or only held while they talk. `reach`: out of the inside of a coat first. */
+    letter(b, t, w) { small.read(b, t, w); },
+    holding(b, t, w) { paperHands(b, w, sm(0.05, 0.6, t)); add(b.head, 0.06 * w); },
+    reach(b, t, w) {
+      const u = sm(1.1, 1.8, t), c = sm(0.05, 0.5, t) * (1 - u); add(b.head, (0.2 * c + 0.1 * u) * w, 0.12 * c * w); if (!both) return;
+      if (u > 0) paperHands(b, w, u); else rest('R2', w * c, 'body', [-0.03 * size, 0.76 * d.H, 0.115 * d.H + 0.01 * S(t * 9)], [0.95, -0.35, 0.1], [-0.9, 0.2, 0.1], [0.1, 0.9, 0.3], 0.04); curlTo(b, 'R', Math.max(u, c) * w, 0.42);
+    },
+    /** An arm held out, and one finger: over there. */
+    point(b, t, w) { const u = sm(0.05, 0.45, t), q = both ? 'R' : one; if (!free && keep) return; rest(q + '2', w * u, 'body', [d.shX * 1.5, 0.84 * d.H, 0.34 * d.H], [0.8, -0.6, -0.1], [0.12, 0.1, 1], [-0.5, 0.85, 0], 0.02); const o = b['curl' + q].rotation; o.z += (-SIDE[q] * 2.05 - o.z) * u * w; b['point' + q].rotation.z *= 1 - u * w; },
     /** On her own forearm, with a stub of pencil. */
     write(b, t, w) {
       const u = sm(0.05, 0.6, t), k = S(t * 15) * 0.012 * size, on1 = ((t * 0.4) % 1) * 0.09 * size; add(b.chest, 0.08 * u * w); add(b.neck, 0.14 * u * w); add(b.head, 0.3 * u * w, 0.12 * u * w); if (!both) return;
@@ -117,6 +126,13 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
     bow(b, t, w) { const u = sm(0.1, 0.7, t) * (1 - sm(1.7, 2.5, t)); add(b.spine, 0.5 * u * w); add(b.chest, 0.32 * u * w); add(b.head, 0.16 * u * w); if (free) rest(one + '2', w * u, 'body', [-0.02 * size, 0.6 * d.H, 0.15 * d.H], [0.9, -0.3, 0], [-0.95, 0.1, 0.1], [0.1, 0.95, 0.2], 0.045); },
     shake(b, t, w) { const k = t % 4.2, u = sm(0.1, 0.3, k) * (1 - sm(1.5, 1.9, k)); add(b.neck, 0, 0.1 * S(k * 8.4) * u * w); add(b.head, 0.06 * u * w, 0.24 * S(k * 8.4) * u * w); },
   };
+  const paperHands = (b, w, u) => { if (both) for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, 0.66 * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); } };
+  // the letter itself: between both hands, its face to the face over it
+  { let sheet = null; const a = V(), e = V(); if (both) r.after.push((n) => {
+    const on = /letter$|holding$/.test(n) ? sm(0.1, 0.4, r.cur.t) : /reach$/.test(n) ? sm(1.05, 1.4, r.cur.t) : 0; if (!on) { if (sheet) sheet.visible = false; return; }
+    if (!sheet) { const g = new THREE.PlaneGeometry(0.17, 0.23, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (Math.floor(i / 2) % 2) * 0.012); g.computeVertexNormals(); sheet = new THREE.Mesh(g, toon(0xf4efe2, { side: THREE.DoubleSide, emissive: 0xf4efe2, emissiveIntensity: 0.3 })); r.root.add(sheet); }
+    r.root.updateWorldMatrix(true, false); r.bones.handL.getWorldPosition(a); r.bones.handR.getWorldPosition(e); a.add(e).multiplyScalar(0.5); r.bones.head.getWorldPosition(e); e.y -= 0.16; sheet.visible = true; sheet.position.copy(r.root.worldToLocal(a)); sheet.position.y += 0.09 * size; sheet.position.z += 0.045 * size; sheet.lookAt(e); sheet.scale.setScalar(on);
+  }); }
   for (const [n, f] of Object.entries(small)) for (const [pre, under] of [['', 'idle'], ['sit', 'sit'], ['chair', 'chair']]) r.clip(pre + n, (b, t, c, w) => { r.anims[under](b, t, c, w); f(b, t, w); }, Infinity);
   r.clip('sleep', (b, t, _k, w) => { const n = 0.55 * sm(0.3, 1.3, t) - 0.42 * sm(1.42, 1.62, t) + 0.87 * sm(2.1, 3.7, t), u = sm(2.1, 4.2, t); off(Math.max(u, sm(0.3, 1.3, t) * (1 - sm(1.42, 1.6, t)) * 0.8)); r.slack = 0.9 * u; stance(b, t, w); loose(b, w, u); droop(b, t, w, n); });
   /** Hips over a floor or a seat at height y, back to z; feet: for each leg [ahead, aside, sole up]. */

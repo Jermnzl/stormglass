@@ -373,6 +373,9 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 34px; background: var
 .plate.bright { --edge: var(--brass); --w: 5px; --fill: linear-gradient(100deg, #fff3cf, var(--foam)); }
 .plate.dark { --fill: var(--night); --edge: #6b4a8c; --w: 5px; color: var(--foam); --side: #c9b3e6; }
 .plate .l3 { flex-wrap: wrap; row-gap: 3px; } .plate .inkstamp { white-space: nowrap; --c: #ffd9cd; background: #8a2c1e; border-width: 0; padding: 1px 8px 2px; transform: rotate(-3deg); }
+/* each status has its own ink, and a picture on a dark tab in front of its name */
+.plate .inkstamp[class*=' st-'] { display: inline-flex; align-items: stretch; gap: 6px; padding: 0 8px 0 0; line-height: 24px; color: #16202b; background: var(--st-c); outline: 2px solid #16202b; } .plate .inkstamp[class*=' st-'] i { display: grid; place-items: center; width: 26px; background: #16202b; color: var(--st-c); } .plate .inkstamp[class*=' st-'] .ic { width: 20px; height: 20px; }
+.st-scorch { --st-c: #ff8a4a; } .st-jolt { --st-c: #ffd83a; } .st-saltrot { --st-c: #cfdcb4; } .st-drowse { --st-c: #b4b8ff; } .st-vitrify { --st-c: #7ff0dc; } .st-daze { --st-c: #eba4f2; }
 .plate.hit { animation: hit .3s; } @keyframes hit { 25% { transform: translateX(-9px); } 60% { transform: translateX(6px); } }
 .lineup { display: flex; gap: 3px; filter: drop-shadow(0 0 2px #16202b) drop-shadow(0 0 1px #16202b); } .lineup i { width: 9px; height: 13px; background: currentColor; clip-path: polygon(30% 0, 70% 0, 100% 80%, 100% 100%, 0 100%, 0 80%); } .lineup i.out { opacity: .32; }
 .msg { position: absolute; left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); max-width: 620px; margin-inline: auto; bottom: calc(12px + var(--sb)); padding: 10px 26px 12px; font-size: 20px; font-weight: 800; line-height: 1.22; text-align: center; pointer-events: auto; cursor: pointer; }

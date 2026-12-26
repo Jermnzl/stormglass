@@ -56,8 +56,9 @@ export class Rig {
   }
   setTelling(mode) { this.telling = mode; }
   flash(color = 0xffffff, secs = 0.25) { this._flashColor.set(color); this._flash = this._flashLen = secs; }
-  update(dt) {
-    this.time += dt;
+  /** `still` = true: it holds the pose it has, as if under glass, until it is asked to do something. */
+  update(real) {
+    const dt = this.still && LOOP.has(this.cur.name) && this.cur.w >= 1 ? 0 : real; this.time += dt;
     for (const [b, r] of this.rest) { b.position.copy(r.p); b.rotation.copy(r.r); b.scale.copy(r.s); }
     const c = this.cur, dur = this.durs[c.name] || 1;
     c.t += dt * (c.speed || 1); c.w = Math.min(1, c.w + dt * 8);
@@ -68,8 +69,8 @@ export class Rig {
     if (!loop && c.t >= dur) { const f = c.done; c.done = null; if (c.name !== 'faint') this.play('idle'); f?.(); }
     for (const f of this.ticks) f(this.time, dt, this);
     // tellings breathe a tint through the whole body; hits flash it
-    this._tell += ((this.telling ? 1 : 0) - this._tell) * Math.min(1, dt * 5);
-    this._flash = Math.max(0, this._flash - dt);
+    this._tell += ((this.telling ? 1 : 0) - this._tell) * Math.min(1, real * 5);
+    this._flash = Math.max(0, this._flash - real);
     const f = this._flash / this._flashLen, pulse = this._tell * (this.telling === 'dark' ? 0.24 : 0.13) * (1 + 0.4 * wave(this.time, 1.2));
     if (this.telling) this._tellColor = this.telling === 'bright' ? 0xffd070 : 0x6a2fb0;
     for (const m of this.mats) {

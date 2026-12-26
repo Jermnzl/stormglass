@@ -200,7 +200,7 @@ export const FOES = {
   /* ---- chapter three, Tapersea ---- */
   wjuno: {
     sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 430, par: 27, rise: 3, tempo: [2.35, 1.8, 1.95],
-    intro: 'Juno wipes the rain off her face. At least she says it is rain. "Do not talk. Just fight me."',
+    intro: 'Juno wipes the rain off her face. At least she says it is rain. "Don\'t talk. Just fight me."',
     // the forge has little to fear from any of hers, so against it she has been up since before it got dark
     team: ({ starter, final }) => [
       ['shroudsail', starter === 'stokit' ? 29 : 27, { temper: 'spoiling', charm: 'gullfeather', moves: [starter === 'tollkin' ? 'scavenge' : 'longshadow', 'sailcut', 'stringtrap', 'loopdive'] }],
@@ -263,7 +263,7 @@ export const FOES = {
   },
   wjuno2: {
     sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 530, rematch: 32, tempo: [2.1, 2.25, 2.25],
-    intro: 'Juno looks at Cal, and then at you. "He is keeping score. I told him he is allowed to cheat for me."',
+    intro: 'Juno looks at Cal, and then at you. "He\'s keeping score. I told him he\'s allowed to cheat for me."',
     team: ({ final }) => [
       ['shroudsail', 31, { temper: 'headlong', charm: 'gullfeather' }],
       ['harkhare', 31, { temper: 'skittish', charm: 'coffinnail' }],
@@ -307,7 +307,7 @@ export const FOES = {
   /* ---- chapter four, the Eye ---- */
   hjuno: {
     sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 560, par: 34, rise: 3, tempo: [2.35, 1.8, 1.88],
-    intro: 'Juno looks you up and down. "I do not know you. I do not like that I nearly do. Fight me."',
+    intro: 'Juno looks you up and down. "I don\'t know you. I don\'t like that I nearly do. Fight me."',
     team: ({ starter, final }) => [
       ['shroudsail', 34, { temper: 'spoiling', charm: 'gullfeather', moves: [starter === 'tollkin' ? 'scavenge' : 'strikethrough', 'sailcut', 'stringtrap', 'loopdive'] }],
       ['kitewyrm', 34, { temper: 'feverish', moves: ['gustwheel', 'sunlance', 'loopdive', 'featherfall'] }],

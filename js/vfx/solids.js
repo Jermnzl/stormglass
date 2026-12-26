@@ -22,6 +22,8 @@ export const jag = (geo, amt, seed) => { const r = makeRng(seed), p = geo.attrib
 /** Crystal: six-sided shard standing on y = 0, height 1, leaning tip. */
 export function crystalGeo() { const g = new THREE.CylinderGeometry(.13, .19, .68, 6, 1).translate(0, .34, 0), t = new THREE.ConeGeometry(.13, .32, 6, 1).translate(0, .84, 0); const p = t.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .95) p.setX(i, p.getX(i) + .05); return flatUv(mergeColored([{ geo: g, color: 0xffffff }, { geo: t, color: 0xffffff }])); }
 export function flatUv(g) { g.computeVertexNormals(); const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) + .5; uv[i * 2 + 1] = p.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
+/** Rock salt: three cubes grown into each other, about 1 high, sitting on y = 0. */
+export const haliteGeo = () => flatUv(mergeColored([[.6, 0, .24, 0, .1, .3, .12], [.42, .3, .2, .16, .5, .9, .2], [.36, -.2, .52, -.1, .3, -.5, .5]].map(([s, x, y, z, a, b, c]) => ({ geo: new THREE.BoxGeometry(s, s, s), color: 0xffffff, matrix: xf(x, y, z, a, b, c) }))));
 export function splinterGeo() { return flatUv(new THREE.OctahedronGeometry(.5, 0).scale(.34, 1, .2)); }
 export function prismGeo() { return flatUv(new THREE.CylinderGeometry(.5, .5, 1, 3, 1).toNonIndexed()); }
 export function facetGeo() { return flatUv(new THREE.IcosahedronGeometry(1, 1)); }

@@ -6,6 +6,7 @@ import { movesB } from './moves-b.js';
 import { beyond } from '../core/yonder.js';
 import { Beams, Track } from './light.js';
 import { STATUS, Weather, Ties, telling, tellingAura, evolve, burst, ambientKit, arrive, depart, shift } from './states.js';
+import { LOOK, BEAT, Held } from './status.js';
 import { chime, ringing } from './chime.js';
 
 export const MOVE_FX = { ...movesA, ...movesB };        // chapter two's fourteen come with js/core/yonder.js
@@ -15,10 +16,9 @@ const pack = (k) => PACK[k] ||= (k === 'd' ? Promise.all([import('./moves-d.js')
 const scaleOf = (o) => Math.min(3.4, Math.max(.72, Math.max(o.height, o.radius * 1.7) * .95));
 
 export function createVfx(G) {
-  const fx = new Stage(G), weather = new Weather(fx), ties = new Ties(fx), beams = new Beams(fx), track = new Track(fx), loops = new Map(), body = { x: 0, y: 0, z: 0, s: 1 }, hazards = new Map();
-  const loop = (omen) => { let l = loops.get(omen); if (!l) loops.set(omen, l = { omen, id: null, tell: null, skin: null, st: {} }); return l; };
-  // the skin of a status sits under any stronger, short-lived skin and comes back when that one ends
-  const dress = (l, dt) => { const d = STATUS[l.id]; if (!d?.skin) return; const cur = fx.skins.get(l.omen); if (!l.skin || cur?.token !== l.skin.token || !cur.mode) { if (cur?.mode && cur.token !== l.tok) return; l.skin = fx.skin(l.omen, d.skin[0], d.skin[1], 1.7); if (!l.skin) return; l.skin = { token: l.skin.token, u: l.skin.u }; l.tok = l.skin.token; l.k = l.k || 0; } l.k = Math.min(1, (l.k || 0) + dt * 2); l.skin.u.uK.value = d.skin[2] * l.k; l.skin.u.uP.value.x = l.omen.root.position.y; l.skin.u.uP.value.z = d.skin[3]; };
+  const fx = new Stage(G), weather = new Weather(fx), ties = new Ties(fx), beams = new Beams(fx), track = new Track(fx), loops = new Map(), body = { x: 0, y: 0, z: 0, s: 1 }, hazards = new Map(), rot = new WeakMap();
+  const loop = (omen) => { let l = loops.get(omen); if (!l) loops.set(omen, l = { omen, id: null, tell: null, held: null, st: {} }); return l; };
+  const drop = (l) => { l.held?.end(); l.held = null; }, tidy = (l) => { if (!l.id && !l.tell && !l.held) loops.delete(l.omen); };
   let town = null; /* what the city needs, once its file has come: js/vfx/tapersea.js */ const city = () => { const M = beyond.lands3?.City ? beyond.lands3 : PACK.city; return (town ||= M?.City ? new M.City(fx) : null); };
   let marks = null, bog = false; /* the last thing that tied somebody down was mud, not string */ const marker = () => (marks ||= PACK.marks ? new PACK.marks.Marks(fx) : null);
   let asking = null, story = null; const tale = () => (story ||= beyond.Tale ? new beyond.Tale(fx) : null);
@@ -28,10 +28,12 @@ export function createVfx(G) {
     stage: fx,
     /** Plays one move. Also accepts aspect and mode ('bright' | 'dark') for legendstrike. Resolves when the action is readable as finished. */
     playMove(id, o = {}) { if (id === 'bogdown') bog = true; else if (id === 'stringtrap') bog = false; const late = !MOVE_FX[id] && !beyond.moves?.[id] && !beyond.movesC?.[id] && (Object.keys(LATE).find((k) => LATE[k].includes(id))); if (late) return pack(late).then(() => api.playMove(id, o), () => { o.onImpact?.(0); }); const fn = MOVE_FX[id] || beyond.moves?.[id] || beyond.movesC?.[id] || MOVE_FX.ram; const a = fx.act(o, fn); return a.promise.then(() => { if (!a.hit && !o.miss && a.o.onImpact && !a.wasCleared) a.o.onImpact(0); }); },
-    /** Hold (or with null, lift) a looping status look on an omen. */
-    status(omen, id) { if (!omen) return; if (id === 'charge') id = { glarion: 'noon', candelhart: 'wicks', saltmother: 'calling' }[omen.id] || id; const l = loop(omen); if (l.id === id) return; if (l.skin) { fx.unskin(fx.skins.get(omen), l.skin.token); l.skin = null; } l.id = STATUS[id] ? id : null; l.k = 0; l.st = {}; if (!l.id && !l.tell) loops.delete(omen); },
+    /** Hold (or with null, lift) a looping status look on an omen. level 1..5 = how far the salt rot has come; without it, as far as it was. */
+    status(omen, id, level) { if (!omen) return; if (id === 'charge') id = { glarion: 'noon', candelhart: 'wicks', saltmother: 'calling' }[omen.id] || id; const l = loop(omen); if (l.id === id && !l.held?.going) return tidy(l); if (LOOK[id]) { drop(l); if (id === 'saltrot') rot.set(omen, level || rot.get(omen) || 1); l.held = new Held(fx, omen, id, id === 'saltrot' ? rot.get(omen) : 1); } else l.held?.leave(); l.id = LOOK[id] || STATUS[id] ? id : null; l.st = {}; tidy(l); },
+    /** One moment of a status: how = 'on' | 'hurt' | 'stop' | 'off'. Call 'off' before status(omen, null), so that it can still see what is there. */
+    beat(omen, id, how) { const fn = BEAT[id]?.[how]; if (!omen || !fn) return; if (how === 'on') rot.delete(omen); const h = loops.get(omen)?.held, l = h?.id === id ? h : null; fx.act({ fromOmen: omen, toOmen: omen }, fn(l)); if (l && id === 'saltrot') rot.set(omen, l.level); },
     /** Lasting aura while a telling is active; null ends it. */
-    aura(omen, mode) { if (!omen) return; const l = loop(omen); l.tell = mode || null; if (!l.id && !l.tell) loops.delete(omen); },
+    aura(omen, mode) { if (!omen) return; const l = loop(omen); l.tell = mode || null; tidy(l); },
     /** Battle weather: squall, kingtide, glare, glassfall, fog, dust; null clears the sky. */
     weather(id, center) { weather.set(id, center); },
     /** Kite string round an omen for as long as it cannot be called back (stringtrap). */
@@ -54,7 +56,7 @@ export function createVfx(G) {
     /** onShow fires when the light opens: make the omen visible there. depart hides it at the end. */
     arrive(omen, aspect, onShow) { return fx.act({ fromOmen: omen, toOmen: omen }, arrive(aspect, onShow)).promise; }, depart(omen, aspect, fallen) { return fx.act({ fromOmen: omen, toOmen: omen }, depart(aspect, fallen)).promise; }, shift(omen, up, colour) { return fx.act({ fromOmen: omen, toOmen: omen }, shift(up, colour)).promise; },
     /** Call before disposing an omen. */
-    release(omen) { if (!omen) return; loops.delete(omen); ties.forget(omen); marks?.forget(omen); fx.forget(omen); },
+    release(omen) { if (!omen) return; const l = loops.get(omen); if (l) drop(l); omen.still = false; loops.delete(omen); rot.delete(omen); ties.forget(omen); marks?.forget(omen); fx.forget(omen); },
     burst(pos, aspect) { fx.act({ from: pos.clone(), to: pos.clone() }, burst(aspect)); },
     /** Low glass left on a side after shardfield; pass null to sweep it. */
     hazard(side, id, pos, r = 1.6) { const old = hazards.get(side); if (old) { fx.give(old); hazards.delete(side); } if (!id || !pos) return; const im = fx.take('shell:crystal:glass:30'), u = im.material.uniforms, T = TONE.glass; u.uC1.value.set(T[0]); u.uC2.value.set(T[1]); u.uC3.value.set(T[2]); u.uP.value.set(.05, 0, 0, 0); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), d = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); for (let i = 0; i < 18; i++) { const a = i * 2.39996, rr = r * (.75 + .35 * Math.sqrt(i / 18)), s = .2 + fx.rnd() * .24; const x = pos.x + Math.cos(a) * rr, z = pos.z + Math.sin(a) * rr; q.setFromUnitVectors(up, d.set(Math.cos(a) * .4, 1, Math.sin(a) * .4).normalize()); im.setMatrixAt(i, m.compose(d.set(x, fx.heightAt(x, z, pos.y) - .02, z), q, new THREE.Vector3(s, s, s))); } im.instanceMatrix.needsUpdate = true; hazards.set(side, im); },
@@ -73,10 +75,10 @@ export function createVfx(G) {
     get dt() { return fx.lastDt || 0; }, get busy() { return fx.acts.length; },
     update(dt) {
       dt = Math.min(dt, .05); fx.update(dt); const d = fx.lastDt; if (weather.base || G.region?.id === 'tapersea') weather.under(wet(), mid); weather.update(d); beams.update(d); track.update(d); story?.update(d); (G.region?.id === 'tapersea' ? city() : town)?.update(d); ties.update(d, fx.shared.uT.value); marks?.update(d);
-      for (const l of loops.values()) { const o = l.omen, r = o.root; if (!r.parent) { loops.delete(o); continue; } if (!r.visible || r.scale.x < .3) continue; body.x = r.position.x; body.y = r.position.y; body.z = r.position.z; body.s = scaleOf(o); if (l.id) { STATUS[l.id].tick(fx, o, body, d, fx.shared.uT.value, l.st); dress(l, d); } if (l.tell) tellingAura(fx, o, body, d, l.tell); }
+      for (const l of loops.values()) { const o = l.omen, r = o.root; if (!r.parent) { drop(l); loops.delete(o); continue; } if (!r.visible || r.scale.x < .3) { l.held?.show(false); continue; } body.x = r.position.x; body.y = r.position.y; body.z = r.position.z; body.s = scaleOf(o); const t = fx.shared.uT.value; if (l.held && !l.held.update(body, d, t)) { drop(l); tidy(l); } if (STATUS[l.id]) STATUS[l.id].tick(fx, o, body, d, t, l.st); if (l.tell) tellingAura(fx, o, body, d, l.tell); }
       fx.settle(); fx.p.flush();
     },
-    clear() { for (const s of [...hazards.keys()]) api.hazard(s, null); loops.clear(); ties.clear(); marks?.clear(); bog = false; weather.base = null; track.clear(); story?.stop(); town?.clear(); for (const a of fx.acts) a.wasCleared = true; fx.clear(); weather.set(null); weather.level = 0; if (weather.pend !== undefined) weather._swap(); },
+    clear() { for (const s of [...hazards.keys()]) api.hazard(s, null); for (const l of loops.values()) drop(l); loops.clear(); ties.clear(); marks?.clear(); bog = false; weather.base = null; track.clear(); story?.stop(); town?.clear(); for (const a of fx.acts) a.wasCleared = true; fx.clear(); weather.set(null); weather.level = 0; if (weather.pend !== undefined) weather._swap(); },
     dispose() { api.clear(); beams.dispose(); track.dispose(); story?.dispose(); town?.dispose(); fx.dispose(); },
   };
   return api;

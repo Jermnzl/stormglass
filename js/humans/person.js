@@ -126,7 +126,7 @@ export class HumanRig extends Rig {
     this.cur.promise = p; return p;
   }
   update(dt) {
-    this.hop = 0; const c = this.cur; for (const q in this.hold) this.hold[q].w = 0; if (this.face) this.face.lid = this.face.gape = 0; this.awake = 1; this.slack = 0; this.cutNow = this.cut; this.cut = false; super.update(dt); this.wasDt = dt || this.wasDt;
+    this.hop = 0; const c = this.cur; for (const q in this.hold) this.hold[q].w = 0; if (this.face) this.face.lid = this.face.gape = 0; this.awake = 1; this.slack = 0; this.glum = (this.glum || 0) + ((/sad|pain/.test(this.face?.expr) ? 1 : 0) - (this.glum || 0)) * (1 - Math.exp(-5 * (dt || 0))); this.cutNow = this.cut; this.cut = false; super.update(dt); this.wasDt = dt || this.wasDt;
     if (HOLD[c.name] && c.t >= HOLD[c.name] && c.done) { const f = c.done; c.done = null; f(); }
     if (this.face) { const n = this.cur.name; this.face.talking = n === 'talk' || !!this.talking; this.face.clipExpr = MOOD[n] === 'asleep' && this.face.lid < 0.6 ? null : MOOD[n] ?? null; this.face.update(dt); }
   }
@@ -339,12 +339,12 @@ function clips(r) {
     /** The player, in either look. */
     ready(b, t, w) {
       const k = -0.35 + 0.65 * ebb(17); stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
-      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); onHip(b, w);
+      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); if (r.glum > 0.01) hang(b, w, 'L', 0, 0.3); onHip(b, w * (1 - r.glum));
     },
-    /** Juno: weight thrown on one leg, fist on her hip, chin up. */
+    /** Juno: weight thrown on one leg, fist on her hip, chin up. Not when she is sad: then both arms hang (r.glum). */
     hip(b, t, w) {
-      const tap = habit(10.5, 2.3, 3), k = -0.7 + 0.25 * ebb(15) * (1 - tap); stand(b, w, k, { sway: 0.052, roll: 0.11, turn: 0.18, apart: 1.25, ahead: [0.12, -0.03], toes: [0.46, 0.18], heel: 0.24 * (1 - tap), lift: [-0.34 * tap * pos(S(r.time * PI2 * 2.8)), 0] }); glance(b, w); add(b.chest, -0.05 * w); add(b.head, -0.05 * w, 0.05 * w, 0.06 * w);
-      hang(b, w, 'L', 0.03 * ebb(8.3), 0.36, 0.03); rest('R', w, 'hips', on('R', belt - 0.02 * size, 1.35, 0.016), [0.9, 0.1, -0.55], [-0.2, -0.6, 0.78], [-0.05, 0.8, 0.55]); hand(b, w, 'R', 0.92);
+      const tap = habit(10.5, 2.3, 3), k = -0.7 + 0.25 * ebb(15) * (1 - tap); stand(b, w, k, { sway: 0.052, roll: 0.11, turn: 0.18, apart: 1.25, ahead: [0.12, -0.03], toes: [0.46, 0.18], heel: 0.24 * (1 - tap), lift: [-0.34 * tap * pos(S(r.time * PI2 * 2.8)), 0] }); glance(b, w); const g = r.glum; add(b.chest, (-0.05 + 0.11 * g) * w); add(b.neck, 0.06 * g * w); add(b.head, (-0.05 + 0.13 * g) * w, 0.05 * w, 0.06 * w);
+      hang(b, w, 'L', 0.03 * ebb(8.3), 0.36, 0.03); if (g > 0.01) hang(b, w, 'R', 0, 0.3); rest('R', w * (1 - g), 'hips', on('R', belt - 0.02 * size, 1.35, 0.016), [0.9, 0.1, -0.55], [-0.2, -0.6, 0.78], [-0.05, 0.8, 0.55]); hand(b, w, 'R', 0.92 - 0.56 * g);
     },
     /** Mother Oda: hands folded over the apron, head on one side. */
     clasp(b, t, w) {

@@ -84,7 +84,7 @@ export function createSky(G, U, group) {
           float up = max(h, .02); vec2 P = d.xz / (up + .16), W = vec2(P.x * .80 + P.y * .60, P.y * .80 - P.x * .60); vec2 uv = vec2(W.x * .030 + uTime * .0016, W.y * .085 + uTime * .0010);
           vec4 a = N(uv), b = N(uv * vec2(2.7, 2.1) + 3.7 + a.rg * .10), e = N(uv * vec2(7., 5.) + a.g * .2 + vec2(uTime * .002, 0.)); float dens = a.r * .52 + b.g * .30 + e.b * .18, roll = fract(W.y * .42 + (a.g - .5) * 2.6 + (b.r - .5) * .8), belly = smoothstep(.0, .55, roll) * (1. - smoothstep(.55, 1., roll));
           float far = smoothstep(.02, .20, h), cover = mix(1., 1. - smoothstep(.38, .46, dens), uTold); // told: only a few rags left
-          float seam = smoothstep(.545, .60, dens) * (1. - .75 * uRain); vec3 cl = mix(uShade, mix(uShade, uLit, .55), belly); cl = mix(cl, uLit, smoothstep(.72, .95, roll) * smoothstep(.40, .56, dens) * .55); cl = mix(cl, mix(uShade, uTop, .5), smoothstep(.46, .34, dens) * .5);
+          float seam = smoothstep(.545, .60, dens) * (1. - .75 * uRain); vec3 cl = mix(uShade, mix(uShade, uLit, .55), belly); cl = mix(cl, uLit, smoothstep(.72, .92, roll) * (1. - smoothstep(.92, 1., roll)) * smoothstep(.40, .56, dens) * .55); cl = mix(cl, mix(uShade, uTop, .5), smoothstep(.46, .34, dens) * .5);
           vec3 gap = mix(mix(uHor, uMid, .35) * 1.10, uMid, smoothstep(.1, .5, h)) + uSunCol * .16 * smoothstep(.2, 1., sd) * uDay; cl = mix(cl, gap, seam * .85);
           // the city shines up at it: amber pools on the bellies, strongest low down over the roofs
           float g = town * smoothstep(.95, .12, h) * (.45 + .75 * belly) * (.55 + .9 * smoothstep(.42, .58, b.g)); cl += uAmber * g * .34 * (1. - .82 * uDay) * shut;
@@ -97,7 +97,7 @@ export function createSky(G, U, group) {
           c += uAmber * town * smoothstep(.16, -.02, h) * .30 * (1. - .85 * uDay) * shut; }
         // the Long Storm far out in the south and west: a wall with its feet in the sea
         { float west = smoothstep(-.10, .12, .16 - abs(fract(az - .36 + .5) - .5)), top = .075 + .05 * N(vec2(az * 3., .5)).r + .012 * N(vec2(az * 40., .2)).b; float wall = west * smoothstep(top + .012, top - .004, h); vec3 s = mix(uShade, vec3(.03, .035, .07), .45); s += vec3(.60, .62, 1.) * uFlash * smoothstep(.12, .0, abs(fract(az - uBolt.x + .5) - .5)); c = mix(c, mix(s, uHor, smoothstep(.10, -.01, h) * .55), wall * .85 * (1. - uFog)); }
-        if (uFlash > .02) { float x = fract(az - uBolt.x + .5) - .5 + (N(vec2(h * 3.1, uBolt.y)).g - .5) * .035 + (N(vec2(h * 14., uBolt.y + .3)).g - .5) * .008; c += vec3(.86,.88,1.) * step(abs(x), .0011 * (1.2 - h * 3.)) * step(h, .20) * step(0.0, h) * step(.35, uFlash) * (1. - uFog); }
+        if (uFlash > .02) { float x = fract(az - uBolt.x + .5) - .5 + (N(vec2(h * .5, uBolt.y)).g - .5) * .05 + (N(vec2(h * 2.6, uBolt.y + .3)).g - .5) * .006; c += vec3(.86,.88,1.) * step(abs(x), .0011 * (1.2 - h * 3.)) * step(h, .20) * step(0.0, h) * step(.35, uFlash) * (1. - uFog); }
         c = mix(c, uHor, max(smoothstep(.030, -.02, h), uFog * smoothstep(.9, .1, h) * .92));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>

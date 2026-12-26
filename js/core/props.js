@@ -91,7 +91,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
 
   /** Put somebody on the floor you could stand on there, clear of anything solid. The story hands out a new point only when something may have changed. */
   function stand(n, pos, p) {
-    if (n.e.fixed) { const moved = Math.hypot(pos.x - n.at.x, pos.z - n.at.z) > 0.5; n.pos = pos; n.at.set(pos.x, pos.y, pos.z); n.home = pos.ry ?? n.e.yaw; if (moved) n.root.rotation.y = n.home; return; }      // exactly where the story puts them, walls or no walls: Blott in his window
+    if (n.e.fixed || pos.fixed) { const moved = Math.hypot(pos.x - n.at.x, pos.z - n.at.z) > 0.5; n.pos = pos; n.at.set(pos.x, pos.y, pos.z); n.home = pos.ry ?? n.e.yaw; if (moved) n.root.rotation.y = n.home; return; }      // exactly where the story puts them, walls or no walls: Blott in his window
     spot.set(pos.x, pos.y + 0.3, pos.z); const g = G.world.resolve(spot, n.e.kind === 'npc' ? 0.28 : 0.05, -1); let floor = g.ground; if (Math.hypot(spot.x - pos.x, spot.z - pos.z) > 1.6) { spot.set(pos.x, pos.y, pos.z); floor = pos.y; } /* behind a shut gate: Posy waits up at her lamp before the stair is open */ const far = Math.hypot(spot.x - n.at.x, spot.z - n.at.z);
     n.pos = pos; n.at.set(spot.x, floor, spot.z); n.home = n.e.kind === 'npc' ? pos.ry ?? n.e.yaw : n.e.yaw;
     if (far > 0.5) { n.turn = n.hold = n.sx = n.sz = 0; n.round = false; const dx = p.x - n.at.x, dz = p.z - n.at.z; n.root.rotation.y = n.e.kind === 'npc' && Math.hypot(dx, dz) < CLOSE ? Math.atan2(dx, dz) : n.home; }

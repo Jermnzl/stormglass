@@ -37,7 +37,7 @@ export function createBattleUI(kit) {
     { const name = mon.stats ? displayName(mon) : mon.name || OMENS[mon.id].name; if (side === 'foe' && p.id === mon.id && parts(side) > 1) rename(p, name); else { p.id = mon.id; p.part = 1; p.name = name; p.el.classList.remove('risen'); clear(p.nm, name); } } clear(p.lv, mon.rare && h('span.lit', { svg: icon('star') }), `Lv ${mon.level}`); p.tube.set(mon.hp / max); clear(p.num, `${mon.hp}/${max}`); fit(p);
     clear(p.asp, (aspects || OMENS[mon.id].aspects).map((a) => kit.aspect(a))); status(side, mon.status); if (p.xp) p.xp.set(typeof mon.xp === 'number' && mon.stats ? xpProgress(mon) : mon.xp || 0); lineup(side);
   }
-  function status(side, id) { const s = STATUS[id]; clear(plates[side].st, s ? h('span.inkstamp', s.name) : ''); }
+  function status(side, id) { const s = STATUS[id]; clear(plates[side].st, s ? h('span.inkstamp.st-' + id, h('i', { svg: icon(id), 'aria-hidden': true }), s.name) : ''); }
   function telling(side, mode) { told[side] = mode; plates[side].el.classList.toggle('bright', mode === 'bright'); plates[side].el.classList.toggle('dark', mode === 'dark'); }
   async function hp(side, to, max) {
     const p = plates[side], from = p.hp; p.hp = to; p.max = max || p.max; if (to < from) { p.el.classList.remove('hit'); void p.el.offsetWidth; p.el.classList.add('hit'); }

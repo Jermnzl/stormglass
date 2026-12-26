@@ -6,6 +6,7 @@ import { createBattle } from './engine.js';
 import { Director } from './scene-camera.js';
 import { makeOmen, loadOmens } from '../creatures/index.js';
 import { OMENS, lookOf } from '../data/omens.js';
+import { STATUS } from '../data/conditions.js';
 import { MOVES } from '../data/moves.js';
 import { floorAt } from '../core/ground.js';
 import { hang } from '../vfx/chime.js';
@@ -88,8 +89,11 @@ export function createBattleScene(G) {
   function harm(e, i = 0) { // one damage event landing: numbers, plate, and a flinch if a move did it
     const m = model[e.side], v = view[e.side]; if (v) v.hp = e.hp; const p = ui().hp(e.side, e.hp, e.max); if (!m) return p; if (e.amount > 0) word(m, String(e.amount), e.crit ? 'crit' : e.eff < 1 ? 'weak' : 'hit');
     if (e.source === 'move' || !e.source) { m.flash(e.crit ? 0xfff2b0 : 0xffffff, .22); m.play('hurt'); if (acting?.aspect) sfx('hit_' + acting.aspect, { pitch: 1 + i * .06, vol: .8 }); sfx(e.crit ? 'crit' : e.eff > 1 ? 'strong' : e.eff < 1 ? 'weak' : 'hit', { pitch: 1 + i * .05, vol: .8 }); if (e.crit) { G.vfx.lines(.3, .7); cam.punch(.14); } }
-    else { m.flash(0xc8402f, .2); G.vfx.burst(chest(m), HARM[e.source] || 'fang'); sfx('weak'); } return p;
+    else { m.flash(0xc8402f, .2); if (e.source === 'status' && v?.status) G.vfx.beat(m, v.status, 'hurt'); else G.vfx.burst(chest(m), HARM[e.source] || 'fang'); sfx('weak'); } return p;
   }
+
+  /** The engine only says it when a status costs somebody the turn: find out who, and show it. */
+  function halted(text) { for (const side of ['mine', 'foe']) { const v = view[side], end = STATUS[v?.status]?.stop?.replace('{x}', ''), m = model[side]; if (!end || !m || !text?.endsWith(end)) continue; const both = view[other(side)]?.status === v.status, name = view.mine?.name || OMENS[view.mine?.id]?.name; if (both && (text.toLowerCase() === (name + end).toLowerCase()) !== (side === 'mine')) continue; if (cam.actors[side]) shoot('impact', side); G.vfx.beat(m, v.status, 'stop'); return; } }
 
   // ---------------------------------------------------------------- event players
   const EV = {
@@ -97,14 +101,14 @@ export function createBattleScene(G) {
       const sun = model.foe?.id === 'glarion', stuff = sun ? 'ember' : 'glass';
       if (e.phase === 2 && model.foe) { G.vfx.lines(.9, .9, sun ? 0xfff0c0 : 0xbffcf0); G.vfx.flash(sun ? 0xfff6dc : 0xe2ffff, .3, .6); G.vfx.shake(.22, .9); shoot('hero', 'foe'); acting = null; cry(model.foe.id); model.foe.play('energy'); G.vfx.burst(chest(model.foe), stuff); }
       if (e.charge && model.foe) { if (e.broken) { G.vfx.status(model.foe, view.foe?.status || null); G.vfx.burst(chest(model.foe), 'glass'); G.vfx.shake(.12, .4); sfx('hit_glass'); shoot('impact', 'foe'); } else { shoot('hero', 'foe'); model.foe.play('energy'); G.vfx.status(model.foe, 'charge'); G.vfx.mood(sun ? 0x0d0612 : 0x061c30, sun ? 3 : 2.4, .9); sfx('cast_' + stuff); } }
-      const p = ui().message(e.text); // lines that announce something run underneath it
+      halted(e.text); const p = ui().message(e.text); // lines that announce something run underneath it
       if (next && ['move', 'telling', 'send', 'recall', 'chime', 'faint', 'evolve'].includes(next.t)) { if (next.t === 'move' && next.move !== 'quakewave') { command(next.side); if (model[next.side]) cry(view[next.side]?.id); } await wait(next.t === 'move' ? .42 : .3); } else await p;
     },
     async send(e) {
       const boss = !!e.boss, wild = boss || b.state.kind === 'wild' && e.side === 'foe', first = !view[e.side]; view[e.side] = { ...(e.mon || {}), id: e.omen, index: e.index, boss }; const snap = e.mon || b.state[e.side].party[e.index], m = put(e.side, e.omen, snap.rare); m.root.visible = false; if (e.part) { m.setPart?.(1, true); if (e.part > 1) m.setPart?.(2); } if (!wild) command(e.side);
       if (wild) { m.root.visible = true; if (boss) shoot('hero', 'foe', { orbit: .12, off: .35, pitch: -.24, fov: 58 }); else shoot('meet', 'foe'); m.play('appear'); cry(e.omen); if (snap.rare) { G.vfx.burst(chest(m), 'dawn'); sfx('shard', { vol: .8 }); } G.vfx.stage?.focus.copy(chest(m)); G.vfx.lines(boss ? 1.1 : .45, .42, boss ? 0xbfeef0 : 0xffffff); if (boss) { G.vfx.shake(.2, 1.1); G.vfx.mood(0x061c30, 2.4, .9); } sfx(boss ? 'thunder' : 'cast_' + aspectOf(e.omen), { vol: .6 }); await wait(boss ? 2 : first ? 1.15 : .8); }
       else { shoot('meet', e.side); sfx('send'); await G.vfx.arrive(m, aspectOf(e.omen), () => { m.root.visible = true; m.play('appear'); cry(e.omen); }); await wait(.3); }
-      ui().refresh(e.side, snap); G.vfx.status(m, snap.status || null); if (b.hazards[e.side]) G.vfx.hazard(e.side, b.hazards[e.side], spots[e.side], m.radius + .9);
+      ui().refresh(e.side, snap); G.vfx.status(m, snap.status || null, b.state[e.side].party[e.index]?.statusTurns); if (b.hazards[e.side]) G.vfx.hazard(e.side, b.hazards[e.side], spots[e.side], m.radius + .9);
     },
     async recall(e) { const m = model[e.side]; if (!m) return; shoot('meet', e.side); sfx('recall'); G.vfx.status(m, null); G.vfx.aura(m, null); await G.vfx.depart(m, aspectOf(m.id)); lift(e.side); },
     async move(e, next, events, i) {
@@ -115,7 +119,7 @@ export function createBattleScene(G) {
     },
     async damage(e) { if (cam.actors[e.side]) shoot('impact', e.side); await wait(.12); await harm(e); await wait(.18); },
     async heal(e) { const m = model[e.side]; if (view[e.side]) view[e.side].hp = e.hp; if (m) { word(m, '+' + e.amount, 'heal'); G.vfx.ambient.sparkle(chest(m), 0x9ff0c8, 10); m.flash(0x9ff0c8, .35); } sfx('heal'); await ui().hp(e.side, e.hp, e.max); },
-    async status(e) { const m = model[e.side]; if (view[e.side]) view[e.side].status = e.status; ui().status(e.side, e.status); if (!m) return; if (e.status) { shoot('impact', e.side); sfx('status'); G.vfx.burst(chest(m), { scorch: 'ember', jolt: 'storm', saltrot: 'gloom', drowse: 'dawn', vitrify: 'glass', daze: 'echo' }[e.status] || 'gloom'); } G.vfx.status(m, e.status || null); await wait(e.status ? .45 : .15); },
+    async status(e) { const m = model[e.side], was = view[e.side]?.status; if (view[e.side]) view[e.side].status = e.status; ui().status(e.side, e.status); if (!m) return; if (e.status) { shoot('impact', e.side); sfx('status'); G.vfx.beat(m, e.status, 'on'); } else G.vfx.beat(m, was, 'off'); G.vfx.status(m, e.status || null); await wait(e.status ? .45 : .15); },
     async stage(e, next) { const m = model[e.side]; if (!m) return; word(m, `${STAT[e.stat] || e.stat} ${e.delta > 0 ? 'up' : 'down'}${Math.abs(e.delta) > 1 ? ' sharply' : ''}`, e.delta > 0 ? 'heal' : 'weak'); if (next?.t === 'stage') { await wait(.16); return; } sfx(e.delta > 0 ? 'buff' : 'debuff'); await Promise.race([G.vfx.shift(m, e.delta > 0), wait(.55)]); },
     async weather(e) { storm = e.id === 'dust'; light(model.mine); light(model.foe); shoot('wide'); G.vfx.weather(e.id || null, spots.center); if (e.id) sfx({ squall: 'thunder', kingtide: 'splash', glassfall: 'cast_glass', glare: 'cast_dawn', fog: 'cast_gale' }[e.id] || 'cast_gale'); await wait(e.id ? .8 : .35); },
     async hazard(e) { b.hazards[e.side] = e.id || null; G.vfx.hazard(e.side, e.id || null, spots[e.side], (model[e.side]?.radius || .5) + .9); await wait(.25); },

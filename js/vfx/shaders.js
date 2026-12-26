@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const HEAD = `
 precision highp float;
-uniform sampler2D uNoise, uMap; uniform float uT, uK, uA; uniform vec3 uC1, uC2, uC3; uniform vec4 uP;
+uniform sampler2D uNoise, uMap; uniform float uT, uK, uA; uniform vec3 uC1, uC2, uC3; uniform vec4 uP, uFace; uniform float uKick; /* the last two: skins only */
 varying vec2 vUv; varying vec3 vN, vV, vW; varying float vI;
 #define TAU 6.2831853
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -138,10 +138,33 @@ export const SHELL_MODES = {
   sheet: `float n = nz(vW.xz * .16 + uT * .03).g, m = nz(vW.xz * .11 - uT * .02).r; float r = length(vUv - .5) * 2.; col = mix(uC3, uC1, st(.45, m)); col = mix(col, uC2, 1. - st(.07, n)); a = .62 + .3 * (1. - st(.07, n)); a *= 1. - smoothstep(.72, 1., r + (m - .5) * .2); a *= uK;`,
 };
 
+// ---- cards: small instanced pictures that face the lens (js/vfx/status.js, `card`). id = which of them, k = how far through its life
+const CARD = 'float id = floor(vI), k = fract(vI); vec2 p = vUv * 2. - 1.; float r = length(p);\n';
+export const CARD_MODES = {
+  // one lick of flame, foot at y = 0: white heart, yellow, orange, a dark lip; it lets go of the body and burns out from the foot up
+  lick: `float n = nz(vec2(p.x * .24 + id * .31, y * .36 - uT * .8)).r - .5, sw = sin(y * 3.6 - uT * 6.5 + id * 2.1), sd = mod(id, 2.) * 2. - 1.; float X = p.x + sw * .34 * y * y + n * .5 * y, w = .98 * sqrt(min(1., y * 5. + .12)) * pow(max(1. - y, 0.), .85), d = abs(X) / max(w, .001);
+    float Y = y * 1.55, X2 = p.x - sd * (.42 + .3 * y) + sw * .2 * y, d2 = abs(X2) / max(.5 * sqrt(min(1., Y * 5. + .1)) * pow(max(1. - Y, 0.), .8), .001); d = min(min(d, d2) + n * .5 * y + max(0., (k - .5) * 1.9 - y) * 5., 3.);
+    a = 1. - st(1., d); col = mix(vec3(1.), uC2, st(.16, d + y * .9)); col = mix(col, uC1, st(.52, d + y * .5)); col = mix(col, uC3, st(.8, d));`,
+  // a dream on its way up: a film of lilac, a hard rim, one gleam, and an eye asleep in it; at the end the rim flies apart
+  dream: `p += .04 * vec2(sin(uT * 2.6 + id * 2.), cos(uT * 2.2 + id * 3.)) * (1. + p.yx); r = length(p); float an = atan(p.y, p.x) / TAU, pop = smoothstep(.9, 1., k), R = .74 + .22 * pop; float rim = abs(r - R) / (.13 * (1. - pop * .7)); float lid = abs(p.y + .2 - .78 * p.x * p.x) * .8 + step(.5, abs(p.x)) * 9.; lid = min(lid, .02 + min(seg(p, vec2(0., -.2), vec2(0., -.36)), min(seg(p, vec2(-.28, -.13), vec2(-.38, -.27)), seg(p, vec2(.28, -.13), vec2(.38, -.27)))));
+    float film = 1. - st(R, r), eye = (1. - st(.07, lid)) * (1. - step(.001, pop)), gl = (1. - st(.075, abs(r - .53))) * step(abs(an - .34), .075); a = film * .42 * (1. - pop); col = mix(uC1, uC2, st(-.1, p.y + p.x * .5) * .35); col = mix(col, uC3, eye); a = max(a, eye); float e = (1. - st(1., rim)) * mix(1., step(.42, fract(an * 7. + id * .3)), step(.001, pop)); col = mix(col, mix(uC2, uC3, st(.62, rim)), e); a = max(a, e); col = mix(col, vec3(1.), gl); a = max(a, gl * (1. - pop));`,
+  // one of our letters, snapped in two: the halves slide apart and come back, and never quite meet; P.x = how far apart
+  glyph: `vec2 N = vec2(.5, .866); float g = uP.x * (.65 + .35 * sin(uT * 3. + id * 1.7)), cut = dot(p, N) + sin(p.x * 8. + id * 2.) * .06, sd = cut > 0. ? 1. : -1.; vec2 q = p - N * sd * g + vec2(N.y, -N.x) * sd * g * .8; float on = step(0., (dot(q, N) + sin(q.x * 8. + id * 2.) * .06) * sd), ink = 0.; vec4 m = vec4(0.); float cell = 14. + mod(id, 4.); vec2 at = vec2(mod(cell, 8.), floor(cell / 8.));
+    for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : (i < 3 ? vec2(float(i * 2 - 3), 0.) : vec2(0., float(i * 2 - 7))) * .15; vec2 u = (q + o) * .55; if (max(abs(u.x), abs(u.y)) > .49) continue; vec4 h = textureLod(uMap, (at + vec2(u.x + .5, .5 - u.y)) / vec2(8., 4.), 0.); if (i == 0) m = h; ink = max(ink, h.r); }
+    ink = st(.4, ink) * on; float f = st(.4, m.r) * on; a = max(ink, f) * (1. - k); col = mix(uC3, mix(mod(id, 2.) > .5 ? vec3(1., .69, .25) : uC1, uC2, st(.5, m.g)), f);`,
+};
+for (const m in CARD_MODES) SHELL_MODES[m] = CARD + CARD_MODES[m];
+Object.assign(SHELL_MODES, {
+  // rock salt: flat faces, white on top, green-grey at the side, olive in the shade
+  salt: `vec3 L = normalize(vec3(.35, .85, .4)); float l = dot(n3, L) * .5 + .5; col = mix(mix(uC3, uC1, .4), uC1, st(.4, l)); col = mix(col, mix(uC1, uC2, .6), st(.62, l)); col = mix(col, uC2, st(.8, l)); float g = fract(dot(vW, vec3(1.7, 1.1, 1.3)) * 1.4); col = mix(col, vec3(1.), line(g - .5, .06) * st(.42, l));`,
+});
+
 // ---- ribbons. vUv.x = 0..1 along, vUv.y = -1..1 across, vI = strand 0..1; uP.xy = visible tail and head
 const RIB = 'float u = vUv.x, s = vUv.y, d = abs(s); float vis = step(uP.x, u) * step(u, uP.y);\n';
 export const RIBBON_MODES = {
   bolt: `d = abs(s); a = (1. - st(.97, d)) * vis; col = mix(uC2, uC1, st(.36, d)); col = mix(col, uC3, st(.7, d));`,
+  // the same, small, on a body: more yellow than white, and a broad dark edge, so that it is still there on pale sand
+  arc: `a = (1. - st(.97, d)) * vis; col = mix(uC2, uC1, st(.2, d)); col = mix(col, uC3, st(.56, d));`,
   water: `float n = nz(vec2(u * uP.z - uT * 1.7, s * .22 + vI * .3)).r, m = nz(vec2(u * uP.z * 1.7 - uT * 2.6, s * .35)).r; float e = d + (n - .5) * .34; a = (1. - st(.86, e)) * vis; col = mix(uC1, uC3, st(.15, -s + (n - .5) * .5)); col = mix(col, uC2, st(.66, m + (s > 0. ? .12 : -.1))); col = mix(col, uC2, line(s - .42 + (n - .5) * .3, .07)); col = mix(col, uC3 * .7, st(.74, e));`,
   trail: `float k = clamp((u - uP.x) / max(uP.y - uP.x, .001), 0., 1.); float w = k * (2. - k); float n = nz(vec2(u * uP.z, vI + s * .2)).b; float e = d / max(w, .001) + (1. - k) * n * .7; a = (1. - st(1., e)) * vis; col = mix(uC2, uC1, st(.42, e)); col = mix(col, uC3, st(.8, e));`,
   thread: `float w = .55 + .45 * sin(u * 40. - uT * 9. + vI * 20.); a = (1. - st(.5 * w + .3, d)) * vis; col = mix(uC2, uC1, st(.36, d)); add = .25;`,
@@ -159,6 +182,7 @@ export const RIBBON_MODES = {
 
 // ---- body skins: drawn over a live omen, revealed from the feet up. y01 = 0 at the feet, 1 at the crown
 const SKIN = 'float y01 = (vW.y - uP.x) / max(uP.y, .01); vec3 n3 = normalize(vN); float fc = abs(dot(n3, normalize(vV))), rim = 1. - fc; vec2 q = vec2(vW.x + vW.z * .7, vW.y) / max(uP.y, .01); float n = nz(q * .55 + uP.w).r; float lv = uK * 1.35 - .18 - y01 + (n - .5) * .28; float inside = st(0., lv);\n';
+const FACE = 'float face = uFace.w > 0. ? st(uFace.w, distance(vW, uFace.xyz) + (n - .5) * .5 * uFace.w) : 1.;\n';
 export const SKIN_MODES = {
   ink: `float drip = nz(vec2(q.x * 1.6, q.y * .2 + uT * .06)).b; col = mix(uC3, uC1, st(.62, rim)); col = mix(col, uC2, st(.84, rim)); col = mix(col, uC1 * .8, line(drip - .8, .04)); col = mix(col, uC2, 1. - st(.045, lv)); a = inside * uP.z;`,
   gold: `float w = line(fract(y01 * 3. - uT * .9) - .5, .06); col = mix(uC1, uC2, st(.5, rim)); a = inside * (.32 + .5 * st(.6, rim) + w * .5); col = mix(col, uC2, w); float e = (1. - st(.06, lv)) * inside; col = mix(col, vec3(1.), e); a = max(a, e) * uP.z; add = .35;`,
@@ -170,6 +194,20 @@ export const SKIN_MODES = {
   // light caught on the edges of a body that stands in the dark; it only ever adds. P.z = strength
   lit: `float top = n3.y * .5 + .5, e = st(.56, rim + (top - .5) * .26); col = mix(uC1, uC2, st(.76, rim)) * e + uC1 * (.07 + .09 * st(.6, top)) * (1. - e); a = uP.z * clamp(uK, 0., 1.); add = 1.;`,
   crust: `float c = nz(q * 1.7 + uP.w).g; col = mix(uC1, uC2, st(.28, c)); col = mix(col, uC3, 1. - st(.07, c)); a = inside * st(.4, nz(q * .9).r + (1. - y01) * .4) * uP.z;`,
+  // ---- what the six statuses paint on a body (js/vfx/status.js). uFace = a ball round the face that stays as it is, uKick = 1..0 after a blow
+  // burnt: char in patches, its cracks still alight, an ember edge that eats its way on
+  char: FACE + `float m = nz(q * .62 + uP.w).r + (.45 - y01) * .3 + uKick * .16, d = m - .46, c = nz(q * 1.35 + uP.w).g, h = .5 + .5 * sin(uT * 2.6 + n * 16.) + uKick; col = mix(uC3, uC1, 1. - st(.09 + .07 * h, c)); col = mix(col, uC2, 1. - st(.05 * h, c)); col = mix(col, uC1, 1. - st(.1, d)); col = mix(col, uC2, 1. - st(.04, d)); a = inside * st(0., d) * face; float g = inside * st(.66, rim) * (1. - a); col = mix(col, uC1, g); a = max(a, g * .75) * uP.z;`,
+  // numb: a jagged line of light climbs the body again and again and the edges fizz
+  numb: FACE + `float z = abs(fract(q.x * 2.3 + .2) - .5) * .42, f = abs(fract(y01 * 1.1 + z - uT * .6) - .5), b = 1. - st(.05 + uKick * .1, f), b2 = 1. - st(.105 + uKick * .16, f), j = st(.42, nz(vec2(q.y * .8 + floor(uT * 9.) * .37, q.x * .5)).a + uKick); float e = st(.6, rim) * j; col = mix(uC3, uC1, max(st(.4, b2), e)); col = mix(col, uC2, max(b, st(.82, rim) * j)); a = max(max(b2, b), max(e, .44)) * mix(.3, 1., face) * clamp(uK, 0., 1.) * uP.z;`,
+  // salt rot: a cracked pan of dirty salt that creeps up the body behind a white lip, with spots of it further on
+  rot: FACE + `float c = nz(q * 1.7 + uP.w).g, c2 = nz(q * 3.6 + uP.w).g, g = nz(q * 1.9 + .3).a; col = mix(uC1 * .7, uC1, st(.36, g)); col = mix(col, mix(uC1, uC2, .8), st(.36, c) * st(.4, g)); col = mix(col, uC1 * .62, (1. - st(.09, c2)) * st(.3, c)); col = mix(col, uC3, 1. - st(.13, c)); float w = 1. - st(.035, lv); col = mix(col, uC2, w * inside); float o = st(.79, nz(q * 1.05 + .4).r) * st(-.42, lv) * (1. - inside); col = mix(col, mix(uC2, uC1, st(.9, nz(q * 1.05 + .4).r)), o); a = max(inside, o) * face * uP.z;`,
+  // asleep: a blanket of night drawn up over the body, with small stars in it; its hem rises and falls with the breath (uK = how high it lies)
+  dusk: FACE + `float h = y01 - uK + .028 * sin(q.x * 10. + uT * .9) + .016 * sin(q.x * 23. - uT * 1.2); vec2 g = q * 6.5; g.y -= uT * .07; vec2 id = floor(g), f = fract(g) - .5; float s = h1(dot(id, vec2(7.31, 3.17))); f -= (vec2(h1(s * 9.), h1(s * 5.)) - .5) * .4; float t = (.6 + .4 * sin(uT * 1.9 + s * 40.)) * step(.5, s), ar = abs(f.x * f.y) * 26. + length(f) * 2.7; float star = 1. - st(.95 * t, ar); col = mix(uC3, uC1, st(-.2, h) * .55 + st(.6, rim) * .45); col = mix(col, vec3(1., .96, .8), star * step(.01, t)); float hem = 1. - st(.03, abs(h + .03)); col = mix(col, uC2, hem); a = (1. - st(0., h)) * mix(.82, 1., max(star, hem)) * face * uP.z;`,
+  // glazed: the body cut into flat faces of stormglass, bright along every edge; a sheen goes over it, and after a blow it is full of cracks
+  glaze: FACE + `vec3 w = n3 * 1.55 + (vec3(nz(q * .5 + uP.w).r, nz(q * .5 + uP.w + .4).r, n) - .5) * .5, cl = floor(w + .5), f = normalize(cl + n3 * .12), ed = abs(fract(w) - .5); float l = dot(f, normalize(vec3(.4, .8, .45))) * .5 + .5, e = min(ed.x, min(ed.y, ed.z)), fw = 1. - st(.035, e); col = mix(uC3, uC1, st(.34, l + h1(dot(cl, vec3(1.3, 2.7, 4.1))) * .22)); col = mix(col, mix(uC1, uC2, .55), st(.72, l)); col = mix(col, uC2, st(.93, l)); col = mix(col, uC2, fw * .9);
+    float g = fract(q.x * .42 + q.y * .6 - uT * .26 - uKick * .9), sh = max(line(g - .5, .035), line(g - .57, .012)); col = mix(col, vec3(1.), sh); float c = 1. - st(.07 * uKick + .001, nz(q * .75 + uP.w).g); c *= step(.02, uKick); col = mix(col, vec3(1.), c); col = mix(col, uC2, st(.74, rim)); float lip = (1. - st(.09, lv)) * step(lv, .2); col = mix(col, vec3(1.), lip); a = inside * mix(.42, .84, max(face, max(max(fw, sh), c))) * uP.z;`,
+  // seeing double: the outline of the body stands beside it (P.w = how far, in metres), behind it, and swings from one side to the other
+  twin: `float e = line(fract(vW.y * 5. / max(uP.y, .6) - uT * .7) - .5, .1); col = mix(uC1, uC3, e * .35); col = mix(col, uC2, st(.52, rim)); a = clamp(uK, 0., 1.) * mix(.62, .95, st(.52, rim)) * uP.z;`,
 };
 
 // ---- full-screen overlay
@@ -249,6 +287,9 @@ const V_SHELL = VCOMMON + `void main(){ vUv = uv; vI = 0.; vec4 p = vec4(positio
   #endif
   #ifdef USE_INSTANCING
     p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+    #ifdef CARD
+      vI = float(gl_InstanceID) + clamp(length(instanceMatrix[2].xyz), .004, .99); /* flat pictures have no use for their depth: it carries their age */
+    #endif
   #endif
   vec4 w = modelMatrix * p; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const V_SKIN = VCOMMON + `uniform float uPuff;
@@ -260,7 +301,11 @@ void main(){ vUv = vec2(0.); vI = 0.; vec4 p = vec4(position, 1.); vec3 n = norm
   #ifdef USE_INSTANCING
     p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
   #endif
-  vec4 w = modelMatrix * p; vN = normalize(mat3(modelMatrix) * n); w.xyz += vN * uPuff; vW = w.xyz; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vec4 w = modelMatrix * p; vN = normalize(mat3(modelMatrix) * n); w.xyz += vN * uPuff; vW = w.xyz; vV = cameraPosition - w.xyz; vec4 mv = viewMatrix * w;
+  #ifdef TWIN
+    mv.x += uP.w; mv.xyz *= 1. + uP.y * .22 / max(-mv.z, .1); /* further off along the same line of sight: only what sticks out beside the body is seen */
+  #endif
+  gl_Position = projectionMatrix * mv; }`;
 const V_RIBBON = VCOMMON + `attribute vec3 aTan; attribute vec4 aS; void main(){ vUv = vec2(aS.x, aS.y); vI = aS.z; vec3 v = normalize(cameraPosition - position); vec3 sd = cross(normalize(aTan + vec3(1e-5)), v); sd /= max(length(sd), .15); vec3 w = position + sd * aS.y * aS.w; vW = w; vN = v; vV = v; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 export const V_OVERLAY = 'varying vec2 vUv; varying vec3 vN, vV, vW; varying float vI; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2., 0., 1.); }';
 
@@ -269,16 +314,16 @@ const FAMILY = {
 };
 export const PREMULT = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 /** Shell surfaces that stand in the picture like solid things and hide what is behind them. */
-const FIRM = new Set(['glass', 'wave', 'molten', 'light', 'shade', 'double']);
+const FIRM = new Set(['glass', 'wave', 'molten', 'light', 'shade', 'double', 'salt']);
 const cache = new Map();
 /** shared = { uNoise, uMap, uT } uniform objects reused by every material. */
 export function fxMaterial(family, mode, shared) {
   const [vert, pre, modes] = FAMILY[family]; if (!modes[mode]) throw new Error('unknown fx mode ' + family + ':' + mode);
   const key = family + mode; if (!cache.has(key)) cache.set(key, wrap(pre + modes[mode]));
   return new THREE.ShaderMaterial({
-    ...(mode === 'fire' ? { defines: { FLAME: 1 } } : mode === 'shade' ? { defines: { BOIL: 1 } } : {}), vertexShader: vert, fragmentShader: cache.get(key), side: family === 'skin' || mode === 'glass' || family === 'shell' && mode === 'molten' ? THREE.FrontSide : THREE.DoubleSide, ...PREMULT, depthWrite: family !== 'ribbon' && FIRM.has(mode),
+    ...(mode === 'fire' ? { defines: { FLAME: 1 } } : mode === 'shade' ? { defines: { BOIL: 1 } } : mode === 'twin' ? { defines: { TWIN: 1 } } : family === 'shell' && CARD_MODES[mode] ? { defines: { CARD: 1 } } : {}), vertexShader: vert, fragmentShader: cache.get(key), side: family === 'skin' || mode === 'glass' || family === 'shell' && mode === 'molten' ? THREE.FrontSide : THREE.DoubleSide, ...PREMULT, depthWrite: family !== 'ribbon' && FIRM.has(mode),
     uniforms: { ...shared, uK: { value: 0 }, uA: { value: 1 }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() }, uP: { value: new THREE.Vector4() },
-      ...(family === 'bill' ? { uRot: { value: 0 }, uPush: { value: 0 }, uStretch: { value: new THREE.Vector2(1, 1) }, uOff: { value: new THREE.Vector2() } } : {}), ...(family === 'skin' ? { uPuff: { value: .012 } } : {}) },
+      ...(family === 'bill' ? { uRot: { value: 0 }, uPush: { value: 0 }, uStretch: { value: new THREE.Vector2(1, 1) }, uOff: { value: new THREE.Vector2() } } : {}), ...(family === 'skin' ? { uPuff: { value: .012 }, uFace: { value: new THREE.Vector4() }, uKick: { value: 0 } } : {}) },
   });
 }
 /** Surfaces that come with a later chapter: { flat, shell, ribbon, skin } by name, and which shells hide what is behind them. */

@@ -109,14 +109,17 @@ export function createPlayer(G, human) {
     alight(why) { easing = 0; if (kite.on) { lift(false, why); vel.x = vel.z = 0; } if (wire.on) { vel.set(0, 0, 0); unhook(why); } if (board.on) { ride(false, why); runout = 0; } },
     /** On to the board and standing still, for a race: hold until let go(). */
     hold: false, stand(plain) { if (!board.on && !plain) ride(true); vel.set(0, 0, 0); p.hold = true; }, letGo(push = 3.2) { p.hold = false; if (board.on) { vel.x = Math.sin(p.yaw) * push; vel.z = Math.cos(p.yaw) * push; } }, /** Slow down over a second, whatever the thumb does. */ ease() { easing = 1.2; },
+    /** Walks there by yourself while a scene has hold of you (js/story), and then turns to `face`. */
+    walkTo(q, face) { p.way = { x: q.x, z: q.z, t: 7, face }; },
     setAnim(n) { if (n !== anim) { anim = n; human.play(n); } },
     update(dt, cam) {
       if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
       if (caught) return carrying(dt);
       const inp = G.input, free = !p.locked;
-      const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, mag = Math.hypot(mx, my);
+      if (free) p.way = null; const go = p.way, gx = go ? go.x - pos.x : 0, gz = go ? go.z - pos.z : 0, gd = Math.hypot(gx, gz); if (go && (gd < 0.15 || (go.t -= dt) < 0)) { p.way = null; if (go.face) p.face(go.face); }
+      const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, mag = p.way ? Math.min(0.5, 0.2 + gd * 0.4) : Math.hypot(mx, my);
       const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
-      const wx = -sy * my + cy * mx, wz = -cy * my - sy * mx; // camera looks along (-sin yaw, -cos yaw)
+      const wx = p.way ? gx / gd * mag : -sy * my + cy * mx, wz = p.way ? gz / gd * mag : -cy * my - sy * mx; // camera looks along (-sin yaw, -cos yaw)
       if (wire.on) return sliding(dt, free, mag, wx, wz);
       if (kite.on && flying(dt, free, mx, my)) return;
       // where there are wires, the same button is the hook: up to the one in reach

@@ -7,6 +7,7 @@
 // sharp: thinks a turn ahead on Normal too (on Hard everybody does, in Story nobody).
 
 import { OMENS, makeMon } from './omens.js';
+import { MOVES } from './moves.js';
 
 export const JUNO_PICK = { drumlin: 'stokit', tollkin: 'drumlin', stokit: 'drumlin' };
 const GROWN = { drumlin: 'gorrumble', tollkin: 'knellhulk', stokit: 'hearthgar' };
@@ -49,11 +50,11 @@ export const FOES = {
     ],
   },
   sable: {
-    name: 'Sable', human: 'sable', kind: 'duel', telling: 'dark', salt: 260, weather: 'fog', par: 11, rise: 3,
+    name: 'Sable', human: 'sable', kind: 'duel', telling: 'dark', salt: 260, weather: 'fog', par: 12, steep: 1.5, rise: 3,
     intro: 'Sable bows to an audience that is not there. "Do try to be memorable. So little is, lately."',
     team: ({ starter }) => [
       ['nettlewick', starter === 'tollkin' ? 10 : 11, { temper: 'watchful' }], // both of hers are what a bell fears most
-      ['sulkie', starter === 'tollkin' ? 11 : 12, { ace: true, temper: 'spoiling' }],
+      ['sulkie', starter === 'tollkin' ? 11 : 12, { ace: true, temper: 'spoiling', only: { borrowedskin: 1 } }],
     ],
     bag: { normal: { salve: 1 }, hard: { salve: 1 } },
   },
@@ -466,7 +467,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   const party = team.map(([omen, lv, { ace, only, ...opts }]) => {
     const two = far(id) || later, mon = makeMon(later ? grownUp(omen, lv + lift) : omen, two && !later ? inShape(omen, lv + lift) : lv + lift, { grain: (two ? SECOND : GRAIN)[difficulty], rng, ...opts });
     if (ace) mon.ace = true;
-    for (const m of mon.moves) if (only?.[m.id]) m.uses = only[m.id];
+    for (const m of mon.moves) if (only?.[m.id]) m.uses = only[m.id]; else if (MOVES[m.id].effects.heal) m.uses = Math.min(m.uses, 2);      // a foe that mends turn after turn is a wall, not a fight
     return mon;
   });
   // somebody who will fight you all day bets less each time you turn up stronger

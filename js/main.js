@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { view, layout, turn, setFull } from './core/view.js';
 import { createBus } from './core/bus.js';
 import { createInput } from './core/input.js';
-import { loadSave, writeSave, settle, peekLocal, takeSave, account, lookAgain } from './core/save.js';
+import { takeUp, follows, loadSave, writeSave, settle, peekLocal, takeSave, account, lookAgain } from './core/save.js';
 import { toCode } from './core/code.js';
 import { about } from './ui/journey.js';
 import { REGIONS, MEANWHILE, regionOf, hereOf, abroad, portsOf, newPort, reachOf, lastChapter } from './region.js';
@@ -119,9 +119,14 @@ async function boot() {
   // Half a scene is no place to wake up. While a scene or a wild battle runs, saving writes `point`: the last moment it is safe to come back to.
   const SAFE = new Set(['juno1', 'cloak', 'sable', 'maro', 'called', 'metCaldis', 'caldis', 'end']); let point = null, told = false, flown = false;
   const mark = () => { const at = player.grounded && !player.stranded ? player.pos : player.safe; if (story.flag('start')) G.here.pos = { x: at.x, y: at.y, z: at.z, yaw: player.yaw }; return (point = JSON.parse(JSON.stringify(G.state))); };
-  G.save = async () => {
-    if (!playing) return 'none'; const held = going || story.busy || inBattle || fighting; if (held && !point) return 'none';
-    const s = held ? point : mark(), where = await writeSave(s); G.state.savedAt = Math.max(G.state.savedAt || 0, s.savedAt || 0);
+  /** Coming back to `point` never takes away what your omens have learned since. */
+  const learned = () => { const now = [...G.state.party, ...G.state.box]; for (const m of [...point.party, ...point.box]) { const n = now.find((q) => q.uid === m.uid); if (!n || n.xp <= m.xp) continue; const { hp, status, statusTurns, charm, moves } = m, up = n.stats.vigor - m.stats.vigor; Object.assign(m, JSON.parse(JSON.stringify(n)), { hp: hp && hp + up, status, statusTurns, charm }); for (const x of m.moves) x.uses = moves.find((y) => y.id === x.id)?.uses ?? x.uses; } return point; };
+  /** Has anything happened since the last save? A page that only stands open, while you play on another device, must not claim to know better. */
+  let was = '', landed = ''; const stirred = () => { const { playSecs, time, weather, savedAt, ...s } = G.state, is = JSON.stringify([s, player.pos.x.toFixed(1), player.pos.z.toFixed(1)]), n = is !== was; was = is; return n; };
+  /** auto: nobody asked for it, so it is only done if there is something new to keep. */
+  G.save = async (auto) => {
+    if (!playing) return 'none'; const held = going || story.busy || inBattle || fighting; if (held && !point) return 'none'; if (!stirred() && auto && landed === 'cloud') return landed;
+    const s = held ? learned() : mark(), where = (landed = await writeSave(s)); G.state.savedAt = Math.max(G.state.savedAt || 0, s.savedAt || 0);
     if (where === 'none' && !told) { told = true; G.ui.toast('This browser won’t keep saves. The journey lasts until you close the page.', { icon: 'save', secs: 7 }); }
     if (account && !forgot && account.state === 'again' && account.ready) { forgot = true; G.ui.toast('Google has forgotten your sign-in. The journey is safe here; sign in again on the Save page.', { icon: 'save', secs: 8 }); }
     return where;
@@ -138,7 +143,7 @@ async function boot() {
       let r; try { r = await account.signIn(); } catch (e) { console.warn('sign in', e); return account.why(e); }
       const on = playing, mine = on ? JSON.parse(JSON.stringify(story.busy || inBattle || fighting ? point || G.state : mark())) : save, { uid, same, remote } = r, tell = (s) => about(s) + (s.savedAt ? `, saved ${new Date(s.savedAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}` : ''); const loose = account.state === 'out', hi = `Signed in${account.name ? ` as ${account.name}` : ''}`;   // loose: the journey here belongs to no account yet
       let keep = mine && (same || loose) ? mine : null;
-      if (keep && remote && !(same && keep.savedAt >= remote.savedAt) && remote.savedAt !== keep.savedAt) keep = same && !on ? null : (await G.ui.ask('Which journey should your Google account keep?', `On this device: ${tell(keep)}. In your Google account: ${tell(remote)}. The one you leave behind ${loose ? 'here stays on this device, for when nobody is signed in' : 'is written over'}.`, ['The one from my Google account', 'The one on this device'])) === 1 ? keep : null;
+      if (keep && remote && !(same && follows(keep, remote)) && remote.savedAt !== keep.savedAt) keep = same && !on && follows(remote, keep) ? null : (await G.ui.ask('Which journey should your Google account keep?', `On this device: ${tell(keep)}. In your Google account: ${tell(remote)}. The one you leave behind ${loose ? 'here stays on this device, for when nobody is signed in' : 'is written over'}.`, ['The one from my Google account', 'The one on this device'])) === 1 ? keep : null;
       else if (keep && !remote && loose) keep = (await G.ui.ask('Keep this journey in your Google account?', `${tell(keep)}. Then it follows you to every device where you sign in.`, ['Yes, keep it', 'No, start a new one'])) === 0 ? keep : null;
       if (keep) { const w = await account.use(uid, keep, true); if (!on) { save = keep; adopt(); await retitle(); } else G.state.savedAt = keep.savedAt; return w === 'cloud' ? `${hi}. Your journey is saved with Google now.` : `${hi}. Google cannot be reached just now, so the journey is saved here until it can.`; }
       if (on) playing = false; await account.use(uid, remote, false); if (on) { location.reload(); return ''; }
@@ -226,7 +231,7 @@ async function boot() {
   G.openMenu = openMenu;
   /** A newer journey from another device turned up while this one was being played. */
   async function twoJourneys() {
-    const o = other, at = otherAt; other = null; G.busy = true; let k, t; do { t = performance.now(); k = await G.ui.ask('Another journey has come in', `${o.name || 'Wren'} was last played ${at === 'window' ? 'in another window of this browser' : 'on another device'}, more recently than this one. Which should the Ledger keep?`, ['Keep playing this one', 'Switch to the other']); } while (!k && performance.now() - t < 700);      // the page comes up in the middle of running and jumping: a key that was on its way down has not decided anything
+    const o = other, at = otherAt; other = null; G.busy = true; let k, t; do { t = performance.now(); k = await G.ui.ask('Another journey has come in', `Here: ${about(G.state)}. ${at === 'window' ? 'In another window of this browser' : 'On another device'}: ${about(o)}. Which should the Ledger keep?`, ['Keep playing this one', 'Switch to the other']); } while (!k && performance.now() - t < 700);      // the page comes up in the middle of running and jumping: a key that was on its way down has not decided anything
     settle(k !== 1, o, at); other = null; if (k === 1) { playing = false; location.reload(); return; } G.busy = false; calm = 0.3; G.save();
   }
   const applyVolumes = () => { G.audio.setVolume('music', G.state.settings.music); G.audio.setVolume('sfx', G.state.settings.sfx); };
@@ -286,8 +291,8 @@ async function boot() {
   /* ---- begin ---- */
   const tweaks = {}; G.bus.on('settings', ({ key, value }) => { if (!playing) tweaks[key] = value; });   // settings changed on the title count for the journey being continued
   async function begin(choice) {
-    if (choice.action === 'continue' && save) { const f = fresh(), { difficulty, ...more } = tweaks; G.state = { ...f, ...save, ...(difficulty && { difficulty }), settings: { ...f.settings, ...save.settings, ...more } }; }
-    else { G.state = { ...fresh(), settings: G.state.settings, name: (choice.name || 'Wren').slice(0, 16), look: choice.look || 'A', difficulty: choice.difficulty || 'normal' }; }
+    if (choice.action === 'continue' && save) { const f = fresh(), { difficulty, ...more } = tweaks; G.state = takeUp({ ...f, ...save, ...(difficulty && { difficulty }), settings: { ...f.settings, ...save.settings, ...more } }); }
+    else { G.state = takeUp({ ...fresh(), settings: G.state.settings, name: (choice.name || 'Wren').slice(0, 16), look: choice.look || 'A', difficulty: choice.difficulty || 'normal' }); }
     if (choice.state) Object.assign(G.state, choice.state); begun = true;      // state: for tests, a journey already some way along
     G.ui.title.shut(); G.setQuality(G.state.settings.quality); applyVolumes(); if (regionOf(G.state) !== built) await swap(regionOf(G.state)); else await yonder(reachOf(G.state)).catch(() => {});   // a new journey starts on the isle, wherever the last one was
     const hero = person('hero', { look: G.state.look, quality: G.quality }); if (!hero.cloak) { hero.setCloak?.(true); hero.play('ring'); hero.update(0.1); hero.setCloak?.(false); hero.play('idle'); hero.update(0.4); } if (built === 'eye') rig(hero);   // cloak and bell are sewn now, while it is dark, not at the first jump
@@ -317,7 +322,7 @@ async function boot() {
           else if (G.input.hit('menu')) openMenu();
           const z = (G.world.zones || []).find((q) => q.contains(player.pos.x, player.pos.z, player.pos.y)); if (z && z.id !== zone) { zone = z.id; story.onEnter(zone); tune(songNow()); }
           if ((hudT -= dt) <= 0) { hudT = 0.12; const o = story.objective(); G.ui.hud.minimap(player.pos, player.yaw, { objective: o.target, entities: story.entities, wilds: wilds.list.map((q) => q.model.root.position) }); }
-          if (autosave > 0 && (autosave -= dt) <= 0) { autosave = 45; G.save(); }
+          if (autosave > 0 && (autosave -= dt) <= 0) { autosave = 45; G.save(true); }
           if (other && !G.busy) twoJourneys();
         }
       } else battles.update(dt);
@@ -332,8 +337,8 @@ async function boot() {
     if (!afloat && !going && (playing || G.time > 4)) pace.frame(raw);
   }
   G.step = step; G.begin = begin; G.render = () => renderer.render(G.scene, G.camera); G.wildBattle = wildBattle;
-  addEventListener('visibilitychange', () => { if (document.hidden) G.save(); else lookAgain(); });      // the title may have stood open since yesterday, too
-  addEventListener('pagehide', () => G.save());
+  addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); else lookAgain(); });      // the title may have stood open since yesterday, too
+  addEventListener('pagehide', () => G.save(true));
   // phones take the graphics away from pages they think are idle: hold the game still and say so until they come back
   let lost = false, sorry = null;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = G.lost = true; G.save(); sorry = G.ui.notice('The picture dropped out', 'Your phone or browser took the graphics back for a moment. The game is waiting, and nothing is lost.'); });

@@ -7,6 +7,7 @@ import { createSky } from './sky-hud.js';
 import { view, pt } from '../core/view.js';
 import { turnButton } from './turn.js';
 import { mender } from './place.js';
+import { OMENS } from '../data/omens.js';
 export function createHud(kit) {
   const { G } = kit;
   const slip = h('button.slip.cut', { hidden: true, tabindex: '-1' }), vials = h('div.vials', { 'aria-hidden': true });
@@ -39,8 +40,17 @@ export function createHud(kit) {
   const beware = h('div.beware', { 'aria-hidden': true, svg: '<svg viewBox="-22 -22 44 44"><path d="M0-17 19 15H-19Z" fill="#c8402f" stroke="#16202b" stroke-width="8" stroke-linejoin="round"/><path d="M0-17 19 15H-19Z" fill="#c8402f" stroke="#f4fffb" stroke-width="3" stroke-linejoin="round"/><path d="M-3.200-7.500H3.200L1.900 5H-1.900ZM-2.600 7.500H2.600V12.200H-2.600Z" fill="#fff"/></svg>' }); el.prepend(beware); let vc = null;
   function warn() {
     const p = G.player?.pos, c = G.camera; let w = null, d = 99; if (p && !G.busy) for (const q of G.wilds?.list || []) { if (!q.hunt) continue; const o = q.model.root.position, r = Math.hypot(o.x - p.x, o.z - p.z); if (r < d) { d = r; w = q; } }
-    beware.classList.toggle('on', !!w); if (!w) return; const o = w.model.root.position; vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.5, o.z).project(c);
-    const back = vc.z > 1, X = ((back ? -vc.x : vc.x) + 1) * view.w / 2, Y = back ? view.h : (1 - vc.y) * view.h / 2; beware.style.transform = `translate(${clamp(X, 30, view.w - 30).toFixed(1)}px,${clamp(Y, 30, view.h * 0.86).toFixed(1)}px)`;
+    beware.classList.toggle('on', !!w); if (!w) return; const o = w.model.root.position; vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(c);
+    const back = vc.z > 1, X = ((back ? -vc.x : vc.x) + 1) * view.w / 2, Y = back ? view.h : (1 - vc.y) * view.h / 2 - 48 /* clear of the symbols: tag() */; beware.style.transform = `translate(${clamp(X, 30, view.w - 30).toFixed(1)}px,${clamp(Y, 30, view.h * 0.86).toFixed(1)}px)`;
+  }
+  /** What a wild omen is made of, over its head, once it is close enough to matter. */
+  const NEAR = 17, tags = new Map(), tagbox = h('div.wildtags', { 'aria-hidden': true }); el.prepend(tagbox);
+  function tag() {
+    const p = G.player?.pos, list = p && !G.busy ? G.wilds?.list || [] : []; for (const [w, t] of tags) if (!list.includes(w)) { t.remove(); tags.delete(w); }
+    for (const w of list) {
+      const o = w.model.root.position, d = Math.hypot(o.x - p.x, o.z - p.z); let t = tags.get(w); if (!t) { if (d > NEAR) continue; tags.set(w, (t = h('div.asps', OMENS[w.id].aspects.map((a) => kit.aspect(a))))); tagbox.append(t); }
+      vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(G.camera); const on = d < NEAR && vc.z < 1; t.classList.toggle('on', on); if (on) t.style.transform = `translate(${((vc.x + 1) * view.w / 2).toFixed(1)}px,${((1 - vc.y) * view.h / 2).toFixed(1)}px) translate(-50%,-100%)`;
+    }
   }
   let obj = '', ask = null, woke = null, zone = '', last = 0, away = null;
   const key = () => (kit.nav.device === 'touch' ? h('span.key', { svg: icon('interact') }) : h('span.key', kit.nav.device === 'gamepad' ? 'X' : 'E'));
@@ -83,7 +93,7 @@ export function createHud(kit) {
      *  list [{x,z,kind:'story'|'ask'|'errand'|'omen'|'chest'}]. Chests and stones show only once you are close enough to have spotted them. */
     minimap(pos, heading, seen) {
       const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t; let list = seen || []; maps.visit(pos);
-      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); warn(); swing(); run.frame(dt); sky.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
+      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
       if (!Array.isArray(list)) {
         list = (seen.wilds || []).map((w) => ({ x: w.x, z: w.z, kind: 'omen' }));
         for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, kind: k }); }

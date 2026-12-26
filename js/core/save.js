@@ -10,6 +10,13 @@ import { REGIONS, freshHere } from '../region.js';
 const KEY = 'oos.save.v1', ISLE = REGIONS.isle.beats, BEATS = Object.values(REGIONS).flatMap((R) => R.beats);
 let cloud = null, doc = null, busy = false, queued = null, began = 0, read = false, late = null, hear = null, mine = null, wrong = '', tried = 0;   // began: when the save we play from was made. read: we know what the cloud holds. mine: when the copy in this browser was made, as far as this window knows. wrong: why the last write to the cloud did not go through
 const clean = (o) => JSON.parse(JSON.stringify(o));
+// Which of two copies goes on from the other? The clock cannot say: a PC that only stood open writes later than the phone you played on. So every sitting has a name, `run`, and a journey carries
+// the sittings it came through: `trail`, [run, when the copy was made that the next sitting took up].
+const RUN = Math.random().toString(36).slice(2, 10);
+/** From here on this journey is played in this sitting. */
+export function takeUp(s) { if (s && s.run !== RUN) { s.trail = [...(s.trail || []), ...(s.run ? [[s.run, s.savedAt || 0]] : [])].slice(-12); s.run = RUN; } return s; }
+/** Does a go on from b, so that nothing of b is lost with it? Of copies made before sittings had names, the later one does. */
+export const follows = (a, b) => !b || (!!a && (!a.run || !b.run || a.run === b.run ? a.savedAt >= b.savedAt : (a.trail || []).some(([r, t]) => r === b.run && t >= b.savedAt)));
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), num = (v, d, lo = -Infinity, hi = Infinity) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d), one = (v, of, d) => (of.includes(v) ? v : d);
 /** A save that is whole goes through untouched. Anything torn, or written by a version that knew things this one does not, is put right piece by piece, so the journey goes on. */
 export function mend(s) {
@@ -20,6 +27,7 @@ export function mend(s) {
   if (flags.oath && !s.party.length) s.party.push(makeMon(['drumlin', 'tollkin', 'stokit'].find((k) => flags['took_' + k]) || 'drumlin', 5 + 2 * ISLE.filter((b) => flags[b]).length));   // nobody goes on alone
   const bag = {}; for (const [k, n] of Object.entries(marks('bag'))) if (ITEMS[k] && n >= 1) bag[k] = Math.floor(n); s.bag = bag;
   Object.assign(s, { salt: Math.floor(num(s.salt, 0, 0)), seen: marks('seen'), caught: marks('caught'), beaten: marks('beaten'), shards: found('shards', 12), chests: found('chests', 8), stones: found('stones', 5), time: num(s.time, 7.5, 0, 24), weather: one(s.weather, ['clear', 'rain', 'squall', 'fog', 'glassfall', 'glare'], 'clear'), playSecs: num(s.playSecs, 0, 0), savedAt: num(s.savedAt, 0, 0) });
+  if ('run' in s && typeof s.run !== 'string') delete s.run; if ('trail' in s) s.trail = (Array.isArray(s.trail) ? s.trail : []).filter((q) => Array.isArray(q) && typeof q[0] === 'string' && Number.isFinite(q[1])).slice(-12);
   const place = (o) => { if (!obj(o.pos) || ![o.pos.x, o.pos.y, o.pos.z].every(Number.isFinite)) o.pos = null; const c = obj(o.charted); if ('charted' in o && !(Array.isArray(c?.rows) && c.rows.every(Number.isInteger))) delete o.charted; }; place(s);
   // the other regions, each with a record of its own. A journey that has never been there says nothing about it, and goes on saying nothing
   if ('region' in s && !(Object.hasOwn(REGIONS, s.region) && !REGIONS[s.region].shut)) s.region = 'isle';
@@ -66,10 +74,11 @@ async function peek() { const s = await doc.get(); return s.exists ? good(clean(
 export async function loadSave(ms = 5000, onLate) {
   const local = readLocal(); let waiting = true; mine = stampHere(); tried = Date.now(); cloud ||= openCloud(); late = hear = onLate; began = local?.savedAt || 0;
   const remote = await within(cloud.then(async (d) => {
-    if (!d) return null; const r = await peek(); if (waiting) { read = true; return r; }
-    if (r && r.savedAt > began) late?.(r); else read = true; return null;
+    if (!d) return null; const r = await peek(); if (follows(local, r)) { read = true; return null; }
+    if (!local || follows(r, local)) { if (waiting) { read = true; return r; } late?.(r); }      // otherwise each has gone on without the other: the first save asks which one to keep
+    return null;
   }).catch((e) => { failed(e); return null; }), ms);
-  waiting = false; if (remote && remote.savedAt > began) { began = remote.savedAt; return remote; }
+  waiting = false; if (remote) { began = remote.savedAt; return remote; }
   return local;
 }
 /** The player answered a late cloud save: keep = go on with the journey being played, which may now replace the cloud copy. */
@@ -87,7 +96,7 @@ export const account = SITE && {
   /** Fetch what the button needs, so that it can open Google's window at once. */
   prepare: async () => { google ||= await import('./google.js'); await google.start(); }, get ready() { return !!google?.ready(); }, why: (e) => google?.why(e) ?? 'Google could not be reached. Check the connection and try again.',
   /** Open Google's window. Resolves to { same, remote }: whether it is the account whose journey was already in use here, and what that account holds. Nothing has been moved yet. */
-  async signIn() { google ||= await import('./google.js'); const u = await google.signIn(), same = u.uid === who, d = google.docOf(u.uid), g = await d.get(), kept = same ? null : (() => { try { return good(JSON.parse(localStorage.getItem(`${KEY}:${u.uid}`))); } catch { return null; } })(); let remote = g.exists ? good(clean(g.data()).save) : null; if (kept && !(remote?.savedAt >= kept.savedAt)) remote = kept; return { uid: u.uid, same, remote }; },
+  async signIn() { google ||= await import('./google.js'); const u = await google.signIn(), same = u.uid === who, d = google.docOf(u.uid), g = await d.get(), kept = same ? null : (() => { try { return good(JSON.parse(localStorage.getItem(`${KEY}:${u.uid}`))); } catch { return null; } })(); let remote = g.exists ? good(clean(g.data()).save) : null; if (kept && !follows(remote, kept) && (follows(kept, remote) || kept.savedAt > remote.savedAt)) remote = kept; return { uid: u.uid, same, remote }; },
   /** From now on the journey in use is this account's. `save` goes there, if given; `move` takes it out of the place for players without an account. */
   async use(uid, save, move) { for (let i = 0; i < 80 && busy; i++) await new Promise((ok) => setTimeout(ok, 100)); const was = who; setWho(uid); mine = stampHere(); gone = false; wrong = ''; doc = google.docOf(uid); cloud = Promise.resolve(doc); read = true; late = null; began = save?.savedAt || 0; if (!save) return 'none'; const r = await writeSave(save); if (move && !was && r !== 'none') try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ } return r; },
   async signOut() { await google?.signOut(); setWho(null); mine = stampHere(); doc = null; cloud = null; read = false; wrong = ''; },
@@ -99,14 +108,14 @@ export async function takeSave(save) { for (let i = 0; i < 80 && busy; i++) awai
 /** Returns 'cloud', 'local' or 'none' for where the save landed; 'held' when another window has gone on with the journey, and the player has to say which one counts first. */
 export async function writeSave(state) {
   const o = elsewhere(); if (o) { hear(o, 'window'); return 'held'; }
-  const save = clean(state); save.savedAt = Date.now(); state.savedAt = save.savedAt;
+  const save = clean(takeUp(state)); save.savedAt = Date.now(); state.savedAt = save.savedAt;
   let where = 'none';
   try { localStorage.setItem(key(), JSON.stringify(save)); mine = save.savedAt; where = 'local'; } catch { /* storage may be blocked */ }
   if (!doc) { if (SITE && who && !gone && Date.now() - tried > 60000) { tried = Date.now(); read = false; late = hear; cloud = openCloud(); } return where; }      // Google could not be reached when the game began: ask again now and then
   if (busy) { queued = save; return where; }
   busy = true;
   try { // never write over a journey we have not looked at
-    if (!read) { const r = await within(peek().then((q) => [q]), 5000); if (r && (!r[0] || r[0].savedAt <= began)) read = true; else if (r) { const f = late; late = null; f?.(r[0]); } else wrong = 'away'; }
+    if (!read) { const r = await within(peek().then((q) => [q]), 5000); if (r && (!r[0] || (r[0].run ? follows(save, r[0]) : r[0].savedAt <= began))) read = true; else if (r) { const f = late; late = null; f?.(r[0]); } else wrong = 'away'; }
     if (read) { if ((await within(doc.set({ save }).then(() => true), 8000)) === true) { where = 'cloud'; wrong = ''; } else wrong = 'away'; }
   } catch (e) { if (e?.code === 'moved') turnUp(good(e.save)); else failed(e); /* offline, full or view-only: the local copy stands */ }
   busy = false;

@@ -147,7 +147,7 @@ export const SCENES = {
     ['blott', 'There’s only the skylight, up on the roof, and nobody ever locks it. …I shouldn’t have said that, either.'],
     ['blott', 'And I’ve certainly never heard of Jory Tamm, who runs messages over the roofs, all day long.'],
     ['blott', 'And who lives in the loft, south-west of Candle Square. Good morning! NEXT!'],
-    [null, 'There’s still nobody there. He shuts the window anyway.'],
+    [null, 'There’s still nobody there. He rings his little bell anyway.'],
   ],
 
   // 3 whook

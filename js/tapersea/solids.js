@@ -2,7 +2,7 @@
 import * as L from './layout.js';
 import { clamp, lerp } from '../world/util.js';
 
-const { STREET, WATER, BLOCKS, BRIDGES, LANDING, ANNE, NORTHWALL, GATEHOUSE, EASTGATE, CAUSEWAY, PLOTS, EXCHANGE, OFFICE, DRAIN, CHAPEL, CANDLE, ARENA, LINKS, PERCHES, BOARDWALKS, BARGES, WEIRS, SQUARE, WILLOWS, WHEELS, candleStair } = L;
+const { STREET, WATER, BLOCKS, BRIDGES, LANDING, ANNE, NORTHWALL, GATEHOUSE, EASTGATE, CAUSEWAY, PLOTS, EXCHANGE, OFFICE, DRAIN, CHAPEL, CANDLE, ARENA, LINKS, PERCHES, TOPS, WIRES, BOARDWALKS, BARGES, WEIRS, SQUARE, WILLOWS, WHEELS, candleStair } = L;
 /** Height of a bridge's paving, t 0..1 along it. */
 export const hump = (b, t) => STREET + (b.top - STREET) * Math.sin(Math.PI * clamp((t - 0.04) / 0.92)) ** 0.8;
 
@@ -26,11 +26,12 @@ export function buildSolids(phys) {
   { const e = EXCHANGE, t = e.tower, k = e.landing; phys.box({ x: e.x, z: e.z, hx: e.w / 2, hz: e.d / 2, y1: e.terrace, cam: true }); phys.box({ x: t.x, z: t.z, hx: t.w / 2, hz: t.d / 2, y1: t.y, cam: true }); phys.box({ x: k.x, z: k.z, hx: k.w / 2, hz: k.d / 2, y0: k.y - 0.4, y1: k.y, surface: 'wood' }); }
   for (const k of LINKS) ramp([k.a[0], k.a[2]], [k.b[0], k.b[2]], k.a[1], k.b[1], k.w, { y0: k.a[1] <= STREET ? 0 : Math.min(k.a[1], k.b[1]) - 0.25, surface: 'wood', over: 0.1 });
   for (const p of PERCHES) phys.box({ x: p.x, z: p.z, hx: p.w / 2, hz: p.d / 2, y0: p.on, y1: p.y, surface: 'wood' });
+  for (const p of TOPS) phys.box({ x: p.x, z: p.z, hx: p.w / 2, hz: p.d / 2, y0: p.y - 0.35, y1: p.y, surface: 'wood' });
   // ---- the Office: four walls, a floor on the first storey, a roof with a hole in it, a stair through the hole
   { const o = OFFICE, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, z0 = o.z - o.d / 2, z1 = o.z + o.d / 2, t = o.wall, k = o.skylight, hx0 = k.x - k.w / 2, hx1 = k.x + k.w / 2, hz0 = k.z - k.d / 2, hz1 = k.z + k.d / 2, W = { cam: true };
-    span(x0, x0 + t, z0, z1, -7, o.top, W); span(x1 - t, x1, z0, z1, -7, o.top, W); span(x0, x1, z0, z0 + t, -7, o.top, W); span(x0, x1, z1 - t, z1, -7, o.top, W); span(x0, x1, z0, z1, o.floor - 0.6, o.floor, { cam: true, surface: 'wood' });
+    span(x0, x0 + t, z0, z1, -7, o.top, W); { const q = o.window, a = q.z - q.w / 2, b = q.z + q.w / 2; span(x1 - t, x1, z0, a, -7, o.top, W); span(x1 - t, x1, b, z1, -7, o.top, W); span(x1 - t, x1, a, b, q.y + q.h, o.top, W); span(x1 - 2.8, x1 - 2.4, a - 0.4, b + 0.4, -7, o.floor - 0.6, W); } /* the lens may look in at Blott's window */ span(x0, x1, z0, z0 + t, -7, o.top, W); span(x0, x1, z1 - t, z1, -7, o.top, W); span(x0, x1, z0, z1, o.floor - 0.6, o.floor, { cam: true, surface: 'wood' });
     span(x0, hx0, z0, z1, o.ceiling, o.top, W); span(hx1, x1, z0, z1, o.ceiling, o.top, W); span(hx0, hx1, z0, hz0, o.ceiling, o.top, W); span(hx0, hx1, hz1, z1, o.ceiling, o.top, W);
-    { const q = o.window; span(x1, x1 + q.out, q.z - q.w / 2, q.z + q.w / 2, -1, q.y + q.h, W); }
+    { const q = o.window; span(x1 - t, x1 + q.out, q.z - q.w / 2, q.z + q.w / 2, -1, q.y + 1.12, W); span(x1 - t, x1 + q.out, q.z - q.w / 2, q.z + q.w / 2, q.y + 1.12, q.y + q.h); }
     const a = o.arch; span(x0, a.x - a.w / 2, a.z - 0.35, a.z + 0.35, o.floor, o.ceiling, W); span(a.x + a.w / 2, x1, a.z - 0.35, a.z + 0.35, o.floor, o.ceiling, W); span(a.x - a.w / 2, a.x + a.w / 2, a.z - 0.35, a.z + 0.35, o.floor + a.h, o.ceiling, W);
     ramp([o.stair.a[0], o.stair.a[2]], [o.stair.b[0], o.stair.b[2]], o.stair.a[1], o.stair.b[1], o.stair.w, { y0: o.floor, surface: 'wood', over: 0.1 }); }
   // ---- the north wall with its gatehouse, the Eastgate, the causeway
@@ -73,5 +74,12 @@ export function buildSolids(phys) {
     causeway: [span(e.x + 1.6, e.x + 2.1, e.foot[0], e.foot[1], -1, e.arch, { cam: true }), phys.cyl({ x: CANDLE.x, z: CANDLE.z, r: 26, y0: -6, y1: 90 })],
   };
   const gates = { officeDoor: { open: false, set() {} } }; for (const [id, list] of Object.entries(doors)) gates[id] = { open: false, set(open) { this.open = !!open; for (const c of list) c.on = !open; } };
-  setWater(0); return { gates, setWater, decks };
+  // ---- something to hold you on every stair and plank over the roofs, wherever there is nothing beside it. Open where you can step across to a roof, and where a wire goes over. roofs.js draws a rail on each.
+  const guards = [], HIGH = 0.95, ropes = WIRES.flatMap((w) => Array.from({ length: 81 }, (_, i) => { const t = i / 80; return [lerp(w.a[0], w.b[0], t), lerp(w.a[1], w.b[1], t) - w.sag * 4 * t * (1 - t), lerp(w.a[2], w.b[2], t)]; }));
+  const edge = (a, b, nx, nz, kind) => { const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 0.6)), at = (t) => [0, 1, 2].map((k) => lerp(a[k], b[k], t)); let run = null; for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n), [x, y, z] = at((i + 0.5) / n), floor = Math.min(...(kind === 'top' ? [[x, y, z]] : [p, [x, y, z], q]).map((c) => phys.deck(c[0] + nx * 0.5, c[2] + nz * 0.5, c[1] + 0.6, 0)));
+    const h = Math.min(HIGH, ...ropes.filter((r) => Math.hypot(r[0] - x, r[2] - z) < 0.9 && r[1] > y).map((r) => r[1] - 2.3 - y)); /* feet of somebody on a wire */ if (floor > y - 0.65 || h < 0.56) { run = null; continue; } ramp([p[0] + nx * 0.12, p[2] + nz * 0.12], [q[0] + nx * 0.12, q[2] + nz * 0.12], p[1] + h, q[1] + h, 0.12, { y0: Math.min(p[1], q[1]) - 0.1, over: 0.04, sharp: true }); if (run && Math.abs(run.h - h) < 0.15) { run.b = q; run.h = Math.min(run.h, h); } else guards.push(run = { a: p, b: q, nx, nz, kind, h }); } };
+  const made = []; for (const k of LINKS) { const dx = k.b[0] - k.a[0], dz = k.b[2] - k.a[2], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l; for (const s of [-1, 1]) { const o = (p) => [p[0] + nx * s * k.w / 2, p[1], p[2] + nz * s * k.w / 2]; made.push([o(k.a), o(k.b), nx * s, nz * s, k.kind]); } }
+  for (const p of [...PERCHES, ...TOPS]) { const x0 = p.x - p.w / 2, x1 = p.x + p.w / 2, z0 = p.z - p.d / 2, z1 = p.z + p.d / 2, y = p.y; made.push([[x0, y, z0], [x1, y, z0], 0, -1, 'top'], [[x0, y, z1], [x1, y, z1], 0, 1, 'top'], [[x0, y, z0], [x0, y, z1], -1, 0, 'top'], [[x1, y, z0], [x1, y, z1], 1, 0, 'top']); }
+  for (const m of made) edge(...m);
+  setWater(0); return { gates, setWater, decks, guards };
 }

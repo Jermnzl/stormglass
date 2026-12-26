@@ -25,7 +25,7 @@ export function createWorld(G) {
     // the Tapersea's own: how brightly the lamps burn, whether the city is still up, how high the fen stands, how hard it rains, how late it is, the top of the sky, where the painted shade lies
   };
   const atmos = createSky(G, U, group), terrain = createTerrain(G, U, field), reeds = createReeds(G, U, field), belts = createBelts(U, field); group.add(terrain, reeds.group, belts);
-  const { kit, bake, windows } = createKit(G, U, phys, field, group, layout); kit.decks = solids.decks; buildAll(kit); const hair = buildFen(kit, U); group.add(hair);
+  const { kit, bake, windows } = createKit(G, U, phys, field, group, layout); kit.decks = solids.decks; kit.guards = solids.guards; buildAll(kit); const hair = buildFen(kit, U); group.add(hair);
   for (const k in kit.spots) if (k !== 'tea' || !points.tea) points[k] = kit.spots[k];      // where things were really built, not where the first plan had them; the tea table is the story's own and stands where it is staged
   const props = createProps(kit, points); dress(kit); const { chunks, flags } = bake(), fx = createEffects(G, U, kit, UPDRAFTS, kit.y), water = createWater(G, U, phys.solids, phys.terrain); group.add(fx.group, water.group); U.uPaint.value = paintMap(field, phys, kit.marks);
   water.shine([...kit.halos.filter((h) => h.s > 0.8).map((h) => ({ p: h.p, c: h.c, s: Math.min(1.2, h.s * 0.3) })), ...(kit.lanterns?.list || []).map((l) => ({ p: l.p, c: l.c ?? 0xffa040, s: 0.5 })), ...(kit.windows?.list || []).map((w) => ({ p: w.p, c: 0xffa850, s: 0.24 + w.w * 0.22 })), ...layout.MARSHLIGHTS.map(([x, z]) => ({ p: new THREE.Vector3(x, Math.max(phys.terrain(x, z), layout.WATER.low) + 1.1, z), c: 0x3a86ff, s: 0.7, fen: true }))]);

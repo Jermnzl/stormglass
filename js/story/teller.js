@@ -39,6 +39,7 @@
 //   'story:scene' {on}      'story:flag' {id}      'story:objective' {id,text,how,target}      'story:refresh'  entity visibility changed
 //   'story:line' {who}      somebody is speaking (play 'talk', turn the camera); who is null for narration          'story:cue' {name}   a stage direction
 import { createFraming } from './framing.js';
+import { gesture, gestureFor } from './gestures.js';
 import { legends } from './legends.js';
 
 const STARTERS = ['drumlin', 'tollkin', 'stokit'];
@@ -89,6 +90,7 @@ export function createTeller(G, book) {
   /* ---------------------------------------------------------------- stage management */
   const sfx = (id, o) => G.audio?.sfx?.(id, o);
   const music = (id) => G.audio?.music?.(id);
+  let still = null; const rested = () => { still?.(); still = null; };      // whoever was doing something because a line said so
   const say = async (nodes, more) => {
     let last = null;
     for (const n of nodes) {
@@ -98,6 +100,7 @@ export function createTeller(G, book) {
       const opts = node.choices?.filter((c) => has(c.if));
       G.bus.emit('story:line', { who: node.who });
       const kept = await book.onLine?.(fill(node.text, more), node.who); if (!kept && book.follow && node.who) follow(node.who);
+      rested(); const g = !node.who && gestureFor(fill(node.text, more)); if (g?.[1]) still = gesture([...(G.props?.live?.values?.() || [])].find((q) => q.e.id === g[1] && q.root.visible)?.actor, g[2]);
       const i = await ui().dialogue.say({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), choices: opts?.map((c) => fill(c.text, more)) });
       if (!opts) continue;
       const c = opts[i ?? 0]; if (!c) continue;
@@ -118,7 +121,7 @@ export function createTeller(G, book) {
     if (busy) return false;
     busy = true; G.bus.emit('story:scene', { on: true }); ui().hud?.prompt?.(null);
     try { await fn(); } finally {
-      await hush(); await book.offstage?.(); await G.cutscene?.(null);
+      rested(); await hush(); await book.offstage?.(); await G.cutscene?.(null);
       busy = false; G.bus.emit('story:scene', { on: false }); if (!leaving) refresh();
     }
     if (next) { const go = next; next = null; await go(); }

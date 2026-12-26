@@ -93,6 +93,31 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
     add(b.spine, -0.05 * a * w); add(b.chest, -0.11 * a * w); add(b.neck, -0.06 * a * w); add(b.head, -0.2 * a * w, 0.05 * shake * w + (free ? 0 : 0.28 * a * w), 0.05 * a * w); for (const q of LR) b['sh' + q].position.y += 0.022 * size * a * w; b.chest.scale.z += 0.05 * a * w;
     if (free && h > 0) { const q = free[0]; rest(q + '2', w * h, 'head', [0.012, d.chin - 0.03, d.headZ + 0.39 * d.hd + 0.058], [0.75, -0.9, 0.05], [-0.9, 0.42, 0.08], [0.4, 0.9, 0.05], 0.07); const s = SIDE[q]; for (const [n, x] of [['curl', 0.16], ['point', 0.1]]) { const o = b[n + q].rotation; o.z += (-s * x * 2.05 - o.z) * h * w; } }
   });
+  // ---- small things people do while somebody tells you so (js/story/gestures.js), laid over standing or sitting: up, and held until the next line
+  const one = free === 'L' ? 'L' : 'R', both = !keep, curlTo = (b, q, w, x) => { for (const n of ['curl', 'point']) { const o = b[n + q].rotation; o.z += (-SIDE[q] * x * 2.05 - o.z) * w; } }, small = {
+    /** A sleeve across the eyes, twice, and down again for a breath. */
+    wipe(b, t, w) {
+      const k = t % 3.4, up = sm(0.05, 0.5, k) * (1 - sm(2.3, 2.9, k)), rub = S((k - 0.5) * 5.4) * sm(0.45, 0.6, k) * (1 - sm(2.1, 2.3, k)), s = SIDE[one]; eyes(up * 1.5);
+      add(b.chest, 0.07 * up * w); add(b.neck, 0.1 * up * w); add(b.head, 0.2 * up * w, -s * (0.1 + 0.09 * rub) * up * w, -s * 0.06 * rub * up * w); b['sh' + one].position.y += 0.02 * size * up * w;
+      if (up > 0) { rest(one + '2', w * up, 'head', [-0.075 + 0.045 * rub, d.chin + 0.36 * d.hd, d.headZ + 0.47 * d.hd + 0.075], [0.95, -0.3, 0.3], [-0.98, 0.1, -0.12], [0.1, 0.95, 0.25], 0.045); curlTo(b, one, up * w, 0.65); }
+    },
+    /** A small piece of paper, held low in both hands and read from side to side. */
+    read(b, t, w) {
+      const u = sm(0.05, 0.6, t), line = (t * 0.55) % 1; add(b.chest, 0.06 * u * w); add(b.neck, 0.12 * u * w); add(b.head, 0.26 * u * w, (0.09 - 0.18 * line) * u * w); if (!both) return;
+      for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, (0.69 + 0.004 * wave(r.time, 0.2)) * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); }
+    },
+    /** On her own forearm, with a stub of pencil. */
+    write(b, t, w) {
+      const u = sm(0.05, 0.6, t), k = S(t * 15) * 0.012 * size, on1 = ((t * 0.4) % 1) * 0.09 * size; add(b.chest, 0.08 * u * w); add(b.neck, 0.14 * u * w); add(b.head, 0.3 * u * w, 0.12 * u * w); if (!both) return;
+      rest('L2', w * u, 'body', [-0.07 * size, 0.665 * d.H, 0.185 * d.H], [0.95, -0.15, -0.1], [-0.98, 0.05, 0.15], [0.1, 0.35, 0.93], 0.04); curlTo(b, 'L', u * w, 0.7); rest('R2', w * u, 'body', [-0.02 * size - on1, 0.7 * d.H + k, 0.2 * d.H], [0.85, 0.1, 0.1], [-0.55, -0.62, 0.35], [-0.2, 0.55, 0.6], 0.05); curlTo(b, 'R', u * w, 0.6);
+    },
+    /** Something held out to you on an open hand. */
+    give(b, t, w) { const u = sm(0.05, 0.55, t); add(b.chest, 0.05 * u * w); add(b.head, 0.06 * u * w); if (!free && keep) return; rest(one + '2', w * u, 'body', [0.075 * size, (0.7 + 0.004 * wave(r.time, 0.22)) * d.H, 0.3 * d.H], [0.55, -0.85, -0.1], [-0.12, 0.14, 0.98], [0.97, 0.2, 0.05], 0.03); curlTo(b, one, u * w, 0.16); },
+    /** All the way down, and up again. */
+    bow(b, t, w) { const u = sm(0.1, 0.7, t) * (1 - sm(1.7, 2.5, t)); add(b.spine, 0.5 * u * w); add(b.chest, 0.32 * u * w); add(b.head, 0.16 * u * w); if (free) rest(one + '2', w * u, 'body', [-0.02 * size, 0.6 * d.H, 0.15 * d.H], [0.9, -0.3, 0], [-0.95, 0.1, 0.1], [0.1, 0.95, 0.2], 0.045); },
+    shake(b, t, w) { const k = t % 4.2, u = sm(0.1, 0.3, k) * (1 - sm(1.5, 1.9, k)); add(b.neck, 0, 0.1 * S(k * 8.4) * u * w); add(b.head, 0.06 * u * w, 0.24 * S(k * 8.4) * u * w); },
+  };
+  for (const [n, f] of Object.entries(small)) for (const [pre, under] of [['', 'idle'], ['sit', 'sit'], ['chair', 'chair']]) r.clip(pre + n, (b, t, c, w) => { r.anims[under](b, t, c, w); f(b, t, w); }, Infinity);
   r.clip('sleep', (b, t, _k, w) => { const n = 0.55 * sm(0.3, 1.3, t) - 0.42 * sm(1.42, 1.62, t) + 0.87 * sm(2.1, 3.7, t), u = sm(2.1, 4.2, t); off(Math.max(u, sm(0.3, 1.3, t) * (1 - sm(1.42, 1.6, t)) * 0.8)); r.slack = 0.9 * u; stance(b, t, w); loose(b, w, u); droop(b, t, w, n); });
   /** Hips over a floor or a seat at height y, back to z; feet: for each leg [ahead, aside, sole up]. */
   const seatOn = (b, w, y, z, tip, feet, rise) => { qh.setFromEuler(E.set(tip, 0, 0)); b.hips.position.y += (y - d.hipY) * w; b.hips.position.z += z * w; add(b.hips, tip * w); for (const [i, q] of LR.entries()) { const s = SIDE[q], [a, o, heel = 0] = feet[i]; J.set(s * d.hipX, -0.03, 0).applyQuaternion(qh); J.y += y + 0.03; J.z += z; place(b, w, q, J, F.set(s * d.hipX * o, d.ankY * (heel < 0 ? 0.72 : 1) + 0.002, a * size), s * (0.12 + 0.1 * (o - 1)), heel, rise); } };

@@ -61,7 +61,9 @@ export function createActing(t, places, make) {
   /** These people together, from about there. low: how much of each, from the top down. */
   const group = (ids, from, { secs = 1, low = 0.5, over = 0, pitch, near, turn, free } = {}) => {
     const who = ids.map((id) => { const p = where(id), [h, r] = SIZE[id] || [1.66, 0.3], sit = id !== 'brack' && ['sit', 'defeat'].includes(poses[id] || rig(id)?.cur?.name); return p && { x: p.x, y: p.y, z: p.z, h: poses[id] === 'sleep' ? h * 0.66 : sit ? (poses[id] === 'defeat' ? 1.5 : 1.05) : h, r, low, over }; }).filter(Boolean);
-    if (!who.length || !from) return false; aimed = ''; let s = frame.group(who, from, { pitch, near, turn, free }); if (!turn && behind(s, ids)) { const q = frame.group(who, from, { pitch, near, turn: [36, -36, 48, -48, 64, -64, 84, -84], free }); if (!behind(q, ids)) s = q; } shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn, free }); aimed = was; }; return hold(...ids);
+    if (!who.length || !from) return false; aimed = ''; let s = frame.group(who, from, { pitch, near, turn, free }); if (!turn && behind(s, ids)) { const q = frame.group(who, from, { pitch, near, turn: [36, -36, 48, -48, 64, -64, 84, -84], free }); if (!behind(q, ids)) s = q; }
+    if (s.cut && who.length === 1 && ids[0] !== 'hero' && Math.hypot(who[0].x - G.player.pos.x, who[0].z - G.player.pos.z) < 3.5) { two(where(ids[0]), secs); return hold(...ids); }      // you would be in it without your head: then it is a picture of you both
+    shot(s.look, s.from, secs, true); const mine = t.shots(); again = () => { if (t.shots() !== mine) return; const was = aimed; group(ids, from, { secs: 0.25, low, over, pitch, near, turn, free }); aimed = was; }; return hold(...ids);
   };
 
   /* ---------------------------------------------------------------- what happens on which line */

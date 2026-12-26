@@ -99,7 +99,7 @@ export const EXCHANGE = { x: -0.5, z: 9, w: 11, d: 11, terrace: 17, tower: { x: 
 /** The Office of Lights: a long grey palace. Its hall is up on the first floor, right under the roof; you come down into it by a stair through the skylight. */
 export const OFFICE = {
   x: -60.5, z: 14.5, w: 21, d: 39, top: 17, wall: 0.8, floor: 8, ceiling: 16.4, chimneys: 40, front: 1.57,
-  window: { x: -48.7, z: 20, y: STREET, w: 2.4, h: 2.8, out: 1.3 }, door: { x: -49.9, z: 11, w: 3.4, h: 4.4 },                                 // both on the street side. The window is a little glazed bay that sticks out 1.3 m; Blott stands in it. The door never opens
+  window: { x: -49.6, z: 20, y: STREET, w: 2.7, h: 3.3, out: 0.36 }, door: { x: -49.9, z: 11, w: 3.4, h: 4.4 },                                 // both on the street side. The window is a hole in the wall with a counter in it, out: how far that sticks out; Blott stands behind it. The door never opens
   skylight: { x: -56, z: 16.8, w: 2.6, d: 6.4, y: 17 },                                                              // the hole in the roof, x and z its middle
   stair: { a: [-56, 8, 26.4], b: [-56, 17, 13.7], w: 1.8 },                                                          // from the floor of the hall up through it
   hall: { x0: -70, x1: -51, z0: 6, z1: 33 }, blank: { x0: -70, x1: -51, z0: -4, z1: 5.2 }, arch: { x: -60.5, z: 5.6, w: 3.6, h: 4.2 },   // floors at 8. The Blank Room lies north of the hall, through an arch
@@ -120,18 +120,22 @@ export function candleStair(t) { const s = CANDLE.stair, a = lerp(s.a0, s.a1, t)
 /** Planks and stairs, street to roof and roof to roof: a and b [x, y, z] are where the feet stand at either end. w: how wide. Solid from solids.js; drawn by roofs.js. */
 export const LINKS = [
   // up from the street
-  { id: 'loft stair', kind: 'stair', a: [-37.2, 2, 55.6], b: [-37.2, 10.5, 44.8], w: 1.6 }, { id: 'market stair', kind: 'stair', a: [27, 2, 41], b: [17, 9.2, 41], w: 1.6 }, { id: 'wall stair', kind: 'stair', a: [-9, 2, -5.7], b: [-15.6, 7, -5.7], w: 1.6 },
+  { id: 'loft stair', kind: 'stair', a: [-37.2, 2, 55.6], b: [-37.2, 10.5, 44.8], w: 1.6 }, { id: 'market stair', kind: 'stair', a: [27, 2, 41], b: [18.6, 9.2, 41], w: 1.6 }, { id: 'wall stair', kind: 'stair', a: [-9, 2, -5.7], b: [-15.6, 7, -5.7], w: 1.6 },
   // Tallowside
   { id: 'loft to net', kind: 'stair', a: [-44, 10.5, 45.8], b: [-44, 12.5, 42.9], w: 1.4 }, { id: 'tar to loft', kind: 'plank', a: [-42, 11.4, 56.6], b: [-42, 10.5, 51.6], w: 1.2 }, { id: 'salt to tar', kind: 'plank', a: [-42, 8, 62.6], b: [-42, 9.7, 60], w: 1.2 }, { id: 'net to bobbin', kind: 'plank', a: [-45.4, 12.5, 40.6], b: [-51.8, 13, 40.6], w: 1.1 },
   { id: 'bobbin to candler', kind: 'plank', a: [-55.4, 13, 45], b: [-55.4, 13.2, 47.2], w: 1.2 }, { id: 'candler to widow', kind: 'plank', a: [-55.4, 13.2, 54.7], b: [-55.4, 11, 57.8], w: 1.2 }, { id: 'net to seal', kind: 'plank', a: [-41, 12.5, 37.4], b: [-41, 13.4, 33.2], w: 1.1 }, { id: 'seal to quill', kind: 'plank', a: [-40.4, 13.4, 26.6], b: [-40.4, 14.4, 24.6], w: 1.1 }, { id: 'quill to ledger', kind: 'plank', a: [-40.4, 14.4, 18.4], b: [-40.4, 12.6, 9.6], w: 1.1 },
   // Wick Hill
   { id: 'wickman crow', kind: 'stair', a: [-21.6, 9, 47.2], b: [-16.4, 12.4, 47.2], w: 1.3 }, { id: 'clock to rope', kind: 'plank', a: [3, 10.2, 46.8], b: [3, 10.6, 50.6], w: 1.2 }, { id: 'clock to lantern', kind: 'plank', a: [1.4, 10.2, 40.4], b: [1.4, 12, 33.2], w: 1.2 }, { id: 'lantern to pocket', kind: 'stair', a: [5.6, 12, 32.4], b: [5.6, 15.4, 25], w: 1.4 }, { id: 'pocket to exchange', kind: 'stair', a: [0.4, 15.4, 18.6], b: [0.4, 17, 14], w: 1.3 },
-  { id: 'exchange stair', kind: 'stair', a: [-3.3, 17, 14], b: [-3.3, 24, 6.2], w: 1.3 }, { id: 'wax to mould', kind: 'stair', a: [-19.6, 10.4, 7.4], b: [-14.9, 13.6, 7.4], w: 1.3 }, { id: 'mould to exchange', kind: 'stair', a: [-6.8, 13.6, 9.8], b: [-6.8, 17, 4.6], w: 1.6 }, { id: 'mould to inn', kind: 'plank', a: [-11, 13.6, 10], b: [-11, 13.4, 18.4], w: 1.1 },
+  { id: 'exchange stair', kind: 'stair', a: [-3.3, 17, 14], b: [-3.3, 24, 6.2], w: 1.3 }, { id: 'wax to mould', kind: 'stair', a: [-19.6, 10.4, 7.4], b: [-14.9, 13.6, 7.4], w: 1.3 }, { id: 'mould to exchange', kind: 'stair', a: [-6.8, 13.6, 8.7], b: [-6.8, 17, 4.6], w: 1.6 }, { id: 'mould to inn', kind: 'plank', a: [-11, 13.6, 10], b: [-11, 13.4, 18.4], w: 1.1 },
   // Eelrow, Reedside
   { id: 'fish to weigh', kind: 'stair', a: [20, 9.2, 38.6], b: [27.8, 12.6, 38.6], w: 1.4 }, { id: 'flax to fish', kind: 'plank', a: [20.6, 12.2, 26.4], b: [20.6, 9.2, 32.6], w: 1.2 }, { id: 'peg to flax', kind: 'plank', a: [21, 9.6, 16.2], b: [21, 12.2, 26.4], w: 1.2 }, { id: 'peg to thimble', kind: 'plank', a: [27, 9.6, 14], b: [31, 10.6, 14], w: 1.2 }, { id: 'weigh to oil', kind: 'plank', a: [34.6, 12.6, 37], b: [39.6, 12.2, 37], w: 1.2 },
   { id: 'oil to smoke', kind: 'plank', a: [41.2, 13.2, 43.1], b: [41.2, 11, 47], w: 1.2 }, { id: 'oil to tap', kind: 'plank', a: [41.2, 13.2, 33.6], b: [41.2, 9.4, 28.8], w: 1.2 }, { id: 'tap to eastgate', kind: 'stair', a: [42.8, 9.4, 28.6], b: [45.6, 11.6, 23.4], w: 1.4 }, { id: 'reel to hull', kind: 'plank', a: [23.6, 10.4, -0.8], b: [26.7, 11.8, -0.8], w: 1.2 }, { id: 'hull to stove', kind: 'plank', a: [34.8, 11.8, -0.8], b: [37.8, 13.4, -0.8], w: 1.2 },
   { id: 'wall to gatehouse', kind: 'stair', a: [-5.4, 7, -8.2], b: [-0.6, 9.6, -8.2], w: 1.6 },
-];
+  { id: 'cooper to eel', kind: 'stair', a: [42, 9, 65.6], b: [37.9, 11.2, 65.6], w: 1.4 },                                // or the wire from the smokehouse ends where nothing goes on
+].map((k) => ({ ...k, w: Math.max(k.w, 1.4) }));
+/** Where a stair begins or ends beside a roof and not over it: a floor to turn round on. w along x, d along z, top y; wall: which way the house is. */
+export const TOPS = [{ x: -37.08, z: 43.95, w: 1.9, d: 1.8, y: 10.5, wall: [-1, 0] }, { x: 17.5, z: 40.95, w: 2.2, d: 1.94, y: 9.2, wall: [0, -1] }, { x: -16.65, z: -5.7, w: 2.2, d: 1.7, y: 7, wall: [0, -1] },
+  { x: -6.85, z: 9.6, w: 1.7, d: 1.8, y: 13.6, wall: [-1, 0] }, { x: -6.85, z: 3.7, w: 1.7, d: 1.8, y: 17, wall: [1, 0] }];
 /** Small raised floors on the roofs (the crow's nest where the second wire starts). w along x, d along z, top y. */
 export const PERCHES = [{ id: 'wickman crow', x: -15, z: 47.2, w: 2.8, d: 2.6, y: 12.4, on: 9 }];
 
@@ -217,7 +221,7 @@ export const STONES = [[-12.4, 52.6, 0.1], [-20, 30.4, 0.5], [-48.4, 55.4, 1.5],
 export const SHARDS = [[-58, 68.6, null], [-55.4, 58, 11], [4.3, 4.3, 24], [-69, 33, 17], [43.6, -3.4, 13.4], [34.8, 53, 11], [-13, 21, 14.6], [-30, 68.6, 3.2], [-27, -8.4, 7], [-88, -36, null], [112, -62, null], [2, -56, null]];
 export const CHESTS = [[-59.4, 66, 0.8, null], [45, 3.6, -1.57, 2], [-66, 30, 1.57, 8], [-64.4, -57.2, 0.6, null], [104, -15, 3.14, null], [84, -86, 2.6, null], [-15.4, -78, 1.2, null], [92, 11.2, 0, 26]];      // x, z, ry, y
 export const NPCS = {
-  finch: { x: -10.6, z: 77.8, y: 0.9, ry: 2.6 }, biscuit: { x: -11.6, z: 75.4, y: 0.9, ry: 1.9 }, juno: { x: -5.6, z: 74.4, y: 0.9, ry: 3.6 }, dorrit: { x: -15, z: 26.4, ry: 0 }, jory: { x: -39.6, z: 48.6, y: 10.5, ry: 1.2 }, blott: { x: -49.5, z: 20, y: 2, ry: 1.57 },   // behind his window
+  finch: { x: -10.6, z: 77.8, y: 0.9, ry: 2.6 }, biscuit: { x: -11.6, z: 75.4, y: 0.9, ry: 1.9 }, juno: { x: -5.6, z: 74.4, y: 0.9, ry: 3.6 }, dorrit: { x: -15, z: 26.4, ry: 0 }, jory: { x: -39.6, z: 48.6, y: 10.5, ry: 1.2 }, blott: { x: -50.72, z: 20, y: 2, ry: 1.57 },   // behind his window
   oldfinn: { x: -17.6, z: 41.6, ry: 2.2 }, silas: { x: 8.4, z: -14.8, ry: -0.8 }, marnie: { x: 58.6, z: -57.6, ry: -2.2 }, sable: { x: 61, z: -62.6, ry: 2.4 }, caldis: { x: 71.6, z: -70.6, y: 2.4, ry: -0.8 },
   ottoline: { x: 90.6, z: 19, y: 26, ry: -1.57 }, hollis: { x: 90.6, z: 19, y: 26, ry: -1.57 }, registrar: { x: 94.2, z: 16.4, y: 26, ry: -1.3 },
 };

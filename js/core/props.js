@@ -110,6 +110,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
     n.turn += ((n.round ? Math.max(-ROUND, Math.min(ROUND, err * 4)) : 0) - n.turn) * (1 - Math.exp(-9 * dt)); r.y += n.turn * dt;
     // feet: small steps on the spot while the body comes round, never a slide
     const clip = a.cur?.name; if (n.step && clip !== 'walk') n.rest = clip === 'talk' ? 'talk' : 'idle';
+    if (a.busy && !n.step) return;      // in the middle of something (js/story/gestures.js): the body comes round, the hands go on
     if (n.round && (n.step || wide > 0.4) && wide > 0.14) { if (clip !== 'walk') { if (!n.step) n.rest = clip === 'talk' ? 'talk' : n.e.anim || 'idle'; a.play('walk'); } a.pace = 0.02; a.cur.speed = 1.25; n.step = true; } else if (n.step) { n.step = false; a.play(n.rest); }
   }
   /** While somebody comes round, the foot that carries the weight stays exactly where it is and the body swings about it. */

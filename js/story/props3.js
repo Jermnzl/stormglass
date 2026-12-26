@@ -69,16 +69,41 @@ function light() {
   const dark = new THREE.Mesh(new THREE.ShapeGeometry(body, 16).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0e1c, transparent: true, opacity: 0.72, depthWrite: false })); pool.position.y = 0.03; dark.position.y = 0.045; pool.renderOrder = 3; dark.renderOrder = 4; const g = new THREE.Group(); g.add(pool, dark); g.userData.dark = dark; return g;
 }
 
+/** Silas's punt, for where he ties up at the Drain: long, thin and black, with a red seat. */
+function punt() {
+  const half = (k, c, up) => { const g = new THREE.SphereGeometry(1, 20, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); g.scale(2.8 * k, 0.5 * k, 0.72 * k); if (up) { g.setIndex([...g.index.array].reverse()); g.computeVertexNormals(); } return { geo: g, color: c, matrix: xf(0, 0.34, 0) }; }, rim = new THREE.TorusGeometry(1, 0.045, 5, 28).rotateX(Math.PI / 2); rim.scale(2.8, 1, 0.72);
+  return solid([half(1, 0x2b2932), half(0.94, 0x4a3f3c, true), { geo: rim, color: 0x4a4450, matrix: xf(0, 0.34, 0) }, { geo: box(0.55, 0.07, 1.2), color: 0x7a2f3a, matrix: xf(-0.9, 0.2, 0) }, { geo: box(0.4, 0.06, 1.1), color: 0x5a4438, matrix: xf(1.1, 0.2, 0) }], 2);
+}
+/** Mud, right up to the ears: painted on to the colours of a coat, and off again. */
+export function mud(actor, on) {
+  if (!actor?.root) return; const H = actor.d?.H || 1.66;
+  actor.root.traverse((o) => {
+    const g = o.geometry, c = g?.attributes.color, p = g?.attributes.position; if (!o.isSkinnedMesh || !c || !p || o.userData.isOutline) return; if (!!g.userData.mud === !!on) return; g.userData.mud = !!on; /* bodies are made once and used again: it is the coat that remembers */ g.userData.clean ||= c.array.slice(); if (!on) { c.array.set(g.userData.clean); c.needsUpdate = true; return; }
+    const top = c.array instanceof Uint8Array || c.array instanceof Uint8ClampedArray ? 255 : 1, S = Math.sin, dirt = [0.105, 0.062, 0.03];
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = S(x * 23 + y * 11) * S(y * 19 - z * 17 + 1) + 0.6 * S(x * 41 + z * 37) * S(y * 43 + 2), k = Math.min(1, Math.max(0, (n * 0.5 + 0.62 - y / H * 0.72) * 5)); if (k) for (let j = 0; j < 3; j++) c.array[i * c.itemSize + j] += (dirt[j] * top - c.array[i * c.itemSize + j]) * k * 0.9; }
+    c.needsUpdate = true;
+  });
+}
+/** The last line of the register, in ink that is still wet. */
+function entry(name) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#1b2440'; x.font = 'italic 700 46px Georgia, serif'; x.textAlign = 'center'; x.fillText(name.slice(0, 12), 128, 46, 244);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+}
+
 export function createTea(G) {
-  const root = new THREE.Group(), made = {}; let can = null, all = null, one = null, page = null, key = null; const lights = [],  make = { table, china, letter, counter }; root.visible = false; G.scene?.add(root);
+  const root = new THREE.Group(), made = {}; let can = null, all = null, one = null, page = null, key = null, pole = null, line = null, post = null; const lights = [],  make = { table, china, letter, counter }; root.visible = false; G.scene?.add(root);
   const part = (k) => { if (!made[k]) { made[k] = make[k](); root.add(made[k]); } return made[k]; };
   return {
     H, root, get on() { return root.visible ? this.as : null; }, as: null,
     show(as, p) {
       this.as = as; root.visible = !!as; if (!as) return; part('table'); if (p) { root.position.set(p.x, p.y, p.z); root.rotation.y = p.ry || 0; }
-      if (as === 'tea') part('china'); else part('counter'); if (made.china) made.china.visible = as === 'tea'; if (made.counter) made.counter.visible = as === 'office'; if (as !== 'tea' && made.letter) made.letter.visible = false;
+      if (as === 'tea') part('china'); else if (as === 'office') part('counter'); if (made.china) made.china.visible = as === 'tea'; if (made.counter) made.counter.visible = as === 'office'; if (as !== 'tea' && made.letter) made.letter.visible = false;
     },
     envelope(on) { const l = part('letter'); l.visible = !!on; l.position.set(0.02, H + 0.012, 0.02); l.rotation.y = 0.35; },
+    /** An envelope lying somewhere else than on the tea table; Silas's boat; your name in the register. null: away. */
+    post(p) { if (p && !post) G.scene?.add(post = letter()); if (post) { post.visible = !!p; if (p) { post.position.set(p.x, p.y, p.z); post.rotation.y = p.ry || 0; } } },
+    punt(p) { if (p && !pole) G.scene?.add(pole = punt()); if (pole) { pole.visible = !!p; if (p) { pole.position.set(p.x, p.y, p.z); pole.rotation.y = p.ry || 0; } } },
+    entry(p, name) { if (p && !line && typeof document !== 'undefined') G.scene?.add(line = entry(name)); if (line) { line.visible = !!p; if (p) { line.position.set(p.x, p.y, p.z); line.rotation.set(p.rx || 0, p.ry || 0, 0, 'YXZ'); } } },
     bucket(p) { if (p && !can) G.scene?.add(can = pail()); if (can) { can.visible = !!p; if (p) can.position.set(p.x, p.y, p.z); } },
     /** In somebody's right hand; null: put away. */
     key(bones) { if (bones?.handR && !key) key = iron(); if (!key) return; key.removeFromParent(); if (bones?.handR) { bones.handR.add(key); key.position.set(0, -0.09, 0.05); key.rotation.set(0.5, 0, 0); } },
@@ -86,6 +111,6 @@ export function createTea(G) {
     boat(at, secs = 0) { if (at && !one) G.scene?.add(one = dinghy()); if (one) { one.visible = !!at; if (at) { const a = Math.atan2(at.to.x - at.x, at.to.z - at.z), d = secs * 1.15; one.position.set(at.x + Math.sin(a) * d, 0.02 + Math.sin(secs * 1.3) * 0.05, at.z + Math.cos(a) * d); one.rotation.set(Math.sin(secs * 1.1) * 0.03, a, Math.sin(secs * 1.7) * 0.05); } } },
     sheet(at) { if (at && !page && typeof document !== 'undefined') G.scene?.add(page = rubbing()); if (page) { page.visible = !!at; if (at) { page.position.set(at.x, at.y, at.z); page.rotation.set(-0.16, at.ry || 0, 0, 'YXZ'); } } },
     lantern(list, from, on = true) { for (const l of lights) l.visible = false; (list || []).forEach((p, i) => { if (!lights[i]) G.scene?.add(lights[i] = light()); const l = lights[i]; l.visible = true; l.position.set(p.x, p.y, p.z); l.rotation.y = Math.atan2(p.x - from.x, p.z - from.z); l.userData.dark.visible = on; }); },
-    dispose() { for (const o of [root, can, all, one, page, key, ...lights]) { o?.removeFromParent(); o?.traverse((q) => { q.geometry?.dispose?.(); }); } },
+    dispose() { for (const o of [root, can, all, one, page, key, pole, line, post, ...lights]) { o?.removeFromParent(); o?.traverse((q) => { q.geometry?.dispose?.(); }); } },
   };
 }

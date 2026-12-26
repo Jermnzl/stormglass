@@ -107,7 +107,7 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
       for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, (0.69 + 0.004 * wave(r.time, 0.2)) * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); }
     },
     /** The same with a letter in them (r.sheet, below): read, or only held while they talk. `reach`: out of the inside of a coat first. */
-    letter(b, t, w) { small.read(b, t, w); },
+    letter(b, t, w) { small.read(b, t, w); if (!both) { rest(one + '2', w * sm(0.05, 0.6, t), 'body', [0.05 * size, 0.7 * d.H, 0.23 * d.H], [0.8, -0.6, -0.2], [-0.45, 0.4, 0.8], [0.4, 0.8, -0.4], 0.03); curlTo(b, one, sm(0.05, 0.6, t) * w, 0.35); } },
     holding(b, t, w) { paperHands(b, w, sm(0.05, 0.6, t)); add(b.head, 0.06 * w); },
     reach(b, t, w) {
       const u = sm(1.1, 1.8, t), c = sm(0.05, 0.5, t) * (1 - u); add(b.head, (0.2 * c + 0.1 * u) * w, 0.12 * c * w); if (!both) return;
@@ -127,11 +127,16 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
     shake(b, t, w) { const k = t % 4.2, u = sm(0.1, 0.3, k) * (1 - sm(1.5, 1.9, k)); add(b.neck, 0, 0.1 * S(k * 8.4) * u * w); add(b.head, 0.06 * u * w, 0.24 * S(k * 8.4) * u * w); },
   };
   const paperHands = (b, w, u) => { if (both) for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, 0.66 * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); } };
-  // the letter itself: between both hands, its face to the face over it
-  { let sheet = null; const a = V(), e = V(); if (both) r.after.push((n) => {
-    const on = /letter$|holding$/.test(n) ? sm(0.1, 0.4, r.cur.t) : /reach$/.test(n) ? sm(1.05, 1.4, r.cur.t) : 0; if (!on) { if (sheet) sheet.visible = false; return; }
-    if (!sheet) { const g = new THREE.PlaneGeometry(0.17, 0.23, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (Math.floor(i / 2) % 2) * 0.012); g.computeVertexNormals(); sheet = new THREE.Mesh(g, toon(0xf4efe2, { side: THREE.DoubleSide, emissive: 0xf4efe2, emissiveIntensity: 0.3 })); r.root.add(sheet); }
-    r.root.updateWorldMatrix(true, false); r.bones.handL.getWorldPosition(a); r.bones.handR.getWorldPosition(e); a.add(e).multiplyScalar(0.5); r.bones.head.getWorldPosition(e); e.y -= 0.16; sheet.visible = true; sheet.position.copy(r.root.worldToLocal(a)); sheet.position.y += 0.09 * size; sheet.position.z += 0.045 * size; sheet.lookAt(e); sheet.scale.setScalar(on);
+  // what is in the hands: r.held (js/story/gestures.js, 'give:envelope'), or the letter itself, between both hands or in one, its face to the face over it
+  { const made = {}, a = V(), e = V(), paint = (c) => toon(c, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.3 }), box = (c, w, h, z, m = new THREE.Group()) => { m.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, z), paint(c))); return m; }, wood = (y, r0, r1, h, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 10), paint(0x8a5a3a)); q.position.y = y; m.add(q); }, MAKE = {
+    letter() { const g = new THREE.PlaneGeometry(0.17, 0.23, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (Math.floor(i / 2) % 2) * 0.012); g.computeVertexNormals(); return new THREE.Mesh(g, paint(0xf4efe2)); },
+    envelope() { const m = box(0x9aa3ad, 0.22, 0.145, 0.012), s = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.012, 12).rotateX(Math.PI / 2), paint(0xb8403a)); s.position.z = 0.01; m.add(s); return m; }, ticket: () => box(0xf4e6bd, 0.15, 0.08, 0.006),
+    stamp() { const m = box(0x3a3038, 0.09, 0.03, 0.07); wood(0.06, 0.014, 0.02, 0.1, m); wood(0.12, 0.026, 0.022, 0.04, m); return m; },
+  };
+  r.after.push((n) => {
+    const read = /letter$|holding$|reach$/.test(n), k = read ? r.held || 'letter' : /give$|point$/.test(n) ? r.held : null; for (const q in made) made[q].visible = q === k; if (!k || !MAKE[k]) return; const m = (made[k] ||= r.root.add(MAKE[k]()) && r.root.children.at(-1)), pair = read && both, on = /reach$/.test(n) ? sm(1.05, 1.4, r.cur.t) : sm(0.1, 0.4, r.cur.t), q = /point$/.test(n) && both ? 'R' : one;
+    r.root.updateWorldMatrix(true, false); r.bones['hand' + (pair ? 'L' : q)].getWorldPosition(a); if (pair) { r.bones.handR.getWorldPosition(e); a.add(e).multiplyScalar(0.5); } r.bones.head.getWorldPosition(e); e.y -= 0.16; m.position.copy(r.root.worldToLocal(a)); m.scale.setScalar(on || 0.001);
+    if (read) { m.position.y += 0.09 * size; m.position.z += 0.045 * size; m.lookAt(e); } else if (k === 'stamp') { m.position.z += 0.1 * size; m.rotation.set(-1.45, 0, 0); } else { m.position.y += 0.07 * size; m.position.z += 0.09 * size; m.rotation.set(-0.35, 0, 0); }
   }); }
   for (const [n, f] of Object.entries(small)) for (const [pre, under] of [['', 'idle'], ['sit', 'sit'], ['chair', 'chair']]) r.clip(pre + n, (b, t, c, w) => { r.anims[under](b, t, c, w); f(b, t, w); }, Infinity);
   r.clip('sleep', (b, t, _k, w) => { const n = 0.55 * sm(0.3, 1.3, t) - 0.42 * sm(1.42, 1.62, t) + 0.87 * sm(2.1, 3.7, t), u = sm(2.1, 4.2, t); off(Math.max(u, sm(0.3, 1.3, t) * (1 - sm(1.42, 1.6, t)) * 0.8)); r.slack = 0.9 * u; stance(b, t, w); loose(b, w, u); droop(b, t, w, n); });

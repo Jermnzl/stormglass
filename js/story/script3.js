@@ -39,7 +39,7 @@ export const SCENES = {
     [null, 'It’s a grey envelope. There’s a stamp in the wax on the back: a candle, with three wicks.'],
     [null, 'You know that stamp. It was on every crate in the Kiln. It’s whoever sends omens to be burned.'],
     ['@runs'], [null, 'Juno has come to look over your shoulder. She doesn’t say hello. She’s looking at the stamp.'],
-    ask(null, 'You don’t know who they are. But they know who you are. It’s got your name on it.', [
+    ['@letter'], ask(null, 'You don’t know who they are. But they know who you are. It’s got your name on it.', [
       { text: 'Open it.', then: [[null, 'It’s very good paper. It hardly makes a sound.']] },
       { text: 'Let Finch open it.', then: [['finch', 'Me? All right. …It didn’t go bang. I think you’re safe.']] },
     ]),
@@ -238,7 +238,7 @@ export const SCENES = {
     [null, 'Everything in here has got a label on it. Everything except the archway, at the far end.'],
   ],
   blank: [
-    ['@frames'], [null, 'This room is full of picture frames. There must be a hundred. And there’s nothing in any of them.'],
+    ['@frames'], [null, 'This room is full of picture frames. There must be a hundred. And in every one there’s only an outline.'],
     [null, 'Under each one is a little brass plate. Somebody has filed the names off, very neatly.'],
     ['@book'], [null, 'At the far end, a big book is lying open on a stand.'],
   ],
@@ -373,16 +373,16 @@ export const SCENES = {
   ],
   marnieWin: [
     ['marnie', 'I’ve never lost before. I don’t think there’s a form for it.'],
-    [null, 'She sits down on an upside-down bucket, and takes off her cap.'],
+    [null, 'She sits down, all at once, on an upside-down bucket.'],
     ['marnie', 'I only collect what’s on the list. I don’t write the list. I’ve always said that.'],
     ['marnie', '…It used to sound better.'],
-    ['marnie', 'He’s over there, by the wall. He’s been no trouble. He keeps asking if WE’RE all right.'],
+    ['marnie', 'He’s over there, by the cells. He’s been no trouble. He keeps asking if WE’RE all right.'],
     ['@junostops'], ['juno', 'You go first.'],
     [null, 'She’s stopped by the door. She isn’t shouting any more.'],
     ['juno', 'I can’t. …What if it isn’t him?'],
   ],
   cal: [
-    ['@cal'], [null, 'There’s a man sitting against the wall. He looks up.'],
+    ['@cal'], [null, 'There’s a man sitting on the floor, in front of the cells. He looks up.'],
     ['@junocomes'], [null, 'Juno comes in behind you. The last time she saw him, he was flying away.'],
     [null, 'She doesn’t say anything.'],
     ['@both'], ['caldis', '…You wore a scarf.'],
@@ -421,7 +421,7 @@ export const SCENES = {
     [null, 'She thinks about that.'],
     ['marnie', '…No. I’ll say I gave it to you.'],
     ['caldis', 'Go. We will come after you, as fast as I can walk. It is not very fast.'],
-    [null, 'Outside, a long, thin man is waiting by a long, thin boat.'],
+    [null, 'Outside, a long, thin man is waiting on the jetty. His long, thin boat is tied up at the end of it.'],
     ['silas', 'Heard shouting. Thought, that’ll be them.'],
   ],
 
@@ -477,7 +477,7 @@ export const SCENES = {
     [null, 'Then they fetch a teapot, and three cups. Then they bow, and go away again.'], ['@leave'],
     ['@enters'], [null, 'Then a small woman in a grey coat walks up the last few stairs. She isn’t even out of breath.'],
     ['registrar', 'Good evening, {name}. I’m so glad you could come. I’m the Registrar.'],
-    ['registrar', 'Do come and sit down, whenever you’re ready. You must be so tired.'],
+    ['registrar', 'Do come and have some tea, whenever you’re ready. You must be so tired.'],
     [null, 'Nobody in this city knows that word. She does.'],
   ],
   tea: [
@@ -511,8 +511,8 @@ export const SCENES = {
   ],
   burst: [
     ['@juno-top'], ['juno', 'GET AWAY FROM MY BEST FRIEND!'],
-    [null, 'Juno has run up every one of those stairs. Caldis is behind her, holding on to the wall.'],
-    ['registrar', 'You must be Juno. I’ve heard so much about you. Caldis, you ought to be sitting down.'],
+    [null, 'Juno has run up every one of those stairs. Caldis is behind her, getting his breath back.'],
+    ['registrar', 'You must be Juno. I’ve heard so much about you. Caldis, you ought to be lying down.'],
     ['caldis', 'So ought you.'],
     ['registrar', '…I’m sorry you had to see this, dear. Hollis? I’m afraid that we do need you, after all.'],
     ['@hollis'], [null, 'The tall man by the wall turns his head. He’s been standing there so still that you’d forgotten him.'],

@@ -21,7 +21,7 @@ export function createActing(t, places, make) {
   const mark = (id, p) => { if (p) marks[id] = p; else delete marks[id]; t.moved(); };
   const mood = (id, m) => { rig(id)?.setExpression?.(m || null); if (m) moods.add(id); else moods.delete(id); };
   const play = (id, clip) => rig(id)?.play?.(clip);
-  const pose = (id, clip) => { if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || places.rest?.(id) || 'idle'); };
+  const pose = (id, what) => { const [clip, held] = (what || '').split(':'), a = rig(id); if (a) a.held = held || null; if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || places.rest?.(id) || 'idle'); };
   const look = (ids, p) => each(ids, (id) => {
     if (id === 'hero') { if (G.player) { G.player.gaze = p || null; if (p && G.player.human?.cur?.name !== 'sit') G.player.face?.(p); } } else { const n = live(id); if (n) n.gaze = p || null; }
     if (p) { eyes.add(id); fresh.add(id); } else eyes.delete(id);
@@ -51,7 +51,7 @@ export function createActing(t, places, make) {
   /** Whoever speaks, seen from where they are looking: past you if they talk to you, from beside the one they answer if they do not. */
   const close = (id, secs = 0.9) => {
     const key = id + '>' + (to || 'hero'); if (t.held(id) && (!aimed || aimed === key)) return true; const p = where(id); if (!p) return false;
-    if (!to || !where(to)) { again = null; two(p, secs); } else group([id], where(to), { secs, low: 0.55, near: 1.3 }); aimed = key; return true;
+    const h = G.player?.pos; if (to && where(to)) group([id], where(to), { secs, low: 0.55, near: 1.3, free: true }); else if (h && Math.hypot(h.x - p.x, h.z - p.z) > 3.6) group([id], h, { secs, low: 0.55, near: 1.3, free: true }); else { again = null; two(p, secs); } aimed = key; return true;
   };
   /** Is somebody's back, yours or anybody else's, between the lens and whoever is speaking, or so near that only a coat without a head can be seen? */
   const behind = ({ from: l, look: to }, ids) => ['hero', ...Object.keys(marks)].some((id) => {

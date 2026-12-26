@@ -53,6 +53,8 @@ export function crossing(t, { act, region, at, beside, from }) {
     if (flag('vend')) t.refresh();
   }).catch((e) => { coming = null; console.warn('the words of chapter three', e.message); }));
   t.book.cues ||= {};
+  /** The letter in your hands, and Juno behind you: from where Captain Finch stands. */
+  t.book.cues.letter = () => { const f = at(), m = G.player?.pos; if (!f || !m || !act) return; act.look('hero', { ...f, y: f.y + 0.9 }); const a = Math.atan2(f.x - m.x, f.z - m.z); return act.group(['hero'], { x: m.x + Math.sin(a) * 3, z: m.z + Math.cos(a) * 3 }, { low: 0.6, near: 1.4, secs: 0.8, free: true, turn: [40, -40, 55, -55, 70, -70, 25, -25] }); };
   /** Juno has seen the stamp from the other end of the jetty. */
   t.book.cues.runs = () => {
     const to = beside?.(); if (!to || !act) return; act.mood('juno', 'shock'); act.enter('juno', from(), [to], { v: 5, clip: 'run' });

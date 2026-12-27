@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toon } from '../core/toon.js';
 import { createFoliage } from '../world/foliage.js';
-import { patch, rng, lerp, clamp } from '../world/util.js';
+import { geo, LEAF, patch, rng, lerp, clamp } from '../world/util.js';
 import { SEDGE_GLSL, lit } from './terrain.js';
 import { WILLOWS, WEIRS, CULVERTS, WATER, DYKE, NORTHWALL, KEEP, offDeep, waterAt, MUDWAYS } from './layout.js';
 
@@ -43,12 +43,12 @@ export function createBelts(U, F) {
 function willows(kit, U) {
   const r = rng(71), P = [], N = [], C = [], S = [], c = new THREE.Color(), hues = [0x6f8a60, 0x86a070, 0x5a7658, 0xa0ae7c].map((h) => new THREE.Color(h));
   /** One hanging strand, ragged at the end: from a point on the crown outward and down. */
-  const strand = (x, y, z, ox, oz, len, w, floor) => { const n = 4, side = [-oz, ox], tone = hues[Math.floor(r() * 4)], q = []; for (let i = 0; i <= n; i++) { const t = i / n, out = Math.sin(Math.min(1, t * 1.5) * Math.PI / 2) * 0.75, X = x + ox * out, Z = z + oz * out, Y = Math.max(floor, y - len * t * t * 0.55 - len * t * 0.45), W = w * (1 - t * 0.55) * (i === n ? 0.15 : 1); q.push([X - side[0] * W, Y, Z - side[1] * W, X + side[0] * W, Y, Z + side[1] * W, t]); }
-    for (let i = 1; i <= n; i++) { const a = q[i - 1], b = q[i]; for (const [v, t] of [[a.slice(0, 3), a[6]], [a.slice(3, 6), a[6]], [b.slice(0, 3), b[6]], [a.slice(3, 6), a[6]], [b.slice(3, 6), b[6]], [b.slice(0, 3), b[6]]]) { P.push(...v); N.push(ox * 0.6, 0.75, oz * 0.6); c.copy(tone).multiplyScalar(0.62 + 0.5 * (1 - t)); C.push(c.r, c.g, c.b); S.push(t); } } };
+  const strand = (x, y, z, ox, oz, len, w, floor) => { const n = 3, side = [-oz, ox], tone = hues[Math.floor(r() * 4)], q = []; for (let i = 0; i <= n; i++) { const t = i / n, out = Math.sin(Math.min(1, t * 1.5) * Math.PI / 2) * 0.75, X = x + ox * out, Z = z + oz * out, Y = Math.max(floor, y - len * t * t * 0.55 - len * t * 0.45), W = w * (1 - t * 0.55) * (i === n ? 0 : 1); q.push([X - side[0] * W, Y, Z - side[1] * W, X + side[0] * W, Y, Z + side[1] * W, t]); }
+    for (let i = 1; i <= n; i++) { const a = q[i - 1], b = q[i]; for (const [v, t] of [[a.slice(0, 3), a[6]], [a.slice(3, 6), a[6]], [b.slice(0, 3), b[6]], ...(i < n ? [[a.slice(3, 6), a[6]], [b.slice(3, 6), b[6]], [b.slice(0, 3), b[6]]] : [])]) { P.push(...v); N.push(ox * 0.6, 0.75, oz * 0.6); c.copy(tone).multiplyScalar(0.62 + 0.5 * (1 - t)); C.push(c.r, c.g, c.b); S.push(t); } } };
   for (const [x, z, s] of WILLOWS) {
     const y = kit.y(x, z), f = kit.solid.frame(x, y - 0.3, z, r() * 6.28, 0, 0, s), lean = (r() - 0.5) * 0.7, tops = []; let p = [0, 0, 0], w = 0.46; for (let i = 1; i <= 4; i++) { const q = [lean * i * i * 0.09, i * 0.95, (r() - 0.5) * 0.3]; f.beam(i % 2 ? BARK : BARK2, ...p, ...q, w, { round: true, taper: 0.86 }); p = q; w *= 0.86; } for (let i = 0; i < 4; i++) f.beam(BARK, 0, 0.7, 0, Math.cos(i * 1.7) * 0.8, 0.05, Math.sin(i * 1.7) * 0.8, 0.22, { round: true, taper: 0.4, ink: i % 2 === 0 });
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + r() * 0.5, l = 1.3 + r() * 0.8, q = [p[0] + Math.cos(a) * l, p[1] + 0.9 + r() * 0.9, p[2] + Math.sin(a) * l]; f.beam(i % 2 ? BARK2 : BARK, ...p, ...q, 0.17, { round: true, taper: 0.45, ink: i % 2 === 0 }); tops.push(q); } tops.push([p[0], p[1] + 1.7, p[2]]);
-    const floor = Math.max(y, waterAt(x, z, 0)) + 0.5, W = f.point(0, 0, 0); void W; for (const [k, t] of tops.entries()) { const q = f.point(...t), last = k === tops.length - 1, n = last ? 15 : 11; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + r() * 0.4, d = (last ? 1.5 : 1.15) * s * (0.55 + r() * 0.5); strand(q.x + Math.cos(a) * d * 0.25, q.y + 0.35 * s, q.z + Math.sin(a) * d * 0.25, Math.cos(a) * d, Math.sin(a) * d, (2.5 + r() * 1.9) * s, 0.17 * s + r() * 0.09, floor + r() * 0.5); } }
+    const floor = Math.max(y, waterAt(x, z, 0)) + 0.5, W = f.point(0, 0, 0); void W; for (const [k, t] of tops.entries()) { const q = f.point(...t), last = k === tops.length - 1, n = last ? 26 : 19; if (k % 2 === 0) f.add(geo.leaf(k % 5, 1), hues[k % 4], t[0], t[1] - 0.1, t[2], 0, k * 1.3, 0, last ? 2.2 : 1.7, last ? 1.5 : 1.2, last ? 2.2 : 1.7, { paint: LEAF, ink: false, ao: 0.3 }); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + r() * 0.4, d = (last ? 2.1 : 1.7) * s * (0.55 + r() * 0.5); strand(q.x + Math.cos(a) * d * 0.12, q.y + (last ? 0.75 : 0.55) * s, q.z + Math.sin(a) * d * 0.12, Math.cos(a) * d, Math.sin(a) * d, (2.1 + r() * 2.3) * s, 0.075 * s + r() * 0.05, floor + r() * 0.5); } }
     kit.marks.push([x, z, 0.8 * s, 0.6, 1.6]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(S, 1)); g.computeBoundingSphere();

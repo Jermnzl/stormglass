@@ -77,9 +77,9 @@ export function createBattleScene(G) {
   function light(m) { const k = Math.min(1, Math.max(0, G.world?.dark ?? 0, storm ? 1 : 0)); m?.root.traverse((o) => { const u = o.material?.userData; if (u?.lift) { u.lift.value = (storm ? 1.15 : .62) * k; u.rim0 ??= u.rim.value; u.rim.value = u.rim0 * (1 + 1.6 * k); } }); }
   /** Fighters lean with the hill as they do out walking, so that nobody has two feet in the sand and two in the air. */
   function lean(m, dt) { const u = m && G.ground?.under?.(m), f = m && (TILT[m.id] ?? .85); if (!u || !f) return; const r = m.root.rotation, k = dt ? 1 - Math.exp(-dt * 10) : 1, at = (v) => Math.max(-.3, Math.min(.3, v || 0)) * f; r.order = 'YXZ'; r.x += (-at(u.up) - r.x) * k; r.z += (at(u.side) - r.z) * k; }
-  function lift(side) { const m = model[side]; if (!m) return; G.vfx.status(m, null); G.vfx.aura(m, null); G.vfx.release(m); m.root.rotation.x = m.root.rotation.z = 0; if (G.bodies) G.bodies.give(m, m._grade); else m.dispose(); model[side] = null; cam.actors[side] = null; }
+  function lift(side) { const m = model[side]; if (!m) return; if (tucked === m) tucked = null; G.vfx.status(m, null); G.vfx.aura(m, null); G.vfx.release(m); m.root.rotation.x = m.root.rotation.z = 0; if (G.bodies) G.bodies.give(m, m._grade); else m.dispose(); model[side] = null; cam.actors[side] = null; }
   /** A legend is as big as a house until it is yours; then it is the right size to stand beside you, and you can see past it. */
-  function fit(m, k) { m._full ||= [m.height, m.radius]; m.rest.get(m.body).s.setScalar(k); m.height = m._full[0] * k; m.radius = m._full[1] * k; }
+  function fit(m, k) { m._full ||= [m.height, m.radius]; m.rest.get(m.body).s.setScalar(k); m.height = m._full[0] * k; m.radius = m._full[1] * k; m._span = m._reach = null; /* measured at the size it had before */ }
   function put(side, id, rare) { lift(side); const look = lookOf({ id, rare }), m = G.bodies ? G.bodies.take(look) : makeOmen(look, { quality: G.quality }); m._grade = G.quality; if (OMENS[id].one) fit(m, side === 'mine' ? .5 : 1); model[side] = m; m.root.rotation.y = cam.axis + (side === 'mine' ? 0 : PI); light(m); G.scene.add(m.root); space(); seat('mine', model.mine); seat('foe', model.foe); m.root.position.copy(spots[side]); m.update(0); return m; }
   const aspectOf = (id) => OMENS[id]?.aspects?.[0] || 'dawn', chest = (m) => { const p = m.anchors?.chest ? m.anchors.chest.getWorldPosition(new V3()) : m.root.position.clone(); return p; }, above = (m) => { const p = m.root.position.clone(); p.y += m.height * 1.05; return p; };
   const command = (side) => { const h = side === 'mine' ? heroHuman : foeHuman; try { h?.play?.('command'); } catch { /* no such clip */ } };
@@ -153,10 +153,16 @@ export function createBattleScene(G) {
   }
   function leave() { ui().close(); lift('mine'); lift('foe'); G.vfx.onCue(null); G.vfx.clear(); G.vfx.speed = 1; for (const [h, p, ry, vis, parent] of back.humans) { h.root.position.copy(p); h.root.rotation.y = ry; h.root.visible = vis; if (!parent) h.root.removeFromParent(); try { h.play('idle'); } catch { /* same */ } } G.camera.fov = back.fov; G.camera.updateProjectionMatrix(); cam.shot = null; acting = null; timers.length = 0; api.active = false; }
   /** The two people step out of the picture while the lens is right behind one of them: the back of a head never hides an omen. */
+  let tucked = null; const SOLO = new Set(['meet', 'self', 'hero', 'faint', 'cast']);
+  /** While the picture is about one omen, the other one is not in it if it would stand between them and the lens: no top of a head along the lower edge. */
+  function tuck() {
+    if (tucked && !cam.held.mine && !cam.held.foe) return; /* it has gone and the next is on its way: the picture is still about them */ const one = cam.held.mine !== cam.held.foe && SOLO.has(cam.shot?.name), s = one ? model[cam.held.mine ? 'mine' : 'foe'] : null, o = one ? model[cam.held.mine ? 'foe' : 'mine'] : null, e = G.camera.matrixWorld.elements, deep = (m) => (G.camera.position.x - m.root.position.x) * e[8] + (G.camera.position.y - m.root.position.y - m.height / 2) * e[9] + (G.camera.position.z - m.root.position.z) * e[10], hide = s && o && deep(o) < deep(s) - s.radius ? o : null;
+    if (tucked && tucked !== hide) { if (tucked === model.mine || tucked === model.foe) tucked.root.visible = true; tucked = null; } if (hide && hide.root.visible) { hide.root.visible = false; tucked = hide; }
+  }
   function aside() { const c = G.camera, e = c.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1; for (const h of [heroHuman, foeHuman]) { if (!h) continue; const p = h.root.position, dx = p.x - c.position.x, dz = p.z - c.position.z, l = Math.hypot(dx, dz); h.root.visible = cam.shot?.name === 'person' || cam.shot?.name === 'wide' || l > (h.root.visible ? 2.7 : 3) || -(dx * e[8] + dz * e[10]) / fl < -.3; } }
   function update(dt) {
     if (!api.active) return; const d = G.vfx.dt, t = dt * fast; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= t) <= 0) { const q = timers[i]; timers.splice(i, 1); q.ok(); }
-    model.mine?.update(d); model.foe?.update(d); lean(model.mine, d); lean(model.foe, d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); G.vfx.applyShake(G.camera);
+    model.mine?.update(d); model.foe?.update(d); lean(model.mine, d); lean(model.foe, d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); tuck(); G.vfx.applyShake(G.camera);
   }
   const api = { run, update, active: false, last: null, director: cam, again, /** The ground they fight on, for whatever grows there. */ get ring() { return api.active && spots ? { x: spots.center.x, z: spots.center.z, r: spots.mine.distanceTo(spots.foe) / 2 + 2.6 } : null; }, get models() { return model; }, shoot };
   return api;

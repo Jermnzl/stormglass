@@ -14,6 +14,8 @@ export const ERRANDS = [
   { id: 'tidewifeBell', omen: 'tidewife', text: 'Ring Oda’s bell for the Tidewife', how: 'It hangs in the Vitrine, next to Old Brack’s boat. Captain Finch can take you there. Bring some chimes.' },
   { id: 'nightcoatBell', omen: 'nightcoat', text: 'Ring Oda’s bell for the Nightcoat', how: 'It hangs in Tapersea, on the quay where the boat comes in. Captain Finch can take you there. Bring some chimes.' },
 ];
+/** And the four great ones of the story, which Tam wants to hear about: told and fought in Hush (js/story/four.js, monsters), counted in state.four.tales, once for every win. */
+const TALE = { id: 'tales', text: 'Tell Tam about the four great ones', of: 4, how: 'Tam is at the pond in Hush, up in the Eye. He wants the VOICES. A story grows: each of them comes back stronger every time you tell it.' };
 /** hour: when it comes. size, out, up: how big, how far out over the water and how high its feet are. say: before, chosen words, after; and how the evening may end. */
 const MEET = {
   lull: { name: 'the Lull', hour: 20.2, size: 7, out: 74, up: -2.5, music: 'night',
@@ -71,5 +73,5 @@ export function legends(t) {
     };
     t.add({ id: id + 'Call', kind: 'bell', prompt: 'Ring the bell', radius: 2.4, at: place, visible: () => !!flag('hend'), marker: () => (mine(id) ? null : 'errand'), act: () => (mine(id) ? t.say([[null, `It rings, a long way out over the water. But ${M.name} is with you now.`]]) : meet()) });
   }
-  return { show, hide, known, errands: () => (flag('hend') ? ERRANDS.filter((e) => !mine(e.omen)) : []) };
+  return { show, hide, known, errands: () => (flag('hend') ? [...ERRANDS.filter((e) => !mine(e.omen)), { ...TALE, n: new Set(G.state.four?.tales).size }].filter((e) => !e.of || e.n < e.of) : []) };
 }

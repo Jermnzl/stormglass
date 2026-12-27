@@ -6,7 +6,7 @@
 // starter = the omen the player chose. Juno takes one that is neutral against it.
 // sharp: thinks a turn ahead on Normal too (on Hard everybody does, in Story nobody).
 
-import { OMENS, makeMon } from './omens.js';
+import { OMENS, MAX_LEVEL, makeMon } from './omens.js';
 import { MOVES } from './moves.js';
 
 export const JUNO_PICK = { drumlin: 'stokit', tollkin: 'drumlin', stokit: 'drumlin' };
@@ -435,6 +435,16 @@ export const FOES = {
     ],
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
   },
+  // the four great ones once more, the way you tell them to Tam when the story is over. A story grows each time it is told: see `told` in makeFoe. big: how much vigor; bite: how hard they hit
+  ...Object.fromEntries([
+    ['hbird2', 'Halcyr', 'halcyr', 5, 3.2, { drumlin: 0.8 }, ['gustwheel', 'prismlance', 'forkcall', 'halcyonfall'], 'Halcyr comes down out of the story, and there is a good deal more of her than you remember.'],
+    ['hlion2', 'Glarion', 'glarion', 4.5, 2.4, { tollkin: 1, stokit: -1 }, ['slagbreath', 'prismlance', 'sunlance', 'noonswallow'], 'All of a sudden it is noon, and there is a lion in the middle of it.'],
+    ['hstag2', 'Candelhart', 'candelhart', 3.8, 2.4, { tollkin: 1.2, stokit: -0.5 }, ['sunlance', 'bluejet', 'slagbreath', 'threeflames'], 'Somebody very big stands up in the dark, and three flames stand up with him.'],
+    ['hstorm2', 'The Long Storm', 'saltmother', 1.9, 2.1, { tollkin: 1.15, stokit: -0.25 }, ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'], 'The whole sky bends down to listen. You may have told it a little too well.'],
+  ].map(([id, name, omen, big, bite, suits, moves, intro]) => [id, {
+    sharp: true, name, human: null, kind: 'boss', telling: 'bright', salt: 630, rematch: 40, grows: 0.05, tempo: [2.5, bite, bite], weather: id === 'hstorm2' ? 'squall' : null, intro,
+    team: ({ story, hard, starter, told }) => [[omen, story ? 40 : 42, { ace: true, temper: 'brooding', moves, ...(omen === 'saltmother' && { name: 'Long Storm' }), hpScale: (big + (suits[starter] || 0)) * (1 + 0.04 * told) * (story ? 0.75 : 1) }]],
+  }])),
   // the three that came home. Wild, so a chime can be rung; song: they have the big music all the same
   ...Object.fromEntries([['xlull', 'lull', 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']]].map(([id, omen, temper, big, bite, moves]) => [id, {
     name: null, human: null, kind: 'wild', song: 'boss', telling: null, salt: 0, par: 42, rise: 6, sink: 3, steep: 1, intro: null, sharp: true, wild: [1, bite, bite + 0.2],      // wild: how much harder they hit than a wild omen does
@@ -459,9 +469,9 @@ const GRAIN = { story: 3, normal: 5, hard: 7 }, SECOND = { story: 4, normal: 7, 
 
 /**
  * Build a foe ready for createBattle: createBattle({mine, foe: makeFoe('maro', {...}), kind: foe.kind, weather: foe.weather, ...}).
- * opts: {falls: how often it has beaten you in a row (from the second time on it comes a level lower each time, three at most, and after chapter one from the fourth time on its blows grow softer and yours harder, so that no team is stuck for ever; not on Hard), difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
+ * opts: {told: how often you have won this one already, for the four that grow (four times at most: more vigor, and harder blows; nobody can be above fifty, so past that they grow instead), falls: how often it has beaten you in a row (from the second time on it comes a level lower each time, three at most, and after chapter one from the fourth time on its blows grow softer and yours harder, so that no team is stuck for ever; not on Hard), difficulty, starter, level (player's best level: see par, and rematches rise all the way to meet it), rng}
  */
-export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level = 0, falls = 0, rng } = {}) {
+export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level = 0, falls = 0, told = 0, rng } = {}) {
   const f = FOES[id];
   if (!f) throw new Error('unknown foe: ' + id);
   const pick = JUNO_PICK[starter] || 'stokit';
@@ -469,7 +479,8 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   const later = f.rematch && level > (far(id) ? 0 : 20);
   const kind = difficulty === 'hard' ? 0 : Math.min(3, Math.max(0, falls - 1)), lift = -kind + (f.rematch ? Math.max(0, later ? level - f.rematch + (id === 'maro2' ? 1 : 0) : Math.min(4, level - f.rematch))
     : f.par && level ? Math.max(-SINK[difficulty] - (f.sink || 0), Math.min(difficulty === 'story' ? 0 : f.rise, Math.round((level - f.par) * (level >= f.par ? 0.8 : f.steep || (far(id) ? 1.2 : 2))))) : 0);
-  const team = f.team({ starter, pick, grown: GROWN[pick], final: FINAL[pick], hard: difficulty === 'hard', story: difficulty === 'story' });
+  const grown = f.grows ? Math.min(4, told) + Math.max(0, 42 + lift - MAX_LEVEL) : 0;
+  const team = f.team({ starter, pick, grown: GROWN[pick], final: FINAL[pick], hard: difficulty === 'hard', story: difficulty === 'story', told: grown });
   const party = team.map(([omen, lv, { ace, only, ...opts }]) => {
     const two = far(id) || later, mon = makeMon(later ? grownUp(omen, lv + lift) : omen, two && !later ? inShape(omen, lv + lift) : lv + lift, { grain: (two ? SECOND : GRAIN)[difficulty], rng, ...opts });
     if (ace) mon.ace = true;
@@ -478,7 +489,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   });
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
-  const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? 1 - 0.08 * ease : 1 + 0.08 * ease));
+  const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? (1 - 0.08 * ease) * (1 + (f.grows || 0) * grown) : 1 + 0.08 * ease));
   return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 

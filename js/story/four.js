@@ -234,6 +234,16 @@ export function createStory(G) {
 
   /* ---------------------------------------------------------------- people */
   const stall = async (title) => { await hush(); return (await ui().menu?.shop?.(ITEMS.STALLS?.nan || ['cisternmud', 'wakebell'], { who: 'nan', title })) !== 0; };
+  /** The four great ones once more. You tell Tam one of the four stories, it gets out of hand, and the next time it is bigger. */
+  const SKY = { hbird2: [22.5, 'squall'], hlion2: [12, 'clear'], hstag2: [21, 'clear'], hstorm2: [21, 'squall'] };      // the hour and the weather it happens in
+  const monsters = async () => {
+    await chat('tam'); if ((await talk('taleAsk')) !== 'go') return; const id = await talk('taleWhich'), told = list('tales').filter((k) => k === id).length, { time, weather } = G.state, { x, y, z } = me(), yaw = G.player.yaw, sky = (k) => { G.world?.setStorm?.(k, true); G.world?.setCalm?.(1 - k, true); };
+    if (told) await talk('taleGrew'); await talk(id + 'Tale'); await hush(); await ui().fade(1, 0.6); setTime(SKY[id][0]); setWeather(SKY[id][1], true);
+    { const big = id === 'hstorm2'; if (big) sky(1); G.movePlayer?.(big ? front.hero() : middle(), 0); }      // it takes you to the top of First Light, where there is room for them
+    const back = () => { setTime(time); setWeather(weather, true); sky(0); G.movePlayer?.({ x, y, z }, yaw); }; G.bus.on?.('battle:back', back); const r = await battle(id, act.where('tam')); G.bus.off?.('battle:back', back);
+    if (r !== 'win') { await talk('taleLoss'); await heal(); return; }
+    const all = () => new Set(list('tales')).size, had = all(); list('tales').push(id); await talk(id + 'Win'); if (had === 3 && all() === 4) { await talk('taleAll'); await hush(); await giveItem('candleend', 1); } else if (!told) await talk('taleMore');
+  };
   const again = async (id, key, who) => { if (!flag('hend') || (await talk(key + 'Rematch')) !== 'fight') return; const r = await battle(id, act.where(who)); await talk(key + (r === 'win' ? 'RematchWin' : 'RematchLoss')); if (r !== 'win') await heal(); };
   const lost = (id) => flag('hship') && !flag('hb_' + id), crew = (id, more) => async () => { if (lost(id)) return beats.back(id); await chat(id); await more?.(); }, waiting = () => flag('hname') && !flag('hstorm');
   const people = {
@@ -243,7 +253,7 @@ export function createStory(G) {
     },
     async peggy() { if (flag('hnan') && !flag('hhush')) return beats.hhush(); await chat('peggy'); },
     async tam() {
-      if (!flag('hnan')) return void (await chat('tam')); if (flag('htam') || (flag('hship') && !flag('hend'))) return void (await chat('tam')); if (!flag('metTam')) { await talk('tam1'); flag('metTam', true); } else await chat('tam');
+      if (!flag('hnan')) return void (await chat('tam')); if (flag('htam') && flag('hend')) return void (await monsters()); if (flag('htam') || (flag('hship') && !flag('hend'))) return void (await chat('tam')); if (!flag('metTam')) { await talk('tam1'); flag('metTam', true); } else await chat('tam');
       if ((await talk('tamAsk')) !== 'go') return; await talk('tamTale'); await hush(); flag('htam', true); await giveItem(...(FINDS.tam || ['lastwick', 1]));
     },
     async isk() {
@@ -273,7 +283,7 @@ export function createStory(G) {
   const lit = (f) => () => (f() ? 'story' : null), npc = (id, where, more = {}) => { const e = t.npc(more.like || id, () => act.marks[id] || where(), { act: people[more.like || id], ...more, id, visible: () => !gone.has(id) && (!!act.marks[id] || (more.visible || (() => true))()) }); if (!e.seated) Object.defineProperty(e, 'seated', { get: () => !!(act.poses[id] || rest(id)) }); Object.defineProperty(e, 'anim', { get: () => rest(id) || 'idle' }); return e; };
   const thing = (id, prompt, where, does, more) => add({ id, kind: 'door', prompt, at: where, act: does, ...more }), omen = (id, which, where, seen, more) => add({ id, kind: 'omen', omen: which, radius: 0, prompt: null, at: () => act.marks[id] || where(), face: () => me(), visible: () => !gone.has(id) && (!!act.marks[id] || seen()), ...more });
   const came = () => (crowded || flag('hship')) && !flag('hend'), risenHush = () => flag('htwins') && !flag('hend'), place = (id, home) => () => (inside && ROOM[id] ? room(id) : came() || risenHush() ? spot(id) : home());
-  for (const id of ['nan', 'peggy', 'tam', 'isk']) npc(id, () => (inside && ROOM[id] ? room(id) : risenHush() ? spot(id) : npcP(id, 'hush', id === 'nan' ? 0 : 4, id === 'nan' ? -6 : 0)), { marker: { nan: lit(() => (flag('hland') && !flag('hnan')) || waiting()), peggy: lit(() => flag('hnan') && !flag('hhush')), isk: lit(() => flag('hhush') && !flag('hkite')), tam: () => (flag('hnan') && !flag('htam') && !flag('hship') ? 'errand' : null) }[id] });
+  for (const id of ['nan', 'peggy', 'tam', 'isk']) npc(id, () => (inside && ROOM[id] ? room(id) : risenHush() ? spot(id) : npcP(id, 'hush', id === 'nan' ? 0 : 4, id === 'nan' ? -6 : 0)), { marker: { nan: lit(() => (flag('hland') && !flag('hnan')) || waiting()), peggy: lit(() => flag('hnan') && !flag('hhush')), isk: lit(() => flag('hhush') && !flag('hkite')), tam: () => (flag('hend') ? !flag('htam') || new Set(list('tales')).size < 4 : flag('hnan') && !flag('htam') && !flag('hship')) ? 'errand' : null }[id] });
   Object.defineProperty(t.entities.find((e) => e.id === 'nan'), 'prompt', { enumerable: true, get: () => (flag('hnan') ? 'Talk to Nan. She mends omens' : 'Talk to Nan') });
   npc('juno', junoPlace, { look: 'D', prompt: 'Talk to Juno', visible: () => flag('hkite'), marker: lit(() => (flag('hkite') && !flag('hjuno')) || (flag('hship') && !flag('hb_juno') && known() === CREW.length)) });
   omen('hare', 'harkenjack', () => hareAt(), () => (flag('hjuno') || !!act.marks.hare) && !docked && !flag('hcal'));

@@ -11,7 +11,7 @@ export const GESTURES = [
   [/^You read her the name on the big sheet/, 'hero', 'letter'], [/^She picks up the envelope/, 'registrar', 'letter:envelope'], [/^He stamps your ticket: “SEEN”/, 'blott', 'give:ticket'], [/^So you write: “Nobody drowned/, 'hero', 'write'],
   [/^He gives you a ticket/, 'blott', 'give:ticket'], [/^She.s wiping her face/, 'juno', 'wipe'], [/^She takes out a piece of paper, and reads/, 'marnie', 'letter'], [/^She stops, with her mouth open/, 'dorrit', 'shake'],
   // chapter four
-  [/^But she pulls up her sleeve/, 'juno', 'read'], [/^She reads it again\. Then/, 'juno', 'read'], [/^You put your page on the desk\. She reads/, 'registrar', 'letter'], [/^She holds out a note/, 'posy', 'give'], [/^She.s crying, and she.s absolutely/, 'juno', 'wipe'], [/^She holds out her left hand/, 'registrar', 'give'],
+  [/^But she pulls up her sleeve/, 'juno', 'read'], [/^She reads it again\. Then/, 'juno', 'read'], [/^You put your page on the desk\. She reads/, 'registrar', 'letter'], [/^She holds out a note/, 'posy', 'give'], [/^She.s crying, and she.s absolutely/, 'juno', 'wipe'], [/^She holds out her left hand/, 'registrar', 'give'], [/^You do the ROAR|^You put both hands up for antlers/, 'hero', 'antlers'], [/^You take a deep breath, and you do the VOICE/, 'hero', 'point'],
   // before a battle (js/data/foes.js, intro)
   [/^Juno wipes the rain/, 'juno', 'wipe'], [/^Sable bows to/, 'sable', 'bow'], [/^Posy reads the note/, 'posy', 'letter'], [/^Rhona (Harrow )?laughs/, 'rhona', 'laugh'], [/^Percival Blott finds the page/, 'blott', 'letter'], [/^Marnie Sedge, officer/, 'marnie', 'idle'], [/^(Caldis does not|Maro (sets|looks)|Silas|Ottoline|Hollis|Blott leaves|The Registrar moves|Caldis has a clean)/, '', 'idle'],
 ];

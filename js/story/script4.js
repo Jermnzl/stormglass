@@ -1246,6 +1246,41 @@ export const EXTRAS = {
   hcaldisRematch: [ask('caldis', 'Juno says that I should do something for fun. I have made a list. This is the only thing on it.', [{ text: 'Let’s battle.', id: 'fight' }, { text: 'Not now.', id: 'no', then: [['caldis', 'Then I shall go home and look at my shelf.']] }])],
   hcaldisRematchWin: [['caldis', 'You were right, you know. On the bridge. I am still pleased about it.']],
   hcaldisRematchLoss: [['caldis', 'I have won. I feel that I ought to apologise. …No. Juno says not.']],
+  // the four great ones, told to Tam (four.js, monsters). Each telling is a battle, and each one is stronger than the last
+  taleAsk: [ask('tam', 'Will you tell me one with a MONSTER in? Nan does them too quiet.', [{ text: 'Which one would you like?', id: 'go' }, { text: 'Not now, Tam.', id: 'no', then: [['tam', 'That’s what Nan says. And then SHE falls asleep.']] }])],
+  taleWhich: [ask('tam', 'The scary one! No. The BIG one! No. YOU choose.', [{ text: 'The bird with the broken wings', id: 'hbird2' }, { text: 'The lion who swallowed noon', id: 'hlion2' }, { text: 'The stag with three candles', id: 'hstag2' }, { text: 'The Long Storm', id: 'hstorm2' }])],
+  taleGrew: [['tam', 'It wasn’t THAT big last time!'], ['hero', '“It’s grown. Stories do.”']],
+  hbird2Tale: [
+    ['@tamsits'], ['hero', '“It was the middle of the night, and something was coming down out of the storm.”'],
+    ['tam', 'How BIG was it?'], ['hero', '“You know the lighthouse? Bigger.”'],
+    [null, 'You take a deep breath, and you do the VOICE. And there she is.'],
+  ],
+  hbird2Win: [['tam', 'And then she folded her wings up, and she wasn’t cross any more. That’s my BEST bit.']],
+  hlion2Tale: [
+    ['@tamsits'], ['hero', '“It was noon. It had been noon for ages, because a lion had swallowed it.”'],
+    ['tam', 'Did it taste NICE?'], ['hero', '“It burned. He did it so that everybody else could have an evening.”'],
+    [null, 'You do the ROAR. It comes out much louder than you meant it to.'],
+  ],
+  hlion2Win: [['tam', 'And now he sleeps on the steps, and he’s all WARM. I know, because I sat on him.']],
+  hstag2Tale: [
+    ['@tamsits'], ['hero', '“At the top of all the stairs, somebody stood up. He had a candle on every antler.”'],
+    ['tam', 'Was he ALLOWED? Indoors?'], ['hero', '“Nobody had ever dared to ask him.”'],
+    [null, 'You put both hands up for antlers. Your shadow does it, too. Then your shadow gets a lot bigger.'],
+  ],
+  hstag2Win: [['tam', 'I met him. He stood on my FOOT. It’s the best thing that’s ever happened to me.']],
+  hstorm2Tale: [
+    ['@tamsits'], ['hero', '“And then the whole sky bent down. And it had a face.”'],
+    ['tam', 'I’m not scared. YOU’RE scared.'], ['hero', '“She was lost, and she’d been shouting for four hundred years.”'],
+    [null, 'You don’t have to do the voice for this one. Something up there does it for you.'],
+  ],
+  hstorm2Win: [['tam', 'And then somebody said her NAME. So she stopped.'], ['tam', '…I’d have stopped, too.']],
+  taleLoss: [['tam', 'And then you fell OVER? That’s not how it GOES! You’ve got to do it AGAIN!']],
+  taleMore: [['tam', 'Do it AGAIN! But make it BIGGER!']],
+  taleAll: [
+    ['tam', 'That’s all four. I’ve heard ALL of them.'],
+    ['tam', 'You can have this. It’s my OTHER candle. It’s only the end. I’m going to be up all night now, anyway.'],
+    ['tam', 'You can still tell me them again. But they’ve got to be BIGGER.'],
+  ],
   hregistrarRematch: [ask('registrar', 'Would you care for a battle? It’s so nice to do it when nothing depends on it.', [{ text: 'I’d love to.', id: 'fight', then: [['registrar', 'How kind. I’ll just roll my sleeves up.']] }, { text: 'Not now.', id: 'no', then: [['registrar', 'Quite right, dear. Have a scone.']] }])],
   hregistrarRematchWin: [['registrar', 'I LOST. Oh, how lovely. I must tell Posy.']],
   hregistrarRematchLoss: [['registrar', 'Oh dear. I’ve won. I do beg your pardon.']],
@@ -1369,7 +1404,7 @@ export const HOW = {
   hname: 'Talk to Nan when you’re ready. She mends your omens first. This is the biggest battle of all.',
   hstorm: 'She’s listening. Everybody can tell one line.',
   htell: 'It’s the first starry night that anybody has ever seen.',
-  hend: 'You’ve finished the first great story! Race Isk, find more omens, or sail anywhere you like with Captain Finch.',
+  hend: 'You’ve finished the first great story! Tell Tam a story, race Isk, find more omens, or sail anywhere with Captain Finch.',
 };
 
 /** Smaller things somebody has asked for, or that are there to be found. Shown on the story page while `if` holds. */

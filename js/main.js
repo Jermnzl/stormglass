@@ -209,7 +209,7 @@ async function boot() {
   G.startBattle = (id) => {
     if (!foes.FOES[id]) { console.error('nobody called ' + id + ' in js/data/foes.js: taken as won'); return 'win'; }
     const best = Math.max(...G.state.party.map((m) => m.level)), starter = ['drumlin', 'tollkin', 'stokit'].find((s) => story.flag('took_' + s)) || 'drumlin';
-    const foe = foes.makeFoe(id, { difficulty: G.state.difficulty, starter, level: best, falls: falls[id] }), actor = props.get(foes.FOES[id].human)?.actor || null;
+    const foe = foes.makeFoe(id, { difficulty: G.state.difficulty, starter, level: best, falls: falls[id], told: (G.state.four?.tales || []).filter((k) => k === id).length }), actor = props.get(foes.FOES[id].human)?.actor || null;
     const p = battle({ mine: bagOf(), foe, kind: foe.kind, difficulty: G.state.difficulty, weather: foe.weather }, G.world.battleSpot(player.pos.x, player.pos.z), actor, G.region.fight(foes.FOES[id].song ? { kind: foes.FOES[id].song } : foe)); p.then((r) => { falls[id] = r === 'loss' ? (falls[id] || 0) + 1 : 0; }); return p;
   };
   async function wildBattle(w) {

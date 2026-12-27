@@ -121,6 +121,8 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
       rest('L2', w * u, 'body', [-0.07 * size, 0.665 * d.H, 0.185 * d.H], [0.95, -0.15, -0.1], [-0.98, 0.05, 0.15], [0.1, 0.35, 0.93], 0.04); curlTo(b, 'L', u * w, 0.7); rest('R2', w * u, 'body', [-0.02 * size - on1, 0.7 * d.H + k, 0.2 * d.H], [0.85, 0.1, 0.1], [-0.55, -0.62, 0.35], [-0.2, 0.55, 0.6], 0.05); curlTo(b, 'R', u * w, 0.6);
     },
     /** Something held out to you on an open hand. */
+    /** Both hands up beside the head: antlers, or paws. */
+    antlers(b, t, w) { const u = sm(0.05, 0.4, t); if (!both) return; for (const q of ['L', 'R']) { rest(q + '2', w * u, 'body', [0.14 * d.H, (0.95 + 0.008 * S(t * 7)) * d.H, 0.05 * d.H], [0.9, -0.3, 0.1], [0.25, 1, 0], [0, 0, 1], 0.02); curlTo(b, q, u * w, 0.12); } add(b.chest, 0.1 * u * w); },
     give(b, t, w) { const u = sm(0.05, 0.55, t); add(b.chest, 0.05 * u * w); add(b.head, 0.06 * u * w); if (!free && keep) return; rest(one + '2', w * u, 'body', [0.075 * size, (0.7 + 0.004 * wave(r.time, 0.22)) * d.H, 0.3 * d.H], [0.55, -0.85, -0.1], [-0.12, 0.14, 0.98], [0.97, 0.2, 0.05], 0.03); curlTo(b, one, u * w, 0.16); },
     /** All the way down, and up again. */
     bow(b, t, w) { const u = sm(0.1, 0.7, t) * (1 - sm(1.7, 2.5, t)); add(b.spine, 0.5 * u * w); add(b.chest, 0.32 * u * w); add(b.head, 0.16 * u * w); if (free) rest(one + '2', w * u, 'body', [-0.02 * size, 0.6 * d.H, 0.15 * d.H], [0.9, -0.3, 0], [-0.95, 0.1, 0.1], [0.1, 0.95, 0.2], 0.045); },

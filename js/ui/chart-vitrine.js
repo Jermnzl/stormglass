@@ -26,7 +26,7 @@ export const vitrine = CHARTS.vitrine = {
   pics: { window: WINDOW, windowless: WINDOWLESS },
   id: 'vitrine', name: 'The Vitrine', whole: 'Whole desert', bounds: BOUNDS, labels: LABELS, survey, washes, chartSheet, coinSheet, coin: { cx: 0, cz: 0, w: 290, h: 222 },
   /** The two ways of laying it on a page: which way round, and the ground to show (x0, x1, z0, z1). The turned one leaves room over the Burning Glass for its lens. */
-  views: [[0, [-143, 131, -96, 96]], [-Math.PI / 2, [-143, 152, -95, 95]]], rose: (turned) => (turned ? [-124, -74] : [-126, -74]),
+  views: [[0, [-143, 131, -96, 96]], [-Math.PI / 2, [-143, 152, -95, 95]]], rose: (turned) => (turned ? [-124, -24] : [-126, -74]),
   passed: { vland: ['landing'], vtown: ['drydock', 'seabed'], vposy: ['slipsands'], vkiln: ['cut', 'kiln'], vkeeper: ['glass'] }, inCave: () => false, blankOn: 'vland',
   finds: {
     stone: { kind: 'window', of: 5, many: 'windows', found: (i) => `Old window ${ONE[i]}, looked at`, not: 'An old window' },

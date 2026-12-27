@@ -1,6 +1,9 @@
 import { pt } from './view.js';
 // One input state for keyboard, mouse, gamepad and touch. The touch UI writes into input.virtual.
+const NAMES = { A: ['A', 'Cross', 'B'], X: ['X', 'Square', 'Y'], LB: ['LB', 'L1', 'L'], Start: ['Start', 'Options', '+'], View: ['View', 'Create', '\u2212'] };      // Xbox, PlayStation, Nintendo: by where they sit, not by what is printed on them
 export function createInput(canvas) {
+  let make = 0; const known = (id = '') => { make = /054c|sony|dualsense|dualshock/i.test(id) ? 1 : /057e|nintendo|joy-con/i.test(id) ? 2 : 0; };
+  addEventListener('gamepadconnected', (e) => { known(e.gamepad.id); input.onPad?.(true); }); addEventListener('gamepaddisconnected', () => input.onPad?.(false));
   const keys = new Set(), pressed = new Set();
   const input = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jumpHeld: false, run: true, device: 'keyboard', enabled: true, free: false,      // free: you are walking about, so the mouse may be kept (js/main.js)
@@ -9,7 +12,9 @@ export function createInput(canvas) {
     tap(name) { pressed.add(name); },
     hit(name) { return this.enabled && pressed.has(name); },
     endFrame() { pressed.clear(); this.look.x = this.look.y = 0; },
-    onDevice: null,
+    onDevice: null, onPad: null,
+    /** What this button is called on the controller in your hands. */
+    button: (n) => NAMES[n][make],
   };
   let drag = null;
   const MAP = { Space: 'jump', KeyE: 'interact', Enter: 'interact', KeyF: 'interact', KeyB: 'board', Escape: 'menu', KeyM: 'menu', Tab: 'menu' }; let shift = 0;   // Shift held walks; a tap of it is the slipboard
@@ -58,9 +63,12 @@ export function createInput(canvas) {
     for (const [at, p] of [...pads].entries()) {
       if (!p) continue; const padPrev = (padWas[at] ||= []);
       const dz = (n) => (Math.abs(n || 0) > 0.18 ? n : 0);
-      if (dz(p.axes[0]) || dz(p.axes[1])) { x = dz(p.axes[0]); y = -dz(p.axes[1]); setDevice('gamepad'); }
-      input.look.x += dz(p.axes[2]) * 12 * f; input.look.y += dz(p.axes[3]) * 9 * f; if (dz(p.axes[2]) || dz(p.axes[3])) setDevice('gamepad');
-      ['jump', 'back', 'interact', 'menu', 'board'].forEach((n, i) => { const d = p.buttons[i]?.pressed; if (d && !padPrev[i]) { pressed.add(n); setDevice('gamepad'); } if (n === 'jump' && d) jump = true; padPrev[i] = d; });
+      const b = (i) => !!p.buttons[i]?.pressed, used = () => { if (input.device !== 'gamepad') known(p.id); setDevice('gamepad'); }, px = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), py = (b(12) ? 1 : 0) - (b(13) ? 1 : 0);
+      if (dz(p.axes[0]) || dz(p.axes[1])) { x = dz(p.axes[0]); y = -dz(p.axes[1]); used(); } else if (px || py) { x = px; y = py; used(); }
+      if (b(6) !== b(7)) { input.zoom = (input.zoom || 0) + (b(6) ? 6 : -6) * dt; used(); }      // the triggers: further away, closer in
+      if (b(8) && !padPrev[8]) { pressed.add('map'); used(); } padPrev[8] = b(8);
+      input.look.x += dz(p.axes[2]) * 12 * f; input.look.y += dz(p.axes[3]) * 9 * f; if (dz(p.axes[2]) || dz(p.axes[3])) used();
+      ['jump', 'back', 'interact', 'menu', 'board'].forEach((n, i) => { const d = p.buttons[i]?.pressed; if (d && !padPrev[i]) { pressed.add(n); used(); } if (n === 'jump' && d) jump = true; padPrev[i] = d; });
       const st = p.buttons[9]?.pressed; if (st && !padPrev[9]) pressed.add('menu'); padPrev[9] = st;
     }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }

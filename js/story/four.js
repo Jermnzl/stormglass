@@ -26,7 +26,7 @@ export const SAFE = [...ROAD, 'hpage1', 'hpage2', 'hpage3', 'hedricWon', 'hb_pos
 const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'], PALE = 0xcfdcff, GOLD = 0xffc65a;
 
 export function createStory(G) {
-  const by3 = (k) => ({ touch: { kite: 'Tap jump, and tap it again in the air', dive: 'Push the stick forward', climb: 'Pull it back' }, gamepad: { kite: 'Press A, and press it again in the air', dive: 'Push the stick forward', climb: 'Pull it back' } }[G.input?.device] || { kite: 'Press Space, and press it again in the air', dive: 'Hold W', climb: 'Hold S' })[k];
+  const by3 = (k) => ({ touch: { kite: 'Tap jump, and tap it again in the air', dive: 'Push the stick forward', climb: 'Pull it back' }, gamepad: { kite: `Press ${G.input?.button?.('A') || 'A'}, and press it again in the air`, dive: 'Push the stick forward', climb: 'Pull it back' } }[G.input?.device] || { kite: 'Press Space, and press it again in the air', dive: 'Hold W', climb: 'Hold S' })[k];
   const par = () => Math.round(G.world?.layout?.RACE?.par || G.race?.par || 74);
   const book = { ...BOOK, TALK: { ...BOOK.TALK }, CHESTS: BOOK.CHESTS.map((c, i) => ({ ...c, ...FINDS.chests?.[i] })), region: 'eye', beats: BEATS, objective, tick, cues: {}, tokens: { ...tokens4(G), kite: () => by3('kite'), dive: () => by3('dive'), climb: () => by3('climb'), par } };
   const t = createTeller(G, book), { flag, has, list, ui, P, v3, off, sfx, music, say, talk, hush, scene, after, two, toast, setTime, setWeather, refresh, goal, giveItem, heal, battle, chat, add, trig, arm } = t;

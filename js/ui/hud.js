@@ -53,7 +53,7 @@ export function createHud(kit) {
     }
   }
   let obj = '', ask = null, woke = null, zone = '', last = 0, away = null;
-  const key = () => (kit.nav.device === 'touch' ? h('span.key', { svg: icon('interact') }) : h('span.key', kit.nav.device === 'gamepad' ? 'X' : 'E'));
+  const key = () => (kit.nav.device === 'touch' ? h('span.key', { svg: icon('interact') }) : h('span.key', kit.nav.device === 'gamepad' ? G.input.button('X') : 'E'));
   // A prompt is a few words. Beside one of the mirrors (js/core/mirrors.js) it carries a small dial as well: the glass seen from above, up being the way you look, turning as the glass turns.
   const dial = h('span.dial', { 'aria-hidden': true, svg: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#16202b"/><circle cx="18" cy="18" r="12.500" fill="#cdebe5"/><g class="ticks" stroke="#16202b" stroke-width="1.600"></g><g class="hand"><path d="M5.800 16.200H30.200V19.800H5.800Z" fill="#c8402f" stroke="#16202b" stroke-width="1.400"/><path d="M8 16.900H28V17.900H8Z" fill="#ffb9a8"/></g></svg>' }), hand = dial.querySelector('.hand'), ticks = dial.querySelector('.ticks'), MIRROR = 'Turn the mirror'; let glass = null;
   const nearest = () => { const p = G.player?.pos; let best = null, d = 6; if (p) for (const m of G.world?.mirrors || []) { const q = Math.hypot(m.x - p.x, m.z - p.z); if (q < d) { d = q; best = m; } } return best; };
@@ -66,7 +66,7 @@ export function createHud(kit) {
   const said = (t) => { const i = t.indexOf('. '); return i < 0 ? [t] : [h('span', t.slice(0, i), h('small', t.slice(i + 2)))]; };
   /** Every frame, while a mirror is in reach. */
   function swing() { if (!glass) return; const a = G.cam?.yaw || 0, deg = (v) => `rotate(${(v * 57.2958).toFixed(1)}deg)`; hand.style.transform = deg(a - (glass.shown ?? glass.ry0 + glass.turns * glass.step / 57.2958)); ticks.style.transform = deg(a - glass.ry0); }
-  const drawKey = () => { boardKey.firstChild.textContent = kit.nav.device === 'gamepad' ? 'LB' : 'B'; }; drawKey();
+  const drawKey = () => { boardKey.firstChild.textContent = kit.nav.device === 'gamepad' ? G.input.button('LB') : 'B'; }; drawKey();
   new MutationObserver(() => { drawPrompt(); drawKey(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
 
   // Quiet while nothing needs you. The errand slides out when it changes, when you arrive somewhere, when you stand and wonder, or when you pull it; walking tucks it

@@ -68,7 +68,7 @@ export function createNav(G, root) {
     if (x || y) { if (hold <= 0) { hold = pad.dir ? 0.13 : 0.34; setDevice('gamepad'); if (top().pad?.('dir', x, y) !== true) move(x, x ? 0 : y); } hold -= dt; } else hold = 0;
     if (hit(0)) { setDevice('gamepad'); const a = document.activeElement; if (top().pad?.('a') !== true) { if (items().includes(a)) a.click(); else if (top().confirm) top().confirm(); else focus(top().first?.() || items()[0]); } }
     if (hit(1)) back();
-    if (hit(4)) top()?.pad?.('l'); if (hit(5)) top()?.pad?.('r'); if (hit(9) || hit(3)) top()?.pad?.('start');
+    if (hit(4)) top()?.pad?.('l'); if (hit(5)) top()?.pad?.('r'); if (hit(9) || hit(3) || hit(8)) top()?.pad?.('start');
     const dir = !!(x || y); pad = p.buttons.map((q) => q.pressed); pad.dir = dir;
     return true;
   }

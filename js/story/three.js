@@ -26,7 +26,7 @@ export const TOLD = 0xb79bff;
 const OUTSIDE = new Set(['finch', 'juno', 'sable', 'biscuit']);
 
 export function createStory(G) {
-  const by3 = (k) => ({ touch: { jump: 'Tap jump', brake: 'Pull the stick back' }, gamepad: { jump: 'Press A', brake: 'Pull the stick back' } }[G.input?.device] || { jump: 'Press Space', brake: 'Press S' })[k];
+  const by3 = (k) => ({ touch: { jump: 'Tap jump', brake: 'Pull the stick back' }, gamepad: { jump: `Press ${G.input?.button?.('A') || 'A'}`, brake: 'Pull the stick back' } }[G.input?.device] || { jump: 'Press Space', brake: 'Press S' })[k];
   const book = { ...BOOK, TALK: { ...BOOK.TALK }, CHESTS: BOOK.CHESTS.map((c, i) => ({ ...c, ...FINDS.chests?.[i] })), region: 'tapersea', beats: BEATS, objective, tick, cues: {}, tokens: { jump: () => by3('jump'), brake: () => by3('brake'), par: () => par() } };
   const t = createTeller(G, book), { flag, has, list, ui, P, v3, off, sfx, music, say, talk, hush, scene, after, shot, two, toast, setTime, setWeather, refresh, goal, giveItem, heal, battle, duel, chat, add, trig, arm } = t;
   let falls = 0, tale = null, shots3 = null, telling = false, dim = true, stag = false, rode = 0, off1 = false, came = false, muddy = false, coat = null, opened = false, beat = 0; const risen = new Set(), homed = new Set(); const tea = G.THREE && G.scene ? createTea(G) : null;      // telling: they are all sitting round you. rode: for so many more lines the lens is somewhere else in the city, and you are behind it. dim: not one thread of light yet. stag: Candelhart has come out of the wall. risen: who has got up in the middle of a scene. homed: whose shadow has come back already, while the others are still running. came: Mr. Blott has run up the stairs

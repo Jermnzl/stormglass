@@ -57,7 +57,7 @@ export function dims(o) {
 
 export class HumanRig extends Rig {
   constructor(id, d, style, quality) {
-    super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.54, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, kite: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
+    super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.63 * Math.min(1, Math.sqrt(d.H / 1.6)) /* short legs go round faster */, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, kite: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
     Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, kiteOn: false, kiteK: 0, hookOn: false, hookK: 0, hookSpeed: null /* metres a second along the wire; null: worked out from how the root moves */, hookY: hookHeight(d) /* how far the wire runs above the root of somebody hanging from it */, awake: 1 /* 0: asleep, no small habits, no looking about */, slack: 0 /* knees giving way */, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
     /** Hands asked to rest somewhere: w how much, on which bone, where in the bind pose, and which way elbow, fingers and thumb point. L2 and R2 go on top: a gesture made from the resting pose. */
     this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, self: false };
@@ -421,10 +421,10 @@ function clips(r) {
     if (st.kind === 'flourish') { add(b.hips, 0, -0.08 * s * w, 0.06 * c * w); hand(b, w, 'L', -0.2, -0.2, 0, 0.5); }
   });
   // Run: the same idea, thrown forward. Short light contacts under the body, a high heel kick, knees that drive, elbows that pump, and air between strides.
-  const DOWN = 0.21, TOE = [0, 0.03, 0.115, DOWN, 0.3, 0.44, 0.6, 0.78, 0.92, 1], TILT = [0.06, 0.02, 0.05, 0.78, 1.15, 1.2, 0.62, 0.12, 0, 0.06], AIR = [0, 0.13, 0.3, 0.47, 0.64, 0.8, 0.92, 1];
+  const DOWN = 0.19, TOE = [0, 0.03, 0.115, DOWN, 0.3, 0.44, 0.6, 0.78, 0.92, 1], TILT = [0.06, 0.02, 0.05, 0.78, 1.15, 1.2, 0.62, 0.12, 0, 0.06], AIR = [0, 0.13, 0.3, 0.47, 0.64, 0.8, 0.92, 1];
   r.clip('run', (b, t, k, w) => {
     const rate = (r.cur.name === 'run' && r.cur.speed) || 1, tr = Math.min(0.72 * size, (r.pace || 5.6 * size) * (r.durs.run / rate) * DOWN), g = Math.min(1.1, tr / 0.61), e = 0.45 + 0.55 * g, ank = d.ankY + 0.003, big = 1 - heavy * 0.35;
-    const lean = 0.215 * e, hip = d.hipY + (-0.04 - 0.05 * r.thud + 0.035 * e * C((k * 2 - 0.71) * PI2)) * size, front = 0.36 * tr, rear = -0.64 * tr, back = -tr / DOWN * (1 - DOWN); // lowest over the planted foot, highest in the air
+    const lean = 0.125 * e, hip = d.hipY + (-0.055 - 0.05 * r.thud + 0.042 * e * C((k * 2 - 0.69) * PI2)) * size, front = 0.4 * tr, rear = -0.6 * tr, back = -tr / DOWN * (1 - DOWN); // lowest over the planted foot, highest in the air
     for (const [q, o] of [['L', 0], ['R', 0.5]]) {
       const f = (k + o) % 1, tip = track(TOE, TILT, f, 0, 0), stand = (p) => ank * C(p) + (p > 0 ? 0.15 * S(p) : -0.045 * S(p)); let z, y;
       if (f < DOWN) { z = front - tr * f / DOWN; y = stand(tip); }
@@ -432,11 +432,11 @@ function clips(r) {
       solve(b, w, q, z, y, hip, lean, tip, 0.04);      // a hand's breadth between the feet: on one line it looked like a tightrope from behind
       // arms: opposite the leg on their own side. Behind, the elbow goes back rather than out and stays under the shoulder, with the fist clear of the hip, so there is daylight at the waist; in front the fist drives up to the chest, where the quarter view sees it.
       const sw = C((f - 0.9) * PI2), late = C((f - 0.97) * PI2), bk = soft(sw), fw = soft(-sw);
-      arm(b, w, q, (0.09 + 1.12 * bk - 1.0 * fw) * e, Math.max(0.24, clear() + 0.06) + 0.2 * bk + 0.05 * fw + 0.25 * r.thud, 1.56 + 0.24 * bk + (0.4 - 0.15 * heavy) * fw - 0.1 * late, 0.02 * bk - 0.04 * fw, -0.1 * fw); hand(b, w, q, 1, 1, 0, 0.1);
+      arm(b, w, q, (0.08 + 0.92 * bk - 0.74 * fw) * e, Math.max(0.24, clear() + 0.06) + 0.22 * bk + 0.03 * fw + 0.25 * r.thud, 1.42 + 0.16 * bk + (0.42 - 0.15 * heavy) * fw - 0.16 * late, 0.02 * bk - 0.1 * fw, -0.16 * fw); hand(b, w, q, 0.7, 0.62, 0, 0.1 - 0.12 * late);
     }
     const s = C((k - 0.9) * PI2) * e, c = S((k - 0.03) * PI2) * e, beat = C((k * 2 - 0.3) * PI2) * e; // s: left knee forward, c: weight on the left foot, beat: each landing
-    b.body.position.y += (hip - d.hipY) * w; b.hips.position.x += 0.014 * c * w; add(b.hips, lean * w, -0.2 * s * w, 0.045 * c * w); add(b.spine, 0.12 * e * w + 0.025 * beat * w, 0.25 * s * w, -0.07 * c * w); add(b.chest, 0.07 * e * w + 0.02 * beat * w, 0.33 * s * w, (0.06 * s - 0.02 * c) * w);
-    b.shL.position.y += 0.012 * s * w; b.shR.position.y -= 0.012 * s * w; add(b.neck, -0.12 * e * w, -0.15 * s * w, -0.02 * s * w); add(b.head, -0.245 * e * w - 0.035 * beat * w, -0.23 * s * w, (0.02 * c - 0.03 * s) * w);
+    b.body.position.y += (hip - d.hipY) * w; b.hips.position.x += 0.02 * c * w; add(b.hips, lean * w, -0.2 * s * w, 0.055 * c * w); add(b.spine, 0.07 * e * w + 0.035 * beat * w, 0.22 * s * w, -0.075 * c * w); add(b.chest, 0.05 * e * w + 0.03 * beat * w, 0.28 * s * w, (0.05 * s - 0.03 * c) * w);
+    b.shL.position.y += 0.012 * s * w; b.shR.position.y -= 0.012 * s * w; add(b.neck, -0.07 * e * w - 0.015 * beat * w, -0.13 * s * w, -0.02 * s * w); add(b.head, -0.15 * e * w - 0.03 * beat * w, -0.17 * s * w, (0.02 * c - 0.03 * s) * w);
     add(b.coat, (0.13 - 0.18 * C((k * 2 - 0.45) * PI2)) * e * w, 0.13 * s * w, -0.08 * S((k - 0.1) * PI2) * e * w);
     for (const c of r.chains) c.names.forEach((n, i) => add(b[n], 0.16 * c.amt * C((k * 2 - 0.42 - 0.13 * i) * PI2) * e * w));      // hair, scarves and hoods bounce with every step, the ends a little late
   });

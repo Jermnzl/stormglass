@@ -84,7 +84,7 @@ export function createAudio(G = {}) {
     const c = e.ctx, [pan, near] = hear(pos), g = e.G(v * near, null); let n = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; } n.connect(e.sfx); const w = e.G(wet * vol.sfx, null); n.connect(w).connect(e.revIn);
     live++; const end = () => { live--; n.disconnect(); w.disconnect(); g.disconnect(); }; return { g, done(secs) { const s = c.createConstantSource?.(); if (!s) { setTimeout(end, secs * 1000); return; } s.offset.value = 0; s.connect(g); s.onended = end; s.start(); s.stop(c.currentTime + secs); } };
   }
-  const play = (fn, pos, v, wet, pitch, n, late = 0, only = 0) => { const o = place(pos, v, wet), k = pack(e, o.g, e.ctx.currentTime + 0.004 + late, pitch, n); if (only) { const g = o.g.gain, t = e.ctx.currentTime + late + only; g.setValueAtTime(g.value, t - only * 0.4); g.linearRampToValueAtTime(0, t); } try { fn(k); } finally { o.done(k.end + 0.12 + late); } };
+  const play = (fn, pos, v, wet, pitch, n, late = 0) => { const o = place(pos, v, wet), k = pack(e, o.g, e.ctx.currentTime + 0.004 + late, pitch, n); try { fn(k); } finally { o.done(k.end + 0.12 + late); } };
   function hush(id, l) { const t = e.ctx.currentTime, s = LOOP_FADE[id][1]; l.off = t + s + 0.1; const g = l.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); }
   function sustain(id, q) {
     let l = loops.get(id); const c = e.ctx, t = c.currentTime; if (!q) { if (l && !l.off) hush(id, l); return; }
@@ -129,8 +129,7 @@ export function createAudio(G = {}) {
       const t = e.ctx.currentTime; if (t - (last.get(id) ?? -9) < (/^(shadows|city_yawn)$/.test(id) ? 3 : 0.03)) return; last.set(id, t);
       safe(() => play(SFX[id], pos, v * gain(id), /^step|^ui_|^tap|^back|^text|^voice/.test(id) ? 0.06 : 0.28, pitch * (/^step|^hit|^land|^hop|^board_land|^bark|^crate/.test(id) ? 0.95 + Math.random() * 0.1 : 1), n));
     },
-    /** An omen's voice. only: no more of it than this many seconds; late: seconds from now. */
-    cry(omen, { pos, pitch = 1, vol: v = 1, only = 0, late = 0 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95, 0.34, pitch, 0, late, only)); },
+    cry(omen, { pos, pitch = 1, vol: v = 1 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95, 0.34, pitch)); },
     /** Sounds that last. 'board' {speed (m/s), turn -1..1, air, slick} | 'beam' {n mirrors reached} | 'caravan' {near 0..1} | 'dust' {near 0..1} | 'lamp' {life 0..1} | 'wire' {speed, brake 0..1} | 'wheel' {speed 0..1} | 'candle' {life 0..1} | 'shadows' {n 0..1} | 'kite' {speed, lift -1..1, turn} | 'windroad' {near 0..1, speed} | 'upfall' {near 0..1}; all take pos and vol.
      *  Call it every frame while it lasts: a third of a second after the last call it fades by itself. With hold: true one call keeps it going until loop(id, null). loop(null) stops them all. */
     loop(id, q) { if (!ready()) return; if (!id) { safe(() => { for (const k of loops.keys()) sustain(k, null); }); return; } if (LOOPS[id] && (q ? e.ctx.state === 'running' : true)) safe(() => sustain(id, q)); },

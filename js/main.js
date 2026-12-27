@@ -307,7 +307,7 @@ async function boot() {
   /* ---- loop ---- */
   let lastT = performance.now(), hudT = 0, stumbles = 0, yonT = 0;
   function step(dt) {
-    G.time += dt; G.input.poll(dt); if (afloat) { G.input.zoom = 0; G.audio.update?.(dt); G.ui.update?.(dt); G.input.endFrame(); return; }   // between two lands there is nothing to stand on
+    G.time += dt; G.input.free = playing && !afloat && G.input.enabled; G.input.poll(dt); if (afloat) { G.input.zoom = 0; G.audio.update?.(dt); G.ui.update?.(dt); G.input.endFrame(); return; }   // between two lands there is nothing to stand on
     if (playing) {
       if (inBattle) lensNear.value = 0; const frozen = G.busy || story.busy || !!going; player.locked = frozen || inBattle; G.input.enabled = !frozen && !inBattle; if (player.locked) G.input.zoom = 0;   // a wheel turned during a talk or a battle is not saved up for afterwards
       if ((yonT += dt) > 15) { yonT = -1e9; const next = Math.min(lastChapter(), reachOf(G.state) + 1); if (fetchedTo() < next) yonder(next).then(() => { yonT = 0; }, () => { yonT = 0; }); else yonT = -45; }        // what the next chapter shares, once the game is well under way

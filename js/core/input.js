@@ -3,7 +3,7 @@ import { pt } from './view.js';
 export function createInput(canvas) {
   const keys = new Set(), pressed = new Set();
   const input = {
-    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jumpHeld: false, run: true, device: 'keyboard', enabled: true,
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jumpHeld: false, run: true, device: 'keyboard', enabled: true, free: false,      // free: you are walking about, so the mouse may be kept (js/main.js)
     // touch controls set x,y (-1..1, y up = forward), add to lookX/lookY in pixels, set jump (held) and call tap('interact'|'jump'|'menu'|'board')
     virtual: { x: 0, y: 0, lookX: 0, lookY: 0, jump: false },
     tap(name) { pressed.add(name); },
@@ -23,12 +23,19 @@ export function createInput(canvas) {
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (/^(Meta|OS)/.test(e.code)) keys.clear(); /* a Mac says nothing of the keys let go meanwhile */ if (/^Shift/.test(e.code) && performance.now() - shift < 240 && !typing(e)) pressed.add('board'); });
   addEventListener('blur', () => { keys.clear(); drag = null; input.virtual.jump = false; });
-  // hold and drag anywhere on the canvas to look
+  // A click on the game keeps the mouse, so that moving it is enough to look round. Talks, menus and battles give it back, and take it again afterwards. Where a browser or a frame does not allow it: hold and drag.
+  let kept = false, wanted = false, given = false;      // given: we let go of it ourselves
+  const keep = () => { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not in this frame */ } };
+  document.addEventListener('pointerlockchange', () => {
+    kept = document.pointerLockElement === canvas; if (kept) { wanted = true; given = false; if (!input.free) { given = true; document.exitPointerLock(); } return; }
+    drag = null; if (given) return; wanted = input.free && document.hasFocus(); if (wanted) pressed.add('menu');      // Esc: the browser keeps that key for itself while it holds the mouse
+  });
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') return setDevice('touch');
-    setDevice('keyboard'); const [x, y] = pt(e); drag = { x, y };
+    setDevice('keyboard'); const [x, y] = pt(e); drag = { x, y }; if (input.free && !kept) keep();
   });
   addEventListener('pointermove', (e) => {
+    if (kept) { const [a, b] = pt({ clientX: 0, clientY: 0 }), [x, y] = pt({ clientX: e.movementX, clientY: e.movementY }); if (Math.hypot(x - a, y - b) < 500) { input.look.x += x - a; input.look.y += y - b; } return; }      // some mice on Windows now and then report a leap across the whole desk
     if (e.pointerType === 'touch' || !drag) return; if (!e.buttons) { drag = null; return; }   // let go outside the window
     const [x, y] = pt(e); input.look.x += x - drag.x; input.look.y += y - drag.y; drag = { x, y };
   });
@@ -36,7 +43,9 @@ export function createInput(canvas) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { input.zoom = (input.zoom || 0) + Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
   const padWas = [];       // one list for each pad: some computers show a second one that nobody holds, and it must not let go of what the first one presses
+  let was = false;
   input.poll = (dt = 1 / 60) => {
+    if (was !== input.free) { was = input.free; if (!was && kept) { given = true; document.exitPointerLock(); } else if (was && wanted && !kept) keep(); }
     const f = Math.min(4, dt * 60);                                   // turning speed is per second, whatever the screen's rate
     const k = (...c) => c.some((x) => keys.has(x));
     let x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0), y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0);

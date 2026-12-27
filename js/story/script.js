@@ -684,7 +684,8 @@ export const EXTRAS = {
   bettCharm: [
     ['salvor', 'Nice cloak. Come here a second. I’ve got one more thing for you.'],
     ['salvor', 'This is a charm. An omen can hold one, and it helps by itself in every battle. It never runs out.'],
-    ['salvor', 'This one’s a Salt Pouch. If something tries to burn your omen, or send it to sleep, the pouch stops it. Once in each battle.'],
+    ['salvor', 'This one’s a Salt Pouch. If something burns your omen, or sends it to sleep, the pouch stops it.'],
+    ['salvor', 'It does that once in each battle.'],
     ['salvor', 'Go on. Pick who gets to hold it.'],
   ],
   bettCharmOn: [['salvor', 'There. To swap it later, open your party and tap the omen. Its charm is on that page.']],

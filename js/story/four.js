@@ -153,7 +153,7 @@ export function createStory(G) {
       await ui().fade(1, 0); music(null); wind(null); sfx('storm_face', { vol: 0.3 }); await talk('storm4'); await hush(); await talk('quiet4'); await hush(); setTime(16.4); setWeather('clear', true); await ui().card(CARDS.hland); wind('eye'); const w = v3(P().wake || P().landing); G.movePlayer?.(w, Math.PI); G.playerAnim?.('sit'); await book.cues.deck(); await ui().fade(0, 1.6);
       await talk('wake4'); await hush(); await ui().fade(1, 0.5); G.playerAnim?.('idle'); act.clear(); flag('hland', true); air(); outward(P().hush); await wait(0.3); await ui().fade(0, 0.7);
     },
-    async hnan() { await talk('hush1'); await hush(); await heal(); await cut(() => { act.clear(); flag('hnan', true); outward(npcP('peggy', 'peggyDoor', 0, 0)); }); if (FINDS.nan) await giveItem(...FINDS.nan); },
+    async hnan() { await talk('hush1'); await hush(); await heal(); await cut(() => { act.clear(); if (FINDS.nan) giveItem(...FINDS.nan); /* in the bag before the flag saves the journey */ flag('hnan', true); outward(npcP('peggy', 'peggyDoor', 0, 0)); }); },
     async hhush() { act.mark('nan', beside(npcP('nan', 'nanDoor', 0, 0), 0.5, 2.6)); await talk('peggy1'); await hush(); await cut(() => { act.clear(); flag('hhush', true); outward(P().perch); }); },
     async hkite() { if (!flag('metIsk')) { await talk('isk1'); flag('metIsk', true); } if ((await talk('ringsAsk')) === 'go') after(() => ride('hkite', beats.rings)); },
     async rings({ hit = 7 }) {
@@ -163,7 +163,7 @@ export function createStory(G) {
     },
     async hjuno() {
       const j = act.where('juno'); if (!flag('metJunoEye')) { await talk('hjuno'); flag('metJunoEye', true); } else await talk('hjunoAgain'); if ((await talk('hjunoAsk')) !== 'fight') { arm('hjuno'); return; }
-      const r = await battle('hjuno', j); await talk(r === 'win' ? 'hjunoWin' : 'hjunoLoss'); await heal(); await talk('hjunoAfter'); await hush(); await cut(() => { act.clear(); flag('hjuno', true); outward(P().fleetStones); }); if (FINDS.juno) await giveItem(...FINDS.juno);
+      const r = await battle('hjuno', j); await talk(r === 'win' ? 'hjunoWin' : 'hjunoLoss'); await heal(); await talk('hjunoAfter'); await hush(); await cut(() => { act.clear(); if (FINDS.juno) giveItem(...FINDS.juno); flag('hjuno', true); outward(P().fleetStones); });
     },
     async page(n) {
       if (n === 2 && !flag('hedricWon')) return beats.hedric(); taking = n; act.enter('juno', beside(junoPlace(), 0.7, 5), [beside(junoPlace(), 0.3, 1.9)], { v: 4, clip: 'run' });

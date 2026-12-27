@@ -115,7 +115,7 @@ export const EYE = {
     U: { step: 0.245, bar: 8, ch: HUSHCH, tr: [['plank', { n: HUSH.join(' | ') }, 0.85], ['hum', { n: below(HUSH.join(' | ')) }, 0.62], ['reed', { n: HUSH.join(' | ') }, 0.45], ['pluck', '0.2.3.2.', 0.7], ['bass', 'b...f...', 0.75], ['drum', 'O...O...', 0.42], ['drum', '..R.R.RR', 0.18]] },
     F: { ch: 'D Em G D D Bm G D', tr: [['choir', { n: BRIGHT }, 1.15], ['reed', { n: BRIGHT }, 0.72], ['pluck', 'b12321', 0.75], ['bell', { n: 'd5/6 | b4 | g5 | a5/3 d6 | fs5/6 | d5 | b4 | a5/3 d6' }, 0.8], ['bass', 'b..f..', 0.85], ['drum', 'K..T.H', 0.6], ['drum', '..Z.ZZ', 0.2], ['drum', { n: 'V', at: [0, 21, 45] }, 0.34]] },
     G: { ch: 'D A G D Bm G A D', tr: [['choir', { n: BRIGHT2 }, 1.2], ['reed', { n: BRIGHT2 }, 0.75], ['whistle', { n: 'a5/3 d6 | cs6/6 | b5/3 g5 | a5/6 | b5/3 e6 | d6/6 | b5/3 cs6 | d6/6' }, 0.45], ['horn', { n: 'd4/6 | cs4 | b3/3 g3 | fs3/6 | b3 | g3 | a3 | d4' }, 0.8], ['hammer', 'b12321', 0.75], ['bass', 'b..f..', 0.88], ['drum', 'K..T.H', 0.6], ['drum', 'G.....', 0.42], ['drum', { n: 'V', at: [0, 24, 42] }, 0.36]] },
-    // a book open on a table, eighty-nine pages still empty, and the wind turning them
+    // a book open on a table, eighty-six pages still empty, and the wind turning them
     Z: { step: 0.36, ch: 'D5 D5 G5 D5 D5 D5 G5 D5', tr: [['glass', { n: 'a5/3 d6/2 cs6/1 | b5/2 g5/1 e5/3 | -/12 | a5/3 d6 | -/18' }, 0.7], ['pluck', '0..2..', 0.85], ['air', 'b', 0.36], ['drum', { n: 'L', at: [9, 22, 25, 40] }, 0.3]] },
   } },
 };

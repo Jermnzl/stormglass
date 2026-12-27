@@ -1008,7 +1008,7 @@ export const TALK = {
       [['juno', 'I’ve written you on the INSIDE of my boots, Shipwreck. Let’s see anybody burn THAT.']],
       [['juno', 'Cal’s got a room. It’s next to mine. He’s put up a SHELF. People who are leaving don’t put up shelves.']],
       [['juno', 'I had this dream where I didn’t know you. I woke up, and I came and looked. You were just asleep. Good.']],
-      [['juno', 'So there are eighty-nine pages left in that book. When do we start?']],
+      [['juno', 'So there are eighty-six pages left in that book. When do we start?']],
     ] },
     { if: 'hname', says: [[['juno', 'She’s only lost, Shipwreck. She’s just very BIG and lost.']], [['juno', 'Shipwreck. Shipwreck. Shipwreck. …I’m just making up for it.']]] },
     { if: 'hship', says: [[['juno', 'Go and see the others first. I’m thinking. …It isn’t WORKING.']]] },
@@ -1146,7 +1146,7 @@ export const HOME = {
     hollis: [{ if: 'hend', says: [[['hollis', 'Good morning, {name}. I went to bed at nine o’clock. On PURPOSE.']]] }],
     sable: [{ if: 'hend', says: [[['sable', 'I told a lamp the ENTIRE Saltmother, darling. All nine parts. I was particularly good as the Sea.']]] }],
     caldis: [{ if: 'hend', says: [[['caldis', 'I have put up a shelf. I had nothing to put on it. So Juno gave me the crab.']]] }],
-    juno: [{ if: 'hend', says: [[['juno', 'So there are eighty-nine pages left in that book, Shipwreck. When do we start?']]] }],
+    juno: [{ if: 'hend', says: [[['juno', 'So there are eighty-six pages left in that book, Shipwreck. When do we start?']]] }],
     clerk: [{ if: 'hend', says: [[['clerk', 'We’re the Office of Lost Names, now. We send them BACK. I’ve posted eleven today. One of them was a goose.']]] }],
   },
 };

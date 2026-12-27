@@ -34,6 +34,7 @@ const ask = (who, text, choices, cond) => ({ who, text, choices, if: cond });
 export const SCENES = {
   // 0 wsail, on Lowbell's jetty or at Far Landing
   letter: [
+    [null, 'Four months have gone by since you told the lamp a story. The whole coast is still talking about you.'],
     ['finch', 'There you are! I’ve got a letter for you.'],
     ['finch', 'A grey boat brought it in the night. The man on it didn’t say one word. He only looked at his watch.'],
     [null, 'It’s a grey envelope. There’s a stamp in the wax on the back: a candle, with three wicks.'],

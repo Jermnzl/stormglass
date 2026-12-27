@@ -35,7 +35,7 @@ export function createRace(G, hooks) {
     async run(id = 'race') {
       const line = course(id); if (run || line.length < 2) return { id, hit: 0, of: line.length, secs: 0, quit: true };
       const s = start(id, line); run = { id, line, kind: G.world.courses?.[id]?.kind, phase: 'count', wait: 3 * 0.75, secs: 0, hit: 0, missed: 0, next: 0, idle: 0, off: 0, split: null, times: [], state: [], prev: null, still: true };
-      await G.ui.fade(1, 0.35); hooks.place({ x: s.x, y: s.y ?? G.world.heightAt(s.x, s.z) + 0.02, z: s.z }, s.yaw, run.kind); paint(); say('start', { id, of: line.length }); await G.ui.fade(0, 0.4); if (run) run.still = false;
+      const q = run; await G.ui.fade(1, 0.35); if (run !== q) { await G.ui.fade(0, 0.4); return q.result; } /* given up while it was still getting dark */ hooks.place({ x: s.x, y: s.y ?? G.world.heightAt(s.x, s.z) + 0.02, z: s.z }, s.yaw, run.kind); paint(); say('start', { id, of: line.length }); await G.ui.fade(0, 0.4); if (run !== q) return q.result; q.still = false;
       return new Promise((ok) => { done = ok; });
     },
     /** Walk away from it. */ quit() { if (run && run.phase !== 'over') end(true); else if (run) shut(); },

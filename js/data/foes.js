@@ -360,11 +360,11 @@ export const FOES = {
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
   },
   hsaltmother: {
-    sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 39, rise: 1, tempo: [2.75, 1.58, 1.98],
+    sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 39, rise: 1, tempo: [2.75, 2.1, 2.05],
     intro: 'All round the sky the storm takes one breath. It has been shouting the same thing for four hundred years.',
     // a bell knows her song already, so she takes longer to believe it; a storm is what she is, and a fire is what she fears least
     team: ({ story, starter }) => [
-      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.35) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
+      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.5) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
     ],
   },
   hjuno2: {

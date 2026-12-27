@@ -1,7 +1,7 @@
 // Small painted pictures of omens and people, taken from the real models with one shared off-screen camera and kept as canvases.
 // Anything not available yet falls back to a foundry stamp, so the interface never waits on a model. Only what is on the screen gets painted, and one picture a frame at most: a Ledger of thirty pages opens at once.
 import { h, every } from './dom.js';
-import { stamp } from './icons.js';
+import { icon, stamp } from './icons.js';
 import { CAST, stampOf } from './lore.js';
 
 export function createPortraits(G) {
@@ -77,6 +77,8 @@ export function createPortraits(G) {
       const el = h('span.pic' + (cls ? '.' + cls : '') + (unseen ? '.unseen' : ''), { 'aria-hidden': true });
       return fit(el, { key: 'o:' + id, make: () => omens.makeOmen(id, { quality: 'med' }), frame: frameOmen }, mark(stamp(unseen ? 'none' : 'bell', unseen ? '#8694a3' : '#7ff0dc')));
     },
+    /** The same, to be tapped: then you hear it. key: how it looks (lookOf). */
+    voiced(id, key = id) { return h('button.heard', { 'aria-label': 'Hear its voice', title: 'Hear its voice', onclick: () => G.audio?.cry?.(id) }, this.omen(key), h('span.ear', { svg: icon('voice') })); },
     person(who, { look = G.state?.look || 'A' } = {}) {
       const c = CAST[who] || CAST.hero;
       return fit(h('span.pic.person', { 'aria-hidden': true, style: { '--c': c.colour } }), head(who, dressed(who, look)), mark(stamp(CAST[who] ? stampOf(who) : c.stamp, c.colour)));

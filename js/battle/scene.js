@@ -25,7 +25,7 @@ export function createBattleScene(G) {
   const cam = new Director(G), timers = [], dirv = new V3(), tmp = new V3();
   let b = null, model = { mine: null, foe: null }, view = { mine: null, foe: null }, spots = null, humans = [], fast = 1, heroHuman = null, foeHuman = null, acting = null, back = null, storm = false;
   const rung = { n: 0, kind: 'chime' };   // how often the bell over the omen has rung, and which bell it is
-  const ui = () => G.ui.battle, sfx = (id, o) => { try { G.audio?.sfx?.(id, o); } catch { /* sound must never stop a battle */ } }, cry = (id) => { try { G.audio?.cry?.(id); } catch { /* same */ } };
+  const ui = () => G.ui.battle, sfx = (id, o) => { try { G.audio?.sfx?.(id, o); } catch { /* sound must never stop a battle */ } }, cry = (id, o) => { try { G.audio?.cry?.(id, o); } catch { /* same */ } };
   /** Seconds of battle time; advanced only by update(). */
   const wait = (s) => new Promise((ok) => timers.push({ t: s, ok }));
   const other = (s) => (s === 'mine' ? 'foe' : 'mine'), groundAt = (x, z, y) => { const h = G.world?.heightAt?.(x, z); return h === undefined || !isFinite(h) || Math.abs(h - y) > 1.3 ? y : h; };
@@ -88,7 +88,7 @@ export function createBattleScene(G) {
   const word = (m, text, kind) => m && ui().floater(text, above(m), kind);
   function harm(e, i = 0) { // one damage event landing: numbers, plate, and a flinch if a move did it
     const m = model[e.side], v = view[e.side]; if (v) v.hp = e.hp; const p = ui().hp(e.side, e.hp, e.max); if (!m) return p; if (e.amount > 0) word(m, String(e.amount), e.crit ? 'crit' : e.eff < 1 ? 'weak' : 'hit');
-    if (e.source === 'move' || !e.source) { m.flash(e.crit ? 0xfff2b0 : 0xffffff, .22); m.play('hurt'); if (acting?.aspect) sfx('hit_' + acting.aspect, { pitch: 1 + i * .06, vol: .8 }); sfx(e.crit ? 'crit' : e.eff > 1 ? 'strong' : e.eff < 1 ? 'weak' : 'hit', { pitch: 1 + i * .05, vol: .8 }); if (e.crit) { G.vfx.lines(.3, .7); cam.punch(.14); } }
+    if (e.source === 'move' || !e.source) { m.flash(e.crit ? 0xfff2b0 : 0xffffff, .22); m.play('hurt'); if (acting?.aspect) sfx('hit_' + acting.aspect, { pitch: 1 + i * .06, vol: .8 }); sfx(e.crit ? 'crit' : e.eff > 1 ? 'strong' : e.eff < 1 ? 'weak' : 'hit', { pitch: 1 + i * .05, vol: .8 }); if (e.crit) { G.vfx.lines(.3, .7); cam.punch(.14); } if (e.amount > 0 && e.hp > 0 && !i) cry(m.id, { pitch: 1.16 + Math.random() * .08, vol: .8, only: .55, late: .07 }); /* ouch: the start of its own voice, a little higher */ }
     else { m.flash(0xc8402f, .2); if (e.source === 'status' && v?.status) G.vfx.beat(m, v.status, 'hurt'); else G.vfx.burst(chest(m), HARM[e.source] || 'fang'); sfx('weak'); } return p;
   }
 

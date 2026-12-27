@@ -28,6 +28,11 @@ export function createWilds(G, makeMon, pool) {
     if (d > 38 || G.busy) return; if (!w.told && d < 30) { w.told = true; G.audio?.sfx('shard', { vol: 0.8 }); G.ui?.toast?.(`Look, a stormlit ${OMENS[w.id].name}! You hardly ever see one.`, { icon: 'star', secs: 3.5 }); }
     if ((w.gleam = (w.gleam ?? 0) - dt) > 0) return; w.gleam = 2.2; const q = w.model.root.position; G.vfx?.burst(tmp.set(q.x, q.y + w.model.height * 0.7, q.z), 'dawn');
   }
+  /** Now and then one of the calm ones nearby says something, softly, from where it stands. One at a time. */
+  let quiet = 4; function chatter(dt, p) {
+    if ((quiet -= dt) > 0) return; const near = list.filter((w) => w.alert <= 0.5 && w.model.root.visible && w.model.root.position.distanceTo(p.pos) < 20), w = near[Math.floor(Math.random() * near.length)]; quiet = w ? 7 + Math.random() * 9 : 1.5;
+    if (w) G.audio?.cry?.(w.id, { pos: w.model.root.position, vol: 0.65, pitch: 0.97 + Math.random() * 0.06 });
+  }
   function drop(w) { if (w.made) pool.give(w.model, w.made); else w.model.dispose(); const i = list.indexOf(w); if (i >= 0) list.splice(i, 1); }
   /** Going too fast on the slipboard to meet anybody: they hear it coming and jump clear. */
   const rushing = (p) => !!p.board?.on && !p.gliding && Math.hypot(p.vel.x, p.vel.z) > 5.5;
@@ -56,7 +61,7 @@ export function createWilds(G, makeMon, pool) {
     /** The water has moved: whoever it has caught slips away. */ drown() { for (const w of [...list]) { const q = w.model.root.position, g = G.world.resolve(tmp.set(q.x, q.y, q.z), 0.1, -1); if (g.water || g.ground - q.y > 0.6) drop(w); } },
     /** Returns the omen that touched the player this frame, or null. */
     update(dt, p, active) {
-      const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p); cool -= dt; let touch = null;
+      const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p); cool -= dt; let touch = null; if (active && !G.busy) chatter(dt, p);
       if (active && cool <= 0 && list.length < cap && G.state.flags.juno1) { cool = 1.2; spawn(p.pos); }
       for (let i = list.length - 1; i >= 0; i--) {
         const w = list[i];

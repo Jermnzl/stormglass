@@ -56,7 +56,7 @@ export function createLedger(kit, { narrow, has }) {
   function leaf(id) {
     const o = OMENS[id], got = has(S().caught, id);
     if (!met(id)) return h('div.leaf', h('div.top', pics.omen(id, { unseen: true }), h('div', h('h3', 'Not yet met'))), h('p.entry', 'The page is ruled and waiting. Meet it, and it will fill itself in.'));
-    return h('div.leaf', h('div.top', pics.omen(id), h('div.stack', h('h3', o.name), kit.aspects(o.aspects), h('p', `No. ${o.no}, ${o.height} m`))), h('p.entry', o.entry), family(id), S().rare?.[id] ? h('div.stormlit', pics.omen(id + '*'), h('p', h('span.lit', { svg: icon('star') }), 'Stormlit. It once stood right next to the lightning, and its colours never changed back.')) : null, got ? h('p', h('span.inkstamp', { style: { '--c': '#0f5a6b' } }, 'Oath sworn')) : h('p', o.catch ? 'Seen, but not sworn. Ring a chime when it is tired.' : 'Seen once. No chime will hold it.'));
+    return h('div.leaf', h('div.top', pics.voiced(id), h('div.stack', h('h3', o.name), kit.aspects(o.aspects), h('p', `No. ${o.no}, ${o.height} m`))), h('p.entry', o.entry), family(id), S().rare?.[id] ? h('div.stormlit', pics.omen(id + '*'), h('p', h('span.lit', { svg: icon('star') }), 'Stormlit. It once stood right next to the lightning, and its colours never changed back.')) : null, got ? h('p', h('span.inkstamp', { style: { '--c': '#0f5a6b' } }, 'Oath sworn')) : h('p', o.catch ? 'Seen, but not sworn. Ring a chime when it is tired.' : 'Seen once. No chime will hold it.'));
   }
 
   /* ================================================================ the story so far */

@@ -80,7 +80,7 @@ const AWARE = 7.5, CLOSE = 3.6, NECK = 1.15, ROUND = 2.1;      // metres at whic
 const ROOM = 0.62;                                             // you cannot walk through somebody
 
 export function createProps(G, story, makeHuman, makeOmen) {
-  const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null;
+  const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null, packed = 0;
   // who is speaking, and whom they answer: whoever spoke just before, or you once they have the floor to themselves
   const [, deaf] = G.bus.during(() => {
     G.bus.on('story:line', ({ who }) => { if (!who || who === 'hero') return; line.to = line.who && line.who !== who ? line.who : null; line.who = who; });
@@ -166,7 +166,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
     stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; } },
     get: (id) => [...live.values()].find((n) => n.e.id === id),
     update(dt, p) {
-      t += dt; let mate = null;
+      t += dt; let mate = null, round = 0;
       for (const e of story.entities) {
         if (e.kind === 'trigger' || e.kind === 'door' || e.kind === 'locker') continue;
         if (['chest', 'shard', 'stone', 'cloak'].includes(e.kind) && worldly(e)) continue;
@@ -183,7 +183,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
-            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z) / big) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setDetail?.(full); n.actor.setShade?.(full || G.quality === 'high'); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
+            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z) / big) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setShade?.(full || G.quality === 'high'); } if (full) round++; const fine = full && (packed < 7 || !o || Math.hypot(pos.x - o.x, pos.z - o.z) / big < (n.fine ? 9 : 7.5)); /* a whole crowd at once: only those close to the lens are rounded off */ if (fine !== n.fine) { n.fine = fine; n.actor.setDetail?.(fine); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
             if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
             n.actor.update(e.giant ? dt * 0.62 : dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
@@ -195,6 +195,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
           n.pen.g.position.set(pos.x, (n.actor ? n.at.y : pos.y) + (n.actor?.height || 1.2) + 0.75 + Math.sin(t * 3) * 0.08, pos.z); n.pen.g.rotation.y = t * 1.4;
         } else if (n.pen) n.pen.g.visible = false;
       }
+      packed = round;
       // and you look at them: at whoever is speaking, or at the person you have stopped in front of
       const me = G.player?.human, v = G.player?.vel; pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(G.player.gaze ? eye.set(G.player.gaze.x, G.player.gaze.y, G.player.gaze.z) : pal && pal.root.visible ? headOf(pal, eye) : null);
     },

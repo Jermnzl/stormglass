@@ -15,13 +15,21 @@ const SAIL = [0xf1e2c0, 0xe2a27a, 0xcfe0d6, 0xf0cf86, 0xe6c0b4];
 const lathe = (p, n = 9) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n), ball = (r, a = 8, b = 6) => new THREE.SphereGeometry(r, a, b), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Color(), rnd = (i, k = 0) => { const v = S(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
+/** The same body from far off: points that share a seven-centimetre box and a colour become one, and whatever that leaves without a surface goes. Same buffers, shorter list. */
+function coarse(g, cell = 0.07) {
+  const p = g.attributes.position, c = g.attributes.color, at = new Map(), to = new Uint32Array(p.count), idx = g.index, out = [], q = (v) => Math.round(v / cell);
+  for (let i = 0; i < p.count; i++) { const k = [q(p.getX(i)), q(p.getY(i)), q(p.getZ(i)), ...(c ? [c.getX(i), c.getY(i), c.getZ(i)].map((v) => Math.round(v * 5)) : [])].join(); if (!at.has(k)) at.set(k, i); to[i] = at.get(k); }
+  for (let i = 0, n = idx ? idx.count : p.count; i < n; i += 3) { const [a, b, d] = [0, 1, 2].map((e) => to[idx ? idx.getX(i + e) : i + e]); if (a !== b && b !== d && a !== d) out.push(a, b, d); }
+  const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(out); n.boundingSphere = g.boundingSphere; return n;
+}
+
 export function createCaravan(G) {
   const group = new THREE.Group(); group.name = 'caravan'; group.visible = false; const mat = () => toon(0xffffff, { vertexColors: true }), many = (geo, n, ink = 1.6) => { const m = new THREE.InstancedMesh(geo, mat(), n); m.frustumCulled = false; m.castShadow = true; if (ink) addOutline(m, ink); group.add(m); return m; };
   const tint = (m, f) => { for (let i = 0; i < m.count; i++) m.setColorAt(i, K.set(f(i))); m.instanceColor.needsUpdate = true; };
   // ---- people: a woman, a man and a child (js/humans/cast2.js), each in three sets of colours, and each of those drawn as many times as there are places for. Real people, who walk and breathe, but only one set of bones for all who look the same
   const troop = (id, look, n, late) => {
     const r = makeHuman(id, { look, quality: 'low' }); for (let i = 0; i < late; i++) r.update(0.05); const list = []; r.root.updateMatrixWorld(true);
-    r.root.traverse((o) => { if (!o.isMesh) return; const m = new THREE.InstancedMesh(o.geometry, o.material, n); m.frustumCulled = false; m.renderOrder = o.renderOrder; if (o.isSkinnedMesh) Object.assign(m, { isSkinnedMesh: true, bindMode: 'attached', skeleton: o.skeleton, bindMatrix: o.bindMatrix, bindMatrixInverse: new THREE.Matrix4() }); m.of = o; m.ink = o.material.side === THREE.BackSide; group.add(m); list.push(m); });
+    r.root.traverse((o) => { if (!o.isMesh) return; for (const far of o.material.side === THREE.BackSide ? [false] : [false, true]) { const m = new THREE.InstancedMesh(far ? coarse(o.geometry) : o.geometry, o.material, n); m.far = far; m.frustumCulled = false; m.renderOrder = o.renderOrder; if (o.isSkinnedMesh) Object.assign(m, { isSkinnedMesh: true, bindMode: 'attached', skeleton: o.skeleton, bindMatrix: o.bindMatrix, bindMatrixInverse: new THREE.Matrix4() }); m.of = o; m.ink = o.material.side === THREE.BackSide; group.add(m); list.push(m); } });
     return { r, list, n, who: [], late: 0 };
   };
   const troops = [...['A', 'B', 'C'].flatMap((l, i) => [troop('wayfarer', l, 3, 9 + i * 14), troop('drover', l, 3, 16 + i * 11)]), troop('pupil', 'A', 1, 5), ...['A', 'B', 'C'].map((l, i) => troop('pupil', l, 7, 12 + i * 17)), troop('wayfarer', 'D', 1, 3)], SMALL = 6, DRIVER = 10;
@@ -35,10 +43,10 @@ export function createCaravan(G) {
     let wide = 0;
     if (cam) { eye.setFromMatrixPosition(cam.matrixWorld); ahead.set(0, 0, -1).transformDirection(cam.matrixWorld); wide = Math.cos(Math.atan(Math.tan((cam.fov || 50) * PI / 360) * Math.hypot(1, cam.aspect || 1))); }
     for (const g of troops) {
-      const seen = g.who.filter((i) => { const q = stands[i]; if (!q.on) return false; P.setFromMatrixPosition(q.m).sub(eye); P.y += 0.7; q.d = P.length(); return !cam || P.dot(ahead) > wide * q.d - 1.3; }).sort((a, b) => stands[a].d - stands[b].d), near = seen.filter((i) => stands[i].d < 13).length; g.late += dt;
-      for (const m of g.list) m.count = m.ink ? near : seen.length; if (!seen.length) continue;
+      const seen = g.who.filter((i) => { const q = stands[i]; if (!q.on) return false; P.setFromMatrixPosition(q.m).sub(eye); P.y += 0.7; q.d = P.length(); return !cam || P.dot(ahead) > wide * q.d - 1.3; }).sort((a, b) => stands[a].d - stands[b].d), near = seen.filter((i) => stands[i].d < 10).length; g.late += dt;
+      for (const m of g.list) m.count = m.far ? seen.length - near : near; if (!seen.length) continue;
       for (let left = g.late; left > 0; left -= 0.1) g.r.update(Math.min(0.1, left)); g.late = 0; g.r.root.updateMatrixWorld(true);
-      for (const m of g.list) { seen.forEach((i, k) => m.setMatrixAt(k, m.isSkinnedMesh ? stands[i].m : M.multiplyMatrices(stands[i].m, m.of.matrixWorld))); m.instanceMatrix.needsUpdate = true; }
+      for (const m of g.list) { (m.far ? seen.slice(near) : seen.slice(0, near)).forEach((i, k) => m.setMatrixAt(k, m.isSkinnedMesh ? stands[i].m : M.multiplyMatrices(stands[i].m, m.of.matrixWorld))); m.instanceMatrix.needsUpdate = true; }
     }
     let n = 0; for (const q of stands) if (q.on) shade.setMatrixAt(n++, q.m); shade.count = n; shade.instanceMatrix.needsUpdate = true;
   }
@@ -89,6 +97,6 @@ export function createCaravan(G) {
     /** Where cart k comes to a stop, and which way it points; rub: the driver of the first one rubs her eyes */
     stop(k, rubs) { rub = !!rubs; t0 = Math.min(t0, now() - dur * 0.82); /* nearly there, however quickly you read */ const p = end(k); return { ...p, y: high(p.x, p.z) }; },
     hide() { group.visible = false; },
-    dispose() { if (G.scene.onBeforeRender === tick) G.scene.onBeforeRender = was || (() => {}); group.removeFromParent(); for (const g of troops) { for (const m of g.list) { m.dispose(); m.removeFromParent(); } g.r.dispose(); } group.traverse((o) => { o.geometry?.dispose?.(); if (o.isInstancedMesh) o.dispose(); }); lights.material.dispose(); dot?.dispose(); },
+    dispose() { if (G.scene.onBeforeRender === tick) G.scene.onBeforeRender = was || (() => {}); group.removeFromParent(); for (const g of troops) { for (const m of g.list) { if (m.far) m.geometry.dispose(); m.dispose(); m.removeFromParent(); } g.r.dispose(); } group.traverse((o) => { o.geometry?.dispose?.(); if (o.isInstancedMesh) o.dispose(); }); lights.material.dispose(); dot?.dispose(); },
   };
 }

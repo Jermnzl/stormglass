@@ -326,6 +326,9 @@
 .charttools { display: flex; gap: 8px; } .charttools .iconbtn[disabled] { --fill: #5d6f7e; color: #b9c9c9; cursor: default; }
 .legend { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--sea) transparent; display: grid; align-content: start; gap: 14px; font-size: 17px; line-height: 1.15; }
 .legend ul { display: grid; gap: 7px; } .legend li { display: flex; align-items: center; gap: 9px; } .legend b { font-weight: 800; } .legend .signs { border-top: 1.500px solid #24384a55; padding-top: 14px; } .keypic { width: 22px; height: 22px; flex: none; }
+@container stage (min-width: 1000px) and (min-height: 600px) {      /* a PC: room for a map you can read at a glance */
+  .hud .chart { --size: clamp(200px, 24cqh, 340px); } .toasts { top: calc(clamp(200px, 24cqh, 340px) + 30px + var(--st)); } .thumbs [data-id=map] { right: calc(var(--gut) + var(--sr) + clamp(200px, 24cqh, 340px) + 68px); }
+}
 @container stage (max-width: 640px) and (not ((orientation: landscape) and (max-height: 480px))) {
   .hud .chart { --size: 100px; }
   .page > .chartat { flex-wrap: wrap; align-items: baseline; gap: 5px 12px; padding: 0 0 8px; } .chartat h2 { padding-right: 58px; width: 100%; } .errand { font-size: 17px; margin-left: -14px; }

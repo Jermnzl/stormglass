@@ -91,11 +91,11 @@ export function createChart(kit) {
   }
 
   /* ---------------------------------------------------------------- the corner chart */
-  const PX = 272, C = PX / 2, R = C - 10, S = 2.7;             // canvas pixels, and sheet pixels to the metre
+  const BIG = matchMedia('(min-width: 1000px) and (min-height: 600px)').matches, PX = BIG ? 408 : 272, C = PX / 2, R = C - 10, S = 2.7;             // canvas pixels, and sheet pixels to the metre
   const ring = (r, k) => 'M' + Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + k, q = r + ((i * 7) % 5) * 0.24 - (i % 7 === 2 ? 0.8 : 0); return `${(60 + Math.sin(a) * q).toFixed(1)} ${(60 - Math.cos(a) * q).toFixed(1)}`; }).join('L') + 'Z';
   const bezel = `<svg viewBox="0 0 120 120" aria-hidden="true"><path fill-rule="evenodd" fill="${INK}" d="${ring(59, 0)}${ring(50, 0.1)}"/><path fill-rule="evenodd" fill="${BRASS}" d="${ring(56.6, 0)}${ring(52.300, 0.1)}"/><path fill="none" stroke="#f3cf86" stroke-width="1.300" d="M8 47A53.500 53.500 0 0 1 47 7.500"/><g stroke="${INK}" stroke-width="1.800">${Array.from({ length: 16 }, (_, i) => `<path d="M60 3V${i % 4 ? 5.6 : 8.6}" transform="rotate(${i * 22.5} 60 60)"/>`).join('')}</g></svg>`;
   const disc = h('canvas', { width: PX, height: PX }), north = h('b.north', 'N'), corner = h('button.chart', { tabindex: '-1', 'aria-label': 'Open the map' }, disc, h('div.bezel', { svg: bezel }), north);
-  let coin = null, inked = 0, turn = 0, wide = 46;
+  let coin = null, inked = 0, turn = 0, wide = BIG ? 62 : 46;
   /** Up is the way the camera looks, so up on the chart is up on the stick. Held still, north up, for anyone who has asked for less motion. */
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), facing = () => (G.cam && !quiet.matches ? G.cam.yaw : 0);
   /** Every frame: only turns the finished picture. */
@@ -104,7 +104,7 @@ export function createChart(kit) {
   /** Where the ground hangs in the air, a flat chart is only half of it: beside your errand, an arrow for well above you, or well below. */
   const f0 = (m) => m.kind === 'story' && m.y != null && region().aloft; function step(g, m, pos, x, y) { if (!f0(m) || Math.abs(m.y - pos.y) < 5) return; const s = m.y > pos.y ? -1 : 1; g.beginPath(); for (const o of [0, 11]) { g.moveTo(x - 10, y + (o - 5) * s); g.lineTo(x, y + (o + 5) * s); g.lineTo(x + 10, y + (o - 5) * s); } g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['#f4fffb', 11], [INK, 5.500]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } }
   function drawCorner(pos, yaw, list) {
-    const L = land(), g = disc.getContext('2d'), a = facing(), under = G.world?.inCave && L.cave.length > 0, far0 = G.player?.board?.on || G.player?.kite?.on ? 74 : 46; wide += Math.abs(far0 - wide) < 0.5 ? far0 - wide : (far0 - wide) * 0.16; const reach = under ? 27 : wide, q = R / reach, cs = Math.cos(a), sn = Math.sin(a); mint();   // reach: metres from you to its rim
+    const L = land(), g = disc.getContext('2d'), a = facing(), under = G.world?.inCave && L.cave.length > 0, far0 = G.player?.board?.on || G.player?.kite?.on ? (BIG ? 92 : 74) : BIG ? 62 : 46; wide += Math.abs(far0 - wide) < 0.5 ? far0 - wide : (far0 - wide) * 0.16; const reach = under ? 27 : wide, q = R / reach, cs = Math.cos(a), sn = Math.sin(a); mint();   // reach: metres from you to its rim
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PX, PX); g.save(); g.beginPath(); g.arc(C, C, R + 4, 0, 7); g.clip(); g.fillStyle = under ? '#2b4152' : region().beyond?.(pos) || '#d9efea'; g.fillRect(0, 0, PX, PX); g.translate(C, C); g.rotate(a);
     if (under) { const at = (p) => p.map(([x, z]) => [(x - pos.x) * q, (z - pos.z) * q]); g.beginPath(); for (const c of L.cave) trace(g, at(c.p), true); g.fillStyle = '#9fc4c0'; g.fill(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
     else { const [x, y] = coin.V.at(pos.x, pos.z), r = reach + 3; g.imageSmoothingQuality = 'high'; g.drawImage(coin.c, x - r * S, y - r * S, r * 2 * S, r * 2 * S, -r * q, -r * q, r * 2 * q, r * 2 * q); }

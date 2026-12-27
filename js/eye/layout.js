@@ -46,7 +46,7 @@ export const PADS = [
 
 /* ------------------------------------------------------------------ Hush: what the sea lost, with people in it */
 export const SQUARE = { x: -4, z: 48, r: 7.6, pole: { x: -4, z: 48, r: 0.45, h: 7 } };     // in the middle the pole with one knot for everybody in Hush
-export const POND = { x: 14.6, z: 48.6, r: 3.4, y: -0.35 };                               // Tam sails his boat on it. It runs over in the east, and the water falls up (FALLS)
+export const POND = { x: 14.6, z: 48.6, r: 3.4, y: -0.2 };                               // Tam sails his boat on it. It runs over in the east, and the water falls up (FALLS)
 /** Houses: x, z the middle; w along the front, d deep, h to the top of the walls, roof on top of that; front: the way the door looks (ry). of: what it was once. What sticks out over the walls: up to 0.7 m, above 2.4 m. */
 export const HOUSES = [
   { id: 'nan', x: -4, z: 35.4, w: 7.4, d: 5.6, h: 3.4, roof: 2, front: 0, of: 'a fishing boat, upside down', round: true },

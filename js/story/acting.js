@@ -40,7 +40,7 @@ export function createActing(t, places, make) {
     mark(id, from); goals[id] = v3(way.at(-1)); const go = (k) => { if (marks[id] !== from) return void delete goals[id]; const n = live(id); if (n?.actor && n.at && Math.hypot(n.at.x - from.x, n.at.z - from.z) < 2.5) { delete goals[id]; walk(id, way, o); } else if (k < 24 && G.ui?.wait) G.ui.wait(0.05)?.then(() => go(k + 1)); else { delete goals[id]; mark(id, v3(way.at(-1))); o?.then?.(); } }; go(0);
   }
   function clear() {
-    for (const n of G.props?.live?.values?.() || []) { n.drive = n.bound = null; n.gaze = null; } if (G.player) G.player.gaze = null; eyes.clear();
+    for (const n of G.props?.live?.values?.() || []) { if (n.drive) n.actor?.play(n.e.anim || 'idle'); /* cut short on the way: or they run on the spot from now on */ n.drive = n.bound = null; n.gaze = null; } if (G.player) G.player.gaze = null; eyes.clear();
     again = null; for (const id of [...moods]) mood(id, null); for (const id in poses) pose(id, null); for (const id in marks) delete marks[id]; for (const id in goals) delete goals[id]; t.moved();
   }
 

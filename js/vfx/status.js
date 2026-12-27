@@ -1,14 +1,14 @@
-// The six statuses of a battle, each with four pictures: put on, while it lasts, when it bites, and when it goes.
+// The statuses of a battle (all but jolt: states.js), each with four pictures: put on, while it lasts, when it bites, and when it goes.
 //   LOOK[id] = what lies on the omen while it has the status. BEAT[id].on / hurt / stop / off = one-shots, written like moves on an Act.
 // Everything sits on the body itself (`sites`), so it follows the pose; the face stays clear. Two or three draw calls each, all out of the pool.
 import * as THREE from 'three';
 import { TONE, clamp, lerp, eOut, eIn, eIO, eBack, bodyMeshes } from './stage.js';
 import { SHAPE as S } from './textures.js';
 import { hideAll } from './solids.js';
-import { bolt, crawl, groundRing } from './moves-a.js';
+import { groundRing } from './moves-a.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), _p = new V3(), _n = new V3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new V3(), _m = new THREE.Matrix4(), _x = new V3(), _u = new V3(), _z = new V3(), _w = new V3(), _f4 = new THREE.Vector4(), _q0 = new V3(), _v0 = new V3();
-const VOLT = [0xffcf14, 0xfffde0, 0x231f5e], SALT = [0xb3c294, 0xfbfdf2, 0x4f5c30], NIGHT = [0x5a60b8, 0xcfc4ff, 0x262a62], DREAM = [0xb9a8f0, 0xf6f2ff, 0x35306e], BURN = [0xf26a28, 0xffe07a, 0x2b1519], ECHO = [0xc77fd0, 0xffeaff, 0x431c5c];
+const SALT = [0xb3c294, 0xfbfdf2, 0x4f5c30], NIGHT = [0x5a60b8, 0xcfc4ff, 0x262a62], DREAM = [0xb9a8f0, 0xf6f2ff, 0x35306e], BURN = [0xf26a28, 0xffe07a, 0x2b1519], ECHO = [0xc77fd0, 0xffeaff, 0x431c5c];
 
 // ---- places on a body
 /** n places spread over the skin, each held by the bone that moves it: { at(out, normal?), y 0..1 }. The face is left out (face = how wide a berth, in balls). low, high = how far up, down = how far a place may look at the ground. */
@@ -54,22 +54,6 @@ export const LOOK = {
       const n = often(7 + l.kick * 30, dt, fx.rnd); if (n) fx.p.emit(n, b.x, b.y + o.height * .45, b.z, SPARKS, b.s); const m = often(2.6 + l.kick * 8, dt, fx.rnd); if (m) { crown(o, b, _p); fx.p.emit(m, _p.x, _p.y + .1 * b.s, _p.z, SMOKE, b.s); }
     },
   },
-  jolt: {
-    skin: { mode: 'numb', tones: [0xf9c820, 0xfffbe2, 0x2b2a63], set: (u, l) => { u.uK.value = l.k; } },
-    on(l) { l.a = l.take('rib:arc:4:9', VOLT, 0, 1); l.st.f = sites(l.o, 14, l.fx.rnd, { low: .04, high: 1, down: -.8 }); l.st.arc = [0, 1, 2, 3].map((i) => ({ a: null, b: null, t: .1 * i, out: .2 })); l.st.leap = .35; l.st.fit = 0; l.st.f0 = -1; },
-    off(l) { l.o.still = false; },
-    tick(l, dt, t) {
-      const { st, b, fx, o } = l, R = fx.rnd, z = Math.max(b.e, .9); st.leap -= dt * (1 + l.kick * 3); const step = Math.floor(t * (fx.calm ? 6 : 14)), fresh = step !== st.f0; st.f0 = step;
-      // now and then one of them goes from the crown to the foot, and the muscles jump with it
-      if (st.leap <= 0) { st.leap = .85 + R() * .55; st.fit = .22; const top = st.f.reduce((a, q) => (q.y > a.y ? q : a)), low = st.f.filter((q) => q.y < .4), a = st.arc[0]; a.a = top; a.b = low[(R() * low.length) | 0] || st.f[0]; a.t = .26; a.out = .5; a.big = 1; for (const q of [a.a, a.b]) { at(q, _p); fx.p.emit(3, _p.x, _p.y, _p.z, FIZZ, b.s); } }
-      for (let i = 0; i < 4; i++) {
-        const a = st.arc[i]; a.t -= dt; if (a.t <= 0) { a.big = 0; a.a = null; if (i) { const p = st.f[(R() * st.f.length) | 0]; let far = null, best = 9; for (const q of st.f) { if (q === p) continue; const d = Math.abs(q.w.distanceTo(p.w) / b.s - (.6 + R() * .4)); if (d < best) { best = d; far = q; } } a.a = p; a.b = far; a.t = .16 + R() * .22; a.out = .28 + R() * .2; if (R() < .5) { at(far || p, _p); fx.p.emit(1, _p.x, _p.y, _p.z, FIZZ, b.s); } } }
-        if (!a.a || !a.b) { l.a.hide(i); continue; } if (!fresh) continue; at(a.a, _p, _n); at(a.b, _s, _w); _n.add(_w).normalize(); const out = a.out * z, wd = (a.big ? .078 : .06) * z * l.k * (1 + l.kick * .5), J = .17 * z; _q0.crossVectors(_v0.subVectors(_s, _p), _n).normalize();
-        l.a.shape(i, (q, u, s0, j) => { const e = Math.sin(u * Math.PI), zig = (j % 2 ? 1 : -1) * J * (.35 + R() * .75) * Math.min(1, e * 1.6); q.lerpVectors(_p, _s, clamp(u + (R() - .5) * .07 * e)).addScaledVector(_n, out * e + .03 * b.s + zig * .45).addScaledVector(_q0, zig); }, (u) => wd * Math.min(1, .3 + 1.6 * Math.sin(u * Math.PI)));
-      } l.a.commit();
-      if (!l.going) o.still = l.kick > .12; st.fit = Math.max(st.fit - dt, l.kick > .05 ? .1 : 0); if (st.fit > 0 && o.body && !fx.calm) { const k = Math.sin(t * 95) * (.03 + l.kick * .03); o.body.position.x += k * b.s; o.body.rotation.z += k * 1.1; }
-    },
-  },
   saltrot: {
     skin: { mode: 'rot', tones: SALT, set: (u, l) => { l.st.r = lerp(l.st.r ?? .1, .28 + .115 * l.level, 1 - Math.exp(-l.dt * 3)); u.uK.value = l.st.r * l.k; } },
     on(l) { l.a = l.take('shell:halite:salt:26', SALT); const f = sites(l.o, 26, l.fx.rnd, { low: .02, high: 1, down: -.15, face: 1.75 }); f.sort((a, b) => a.y - b.y); l.st.f = f; l.st.g = f.map((_, i) => ({ k: 0, wait: (i % 5) * .05, yaw: i * 2.4, w: .13 + l.fx.rnd() * .1 })); },
@@ -112,7 +96,7 @@ export const LOOK = {
     },
   },
 };
-const SPARKS = { s: S.ember, r: .5, d: [0, 1, 0], cone: .3, v: [.8, 1.9], life: [.45, .95], sz: [.07, .16], c: 0xffe07a, c2: 0xe8602c, add: .2 }, SMOKE = { s: S.puff, r: .2, d: [.25, 1, 0], cone: .16, v: [.5, 1], life: [.7, 1.2], sz: [.16, .28], grow: 2.1, bite: 1, ink: -1, c: [0x3a2c36, 0x54424a] }, FIZZ = { s: [S.spark, S.streak], r: .04, v: [.5, 2.2], drag: 3, life: [.14, .3], sz: [.2, .4], grow: .1, str: .05, c: 0xfffbe2, c2: 0xf4d03f, add: .4 }, CRUMB = { s: [S.salt, S.salt, S.rock], r: .4, d: [0, -.4, 0], cone: .8, v: [.3, .8], g: 5, life: [.4, .7], sz: [.07, .15], c: [0xfbfdf2, 0xcfd8bc, 0x8f9c70], rv: [1, 5] }, GLINT = { s: S.spark, r: .6, edge: 1, life: [.3, .5], sz: [.4, .75], grow: .3, c: 0xffffff, c2: TONE.glass[0], add: .6, rot: 0 }, MUSE = { s: [S.knot, S.mote], r: .5, v: [.1, .4], life: [.4, .8], sz: [.1, .18], grow: .4, c: [0xffd98a, 0xc77fd0, 0xffeaff] };
+const SPARKS = { s: S.ember, r: .5, d: [0, 1, 0], cone: .3, v: [.8, 1.9], life: [.45, .95], sz: [.07, .16], c: 0xffe07a, c2: 0xe8602c, add: .2 }, SMOKE = { s: S.puff, r: .2, d: [.25, 1, 0], cone: .16, v: [.5, 1], life: [.7, 1.2], sz: [.16, .28], grow: 2.1, bite: 1, ink: -1, c: [0x3a2c36, 0x54424a] }, CRUMB = { s: [S.salt, S.salt, S.rock], r: .4, d: [0, -.4, 0], cone: .8, v: [.3, .8], g: 5, life: [.4, .7], sz: [.07, .15], c: [0xfbfdf2, 0xcfd8bc, 0x8f9c70], rv: [1, 5] }, GLINT = { s: S.spark, r: .6, edge: 1, life: [.3, .5], sz: [.4, .75], grow: .3, c: 0xffffff, c2: TONE.glass[0], add: .6, rot: 0 }, MUSE = { s: [S.knot, S.mote], r: .5, v: [.1, .4], life: [.4, .8], sz: [.1, .18], grow: .4, c: [0xffd98a, 0xc77fd0, 0xffeaff] };
 
 // ---- the moments. Each is over in under a second and never holds the battle up
 /** What was on the body lets go: its lumps fly off, turn over and fall. from = the loop that is ending. */
@@ -127,12 +111,6 @@ export const BEAT = {
     on: () => (c) => { const { A, p } = c, T = TONE.ember, F = A.feet, z = A.s; c.shell('flame', 'fire', F, [T[0], T[1], 0x7a1c1c], [2, .4, 1.3], 0, .6, (d, k, u) => { const r = A.r * 1.15 + .14 * z; d.scale.set(r, A.h * 1.75 * eBack(clamp(k * 3.4)) + .01, r); u.uK.value = (1 - eIn(clamp((k - .4) / .6))) * .76; }); groundRing(c, 0, F, 3.4 * z, T); c.at(0, () => { p.emit(20, ...mid(A), { ...SPARKS, r: .4, v: [1.6, 4.4], drag: 1.4, sz: [.12, .28] }, z); c.fx.shake(.03 * z, .2); }); c.end(.5); },
     hurt: (l) => (c) => { const { A, p } = c, T = TONE.ember, z = A.s; if (l) l.kick = 1; p.emit(16, ...mid(A), { ...SPARKS, r: .45, v: [1.4, 4], drag: 1.2, sz: [.12, .26] }, z); p.emit(4, A.head.x, A.head.y, A.head.z, SMOKE, z * 1.3); c.bill('burst', A.chest, 1.9 * z, T, [9, 5, .3], 0, .26, (d, k, u) => { u.uK.value = eOut(k); u.uRot.value = .3; }, .3 * z); c.end(.4); },
     off: () => (c) => { const { A, p } = c, F = A.feet, z = A.s; p.emit(9, ...mid(A), { ...SMOKE, r: .5, v: [.5, 1.3], life: [.7, 1.2], sz: [.24, .42], c: [0x6b6470, 0x8e8890, 0x4a3f4a] }, z); p.emit(8, F.x, F.y + A.h * .4, F.z, { s: S.curl, r: .5, d: [0, 1, 0], cone: .1, v: [.8, 1.6], life: [.5, .9], sz: [.26, .44], grow: 1.4, c: [0xeef4f6, 0xc9d6da], rot: [-.3, .3] }, z); p.emit(7, ...mid(A), { s: S.ember, r: .45, v: [.4, 1.2], g: 4, life: [.5, .8], sz: [.08, .16], c: 0xf26a28, c2: 0x3a1a1c }, z); c.end(.4); },
-  },
-  jolt: {
-    on: () => (c) => { const { A, p } = c, T = TONE.storm, z = A.s, a = A.chest.clone(); a.y += 3.1 * z + A.h; a.x += .4 * z; bolt(c, a, A.chest.clone(), 0, .3, { strands: 4, w: .13 * z, jag: .7 * z }); c.bill('burst', A.chest, 2.3 * z, T, [11, 3, .3], .04, .3, (d, k, u) => { u.uK.value = eOut(k); }, .3 * z); groundRing(c, .06, A.feet, 3.4 * z, T, .4); crawl(c, A, .1, .5, 3, T, .055); c.at(.04, () => { p.emit(14, ...mid(A), { ...FIZZ, r: .3, v: [2, 6], sz: [.26, .5] }, z); c.fx.shake(.05 * z, .22); }); c.end(.5); },
-    stop: (l) => (c) => { const { A, p } = c, T = TONE.storm, z = A.s; if (l) { l.kick = 1; l.fall = .75; if (l.st.f) l.st.leap = 0; } // everything clenches at once: the pose stops dead inside a crackling cage
-      c.shell('ball', 'static', A.chest, T, [2.2, .1, 1], 0, .62, (d, k, u) => { const r = Math.max(A.r * 1.25, A.h * .62) + .12 * z; d.scale.setScalar(r * (1.18 - .18 * eBack(clamp(k * 4)))); u.uK.value = 1.1; u.uA.value = 1 - clamp((k - .7) / .3); }); crawl(c, A, 0, .6, 4, T, .06); p.emit(12, ...mid(A), { ...FIZZ, r: .6, edge: 1, v: [.6, 2], sz: [.3, .55], life: [.2, .45] }, z); c.at(0, () => { c.fx.shake(.03 * z, .3); }); c.end(.5); },
-    off: () => (c) => { const { A, p } = c, T = TONE.storm, z = A.s, F = A.feet; for (const s of [-1, 1]) { const b = F.clone().addScaledVector(c.right, s * (A.r + .7 * z)); b.y += .02; bolt(c, A.chest.clone(), b, 0, .26, { strands: 2, w: .07 * z, jag: .35 * z, pts: 9 }); c.at(.05, () => p.emit(5, b.x, b.y + .05, b.z, { ...FIZZ, d: [0, 1, 0], cone: .9, v: [.8, 2.6], sz: [.2, .4] }, z)); } groundRing(c, .06, F, 3.6 * z, T, .42); c.end(.35); },
   },
   saltrot: {
     on: () => (c) => { const { A, p } = c, z = A.s, F = A.feet; groundRing(c, 0, F, 3.2 * z, SALT, .5); c.decal('crack', F, 3.1 * z, SALT, [1.7, .22, 4], 0, .9, (d, k, u) => { u.uK.value = eOut(clamp(k * 3)); u.uA.value = 1 - clamp((k - .55) / .45); }); p.emit(18, F.x, F.y + .1, F.z, { s: [S.salt, S.salt, S.shard], r: .6, flat: 1, out: 1, v: [.4, 1.6], up: [2, 4.6], g: 10, life: [.5, .9], sz: [.12, .28], c: SALT.slice(0, 2), rv: [1, 6] }, z); c.dust(0, F, z * .8, 7, 0xe6ecd8); c.end(.5); },

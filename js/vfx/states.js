@@ -8,9 +8,11 @@ import { debris } from './moves-b.js';
 
 const V3 = THREE.Vector3, { v } = util, RUNE = [S.runeA, S.runeB, S.runeC, S.runeD];
 
-// ---- what a boss shows while it gathers a blow: tick(stage, omen, body, dt, time) emits a few particles. The six statuses are in status.js
+// ---- what a boss shows while it gathers a blow: tick(stage, omen, body, dt, time) emits a few particles. The statuses are in status.js, all but jolt
 const per = (rate, dt, rnd) => { const n = rate * dt; return Math.floor(n) + (rnd() < n % 1 ? 1 : 0); };
 export const STATUS = {
+  /** The one status that is not in status.js: a short crackle now and then, and nothing in between. */
+  jolt: { tick(fx, o, b, dt, t, st) { st.next = (st.next ?? 0) - dt; if (st.next <= 0) { st.next = .55 + fx.rnd() * .6; fx.act({ fromOmen: o, toOmen: o }, (c) => { crawl(c, c.A, 0, .26, 3, TONE.storm, .05); c.end(.27); }); fx.p.emit(4, b.x, b.y + o.height * .5, b.z, { s: S.spark, r: .6, edge: 1, life: [.15, .3], sz: [.2, .4], grow: .1, c: TONE.storm[1], c2: TONE.storm[0], add: .4 }, b.s); } } },
   charge: { tick(fx, o, b, dt, t, st) { const n = per(26, dt, fx.rnd); if (n) fx.p.emit(n, b.x, b.y, b.z, { s: S.shard, r: 1.9, flat: 1, box: [.1, b.s * 2.2, .1], v: [0, .05], life: [.9, 1.6], sz: [.12, .3], c: [0x7ff0dc, 0xffffff], rot: 0, rv: [0, .3] }, b.s); const m = per(10, dt, fx.rnd); if (m) fx.p.emit(m, b.x, b.y + o.height * .55, b.z, { s: S.streak, r: 1.5, edge: 1, to: { x: b.x, y: b.y + o.height * .55, z: b.z }, life: [.4, .7], sz: [.2, .36], str: .05, c: 0xffffff, c2: 0x7ff0dc, add: .4 }, b.s); } },
   /** The lion holding its breath: the picture stays a little dark and what light there is runs toward it. `charge` on Glarion shows this. */
   noon: { tick(fx, o, b, dt, t, st) { st.k = Math.min(1, (st.k || 0) + dt * 1.4); fx.darken(.34 * st.k, 0x3a3a62); const y = b.y + o.height * .62, n = per(34, dt, fx.rnd); if (n) fx.p.emit(n, b.x, y, b.z, NOON_IN(b, y), b.s); const m = per(5, dt, fx.rnd); if (m) fx.p.emit(m, b.x, y, b.z, NOON_GLINT, b.s); st.beat = (st.beat ?? 0) - dt; if (st.beat <= 0) { st.beat = 1.5; const q = v(b.x, b.y, b.z); fx.act({ from: q, to: q }, (c) => { c.decal('ring', q, 4.6 * b.s, [0xffc65a, 0xffffff, 0x8a3a18], [.04, .08, 5, 2], 0, 1.1, (d, k, u) => { u.uK.value = 1 - .88 * eIO(k); u.uA.value = Math.sin(k * 3.14) * .8; }); c.end(1.1); }); } } },

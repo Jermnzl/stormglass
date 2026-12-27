@@ -350,6 +350,6 @@ async function boot() {
     const c = await choice; await G.ui.fade(1, 0.6); await begin(c);
   };
   if (qs.has('manual')) { unveil(); G.world.setTime(+(qs.get('time') || 7.5)); window.__ready = true; return; } // test harness steps the clock itself
-  renderer.setAnimationLoop(frame); await G.title();
+  await globalThis.oosNew; renderer.setAnimationLoop(frame); await G.title();      // site/start.js: a new version may be on its way
 }
 boot().catch((e) => { console.error(e); const m = $('#bootmsg'); if (m) m.textContent = 'The game could not start: ' + e.message + '. Reload to try again.'; });

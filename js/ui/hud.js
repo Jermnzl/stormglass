@@ -43,12 +43,12 @@ export function createHud(kit) {
     beware.classList.toggle('on', !!w); if (!w) return; const o = w.model.root.position; vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(c);
     const back = vc.z > 1, X = ((back ? -vc.x : vc.x) + 1) * view.w / 2, Y = back ? view.h : (1 - vc.y) * view.h / 2 - 48 /* clear of the symbols: tag() */; beware.style.transform = `translate(${clamp(X, 30, view.w - 30).toFixed(1)}px,${clamp(Y, 30, view.h * 0.86).toFixed(1)}px)`;
   }
-  /** What a wild omen is made of, over its head, once it is close enough to matter. */
+  /** How strong a wild omen is and what it is made of, over its head, once it is close enough to matter. */
   const NEAR = 17, tags = new Map(), tagbox = h('div.wildtags', { 'aria-hidden': true }); el.prepend(tagbox);
   function tag() {
     const p = G.player?.pos, list = p && !G.busy ? G.wilds?.list || [] : []; for (const [w, t] of tags) if (!list.includes(w)) { t.remove(); tags.delete(w); }
     for (const w of list) {
-      const o = w.model.root.position, d = Math.hypot(o.x - p.x, o.z - p.z); let t = tags.get(w); const near = w.mon.rare ? 40 : NEAR; if (!t) { if (d > near) continue; tags.set(w, (t = h('div.asps', w.mon.rare && h('span.lit', { svg: icon('star') }), OMENS[w.id].aspects.map((a) => kit.aspect(a))))); tagbox.append(t); }
+      const o = w.model.root.position, d = Math.hypot(o.x - p.x, o.z - p.z); let t = tags.get(w); const near = w.mon.rare ? 40 : NEAR; if (!t) { if (d > near) continue; tags.set(w, (t = h('div.asps', w.mon.rare && h('span.lit', { svg: icon('star') }), h('b', `Lv ${w.mon.level}`), OMENS[w.id].aspects.map((a) => kit.aspect(a))))); tagbox.append(t); }
       vc = (vc || p.clone()).set(o.x, o.y + (w.model.height || 1) + 0.3, o.z).project(G.camera); const on = d < near && vc.z < 1; t.classList.toggle('on', on); if (on) t.style.transform = `translate(${((vc.x + 1) * view.w / 2).toFixed(1)}px,${((1 - vc.y) * view.h / 2).toFixed(1)}px) translate(-50%,-100%)`;
     }
   }

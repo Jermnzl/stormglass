@@ -1,7 +1,7 @@
 // Omens roaming the land: spawn around the player, wander, notice, charge or bolt.
 import * as THREE from 'three';
 import { OMENS, lookOf } from '../data/omens.js';
-import { wildLevel } from '../data/foes.js';
+import { wildLevel, isleLevel } from '../data/foes.js';
 import { regionOf } from '../region.js';
 const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: 'calm', sulkie: 'curious', gorselope: 'shy', cairnling: 'calm', nettlewick: 'shy', tollkin: 'curious', stokit: 'curious',
   tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious',
@@ -44,7 +44,7 @@ export function createWilds(G, makeMon, pool) {
       const h = G.world.heightAt(x, z); if (h < 0.25 || Math.abs(h - p.y) > 9) continue;
       const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
       let s = pick(zone); for (let k = 0; s && k < 5 && !pool.count(s.omen); k++) s = pick(zone); if (!s) return;      // somebody whose body is ready, if there is one: making a new one stops the game for a moment
-      const level = wildLevel(s, regionOf(G.state) !== 'isle' ? Math.max(0, ...G.state.party.map((m) => m.level)) : 0), mon = makeMon(s.omen, level); if (Math.random() < api.odds) mon.rare = true; const model = pool.take(lookOf(mon));
+      const level = (regionOf(G.state) === 'isle' ? isleLevel : wildLevel)(s, Math.max(0, ...G.state.party.map((m) => m.level))), mon = makeMon(s.omen, level); if (Math.random() < api.odds) mon.rare = true; const model = pool.take(lookOf(mon));
       model.root.position.set(x, y, z); model.root.rotation.y = Math.random() * 6.283; G.scene.add(model.root); model.play('appear');
       list.push({ id: s.omen, mon, model, made: G.quality, mood: NATURE[s.omen] || 'calm', t: 1 + Math.random() * 3, dir: 0, go: 0, alert: 0, shut: 0, full: undefined }); return;
     }

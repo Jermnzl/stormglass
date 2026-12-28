@@ -493,12 +493,18 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 
-/** What level a wild omen stands at, anywhere but on the isle. `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,
+/** What level a wild omen stands at, anywhere but on the isle (isleLevel). `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,
  *  finds the land up to four levels stronger, so what they catch there can walk beside the omens they already have. It never outgrows its own shape, nor is it too young for it.
  *  If the land itself asks for a small one that is older than that (a gullrag of the fen, at twenty-five), it is one that nobody ever swore an oath with: it changes shape after its first win beside you. */
 export function wildLevel(s, best = 0, rnd = Math.random) {
   const lift = Math.max(0, Math.min(4, best - 2 - s.max)), next = OMENS[s.omen].evolve?.level ?? 99, born = Object.values(OMENS).find((o) => o.evolve?.to === s.omen)?.evolve.level || 1;
   return Math.max(born, Math.min(s.min >= next ? 99 : next - 1, s.min + lift + Math.floor(rnd() * (s.max - s.min + 1))));
+}
+
+/** The same for the isle, where they stay as small as they are, but for one in three: once you have outgrown a place, it stands about where your best one does,
+ *  so that there is always somebody left who can take a blow and be won over. */
+export function isleLevel(s, best = 0, rnd = Math.random) {
+  return best - 2 > s.max && rnd() < 1 / 3 ? wildLevel({ ...s, min: best - 2, max: best + 1 }, 0, rnd) : wildLevel(s, 0, rnd);
 }
 
 /** A wild omen ready for createBattle. One in twelve is carrying a charm (`find`: it goes to whichever omen is standing there if the caller swaps the party). */

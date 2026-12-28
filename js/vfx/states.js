@@ -124,6 +124,14 @@ export const burst = (aspect) => (c) => { const T = TONE[aspect] ? aspect : 'daw
 export const ambientKit = (fx) => ({
   dust: (q, n = 3, c = 0xd9cbb0) => fx.p.emit(n, q.x, q.y + .04, q.z, { s: S.puff, r: .12, flat: 1, out: 1, v: [.2, .7], up: [.1, .5], life: [.3, .6], sz: [.12, .26], grow: 1.6, bite: 1, c }),
   splash: (q, z = .5) => fx.act({ from: q.clone(), to: q.clone() }, (c) => { splash(c, 0, c.A.feet, z); c.end(.6); }),
+  /** Somebody very large comes up out of the sea, or goes back down into it. q: where, at the level of the water; R: how wide, metres; secs: how long it takes. First the water boils, then it stands up all round, then it runs off again. */
+  breach: (q, R, secs, down) => fx.act({ from: q.clone(), to: q.clone() }, (c) => {
+    const p = fx.p, k = R / 3, W = [0xffffff, 0xd8fbff, 0xa8ecf0], burst = down ? secs * .34 : 1.5, all = secs + 1.2;
+    const boil = { s: [S.puff, S.soft, S.puff], r: 3, edge: 1, flat: 1, out: 1, v: [.1, .7], up: [.5, 1.5], g: 1.5, life: [1, 1.9], sz: [.5, 1.1], grow: 1.5, c: W, bite: 1, rv: [0, 1] }, jet = { s: [S.puff, S.drop, S.drop], r: 2.9, edge: 1, flat: 1, out: 1, v: [.6, 2], up: [3.8, 7.4], g: 3.6, life: [1.9, 3.2], sz: [.3, .95], grow: 1.3, c: W, rv: [0, 1] }, wall = { ...jet, s: [S.puff, S.soft], up: [1.6, 3.6], v: [.4, 1.4], sz: [.9, 1.9], life: [1.5, 2.5] }, run = { s: [S.drop, S.streak, S.soft], r: 2.2, flat: 1, d: [0, -1, 0], cone: .12, v: [.6, 1.6], g: 2.6, life: [.9, 1.6], sz: [.2, .5], c: W, str: .05 };
+    c.every(0, all, 26, () => p.emit(1, q.x, q.y, q.z, boil, k)); c.every(burst, burst + 1.1, 95, () => p.emit(1, q.x, q.y, q.z, jet, k)); c.every(burst, burst + 1.4, 60, () => p.emit(1, q.x, q.y, q.z, wall, k));
+    if (down) c.every(burst + 1.3, burst + 2.2, 70, () => p.emit(1, q.x, q.y, q.z, { ...jet, r: 1.4, v: [.2, .9], up: [4, 7] }, k)); else c.every(burst + .6, all, 22, () => p.emit(1, q.x, q.y + fx.rnd() * 2.6 * k, q.z, run, k)); // the last of it closes over her; or it runs off her arms
+    c.end(all);
+  }),
   glide: (q) => fx.p.emit(1, q.x, q.y, q.z, { s: [S.curl, S.sliver], r: .7, v: [0, .4], life: [.4, .7], sz: [.2, .4], c: 0xe8f6f8, rot: 0 }),
   sparkle: (q, c = 0x7ff0dc, n = 2) => fx.p.emit(n, q.x, q.y, q.z, { s: [S.spark, S.mote], r: .35, d: [0, 1, 0], cone: .4, v: [.1, .6], life: [.4, .9], sz: [.12, .3], grow: .3, c: 0xffffff, c2: c, add: .5, rot: 0 }),
   spores: (q, c = 0xffd98a, n = 1) => fx.p.emit(n, q.x, q.y, q.z, { s: [S.soft, S.mote], r: 1.6, v: [.05, .25], g: -.05, life: [1.6, 3], sz: [.08, .2], c, add: .4 }),

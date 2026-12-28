@@ -85,6 +85,8 @@ export function createStory(G) {
   const nearDesk = () => { const d = desk(), h = v3(P().kilnHall), a = Math.atan2(h.x - d.x, h.z - d.z), V = G.THREE; for (const [q, r] of [[0, 0], [2.4, 0.5], [-2.4, 0.5], [0, 0.6], [0.8, 1.15], [-0.8, 1.15]]) { const p = { x: d.x + Math.sin(a + q) * r, y: d.y, z: d.z + Math.cos(a + q) * r }, me = G.player?.pos; if (me && Math.hypot(me.x - p.x, me.z - p.z) < 0.7) continue; if (V && G.world.resolve) { const g = new V.Vector3(p.x, p.y + 0.2, p.z); G.world.resolve(g, 0.35, -1); if (Math.hypot(g.x - p.x, g.z - p.z) > 0.05) continue; } return p; } return off(d, 1, 1); };
   const kids = (n, f) => [...Array(n)].map((_, i) => f(i, i / Math.max(1, n - 1)));
   const places = {
+    /** Out over the bows of the old boat, to where the sky stops. */
+    horizon(secs) { const b = boat(); return shot({ x: b.x - 150, y: b.y + low(18, 32), z: b.z - 10 }, { x: b.x + low(9.5, 7), y: b.y + low(5.3, 5.3), z: b.z + low(0.4, 3.4) }, secs, true); },   // clear of the hats of whoever jumps for joy on the quay
     lair, notes: (k) => { const r = v3(P().room); if (!r) return null; if (k === 1.5) return { x: r.x + 3.7, y: r.y + 2.2, z: r.z }; const [a, h] = [[-0.72, 2.5], [-0.24, 2.05], [0.26, 2.55], [0.74, 2.1]][k]; return { x: r.x + Math.cos(a) * 3.74, y: r.y - 0.17 + h, z: r.z - Math.sin(a) * 3.74 }; },       // the four that matter, as js/vitrine/tower.js hangs them
     eyeAt: () => v3(G.world?.eyes?.find((e) => e.opens === 'kiln')), mirrorAt: () => v3(G.world?.mirrors?.find((m) => m.puzzle === 'yard')), glass, seat, strand,
     /** The land you have come to, over your shoulders: the dry sea bed, and the town at the end of it. */
@@ -152,8 +154,9 @@ export function createStory(G) {
     async tide() { await hush(); await wait(1.4); sfx('wave', { vol: 0.6 }); wind('shore'); tide = over(3.4, (k) => G.world?.setTide?.(k)); await wait(0.5); },
     shore() { music('vtell'); shot(...places.harbour(1), 2.6, true); },
     /** She gets up on the horizon, over the bows of the old boat and the hat of the man in it. */
-    async tidewife() { await hush(); await tide; const b = boat(), q = { x: b.x - 150, y: b.y - 9, z: b.z - 16, ry: Math.PI / 2, size: 17 }; shot({ x: q.x, y: b.y + low(18, 32), z: q.z + 6 }, { x: b.x + low(9.5, 7), y: b.y + low(4.2, 3.6), z: b.z + low(0.4, 3.4) }, 2.2, true); sfx('wave', { vol: 0.9 }); G.bus.emit('shake', { amount: 0.3, secs: 2.4 }); await t.far.show('tidewife', q); await wait(3.4); },
-    async ebb() { t.far.hide('tidewife'); await tide; sfx('wave', { vol: 0.35 }); tide = over(4, (k) => G.world?.setTide?.(1 - k)); },
+    async tidewife() { await hush(); await tide; const b = boat(); await wait(0.8); places.horizon(3.2); await wait(2.4); await t.far.show('tidewife', { x: b.x - 150, y: b.y - 9, z: b.z - 16, ry: Math.PI / 2, size: 17, rise: 8, sea: b.y - 1 }); await wait(9); },
+    /** And you see her go, the way she came. */
+    async ebb() { await hush(); places.horizon(0); await wait(1.8); t.far.hide('tidewife'); await wait(8); await tide; sfx('wave', { vol: 0.35 }); tide = over(6, (k) => G.world?.setTide?.(1 - k)); },
   });
 
   /* ---------------------------------------------------------------- the eleven beats (the first, vsail, is played on the isle: harbour() below) */

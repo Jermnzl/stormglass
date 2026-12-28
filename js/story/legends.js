@@ -63,7 +63,7 @@ export function legends(t) {
       const you = { x: b.x + 1.7 * c, z: b.z - 1.7 * s }; you.y = b.y; G.movePlayer?.(you, b.ry); t.setTime(M.hour); t.setWeather('clear', true); t.music(null); G.player.gaze = null;
       const at = { x: b.x + s * M.out, y: b.y + M.up, z: b.z + c * M.out, ry: b.ry + Math.PI, size: M.size }, high = at.y + 5.6 * M.size * (tall ? 0.36 : 0.42);
       t.shot({ x: at.x, y: high, z: at.z }, { x: b.x - s * (tall ? 9 : 7) - c * side, y: b.y + 1.5, z: b.z - c * (tall ? 9 : 7) + s * side }, 0, true); await ui().fade(0, 1); await ui().wait?.(0.5);
-      sfx('wave', { vol: 1 }); G.bus.emit('shake', { amount: 0.35, secs: 2.6 }); await show(id, at); t.music(M.music); G.player.gaze = { x: at.x, y: at.y + 30, z: at.z }; await ui().wait?.(3.4);
+      sfx('wave', { vol: 1 }); G.bus.emit('shake', { amount: 0.35, secs: 2.6 }); await show(id, { ...at, ...(id !== 'nightcoat' && { rise: 6, sea: b.y - 1.2 }) }); t.music(M.music); G.player.gaze = { x: at.x, y: at.y + 30, z: at.z }; await ui().wait?.(id === 'nightcoat' ? 3.4 : 7);
       await say(M.rise); await hush(); await ui().fade(1, 0.6); hide(id, true); await ui().wait?.(0.2);
       const r = await t.battle('x' + id); G.player.gaze = null; if (r === 'loss') { await ui().fade(1, 0.5); await t.heal(); t.setTime(7.5); await ui().fade(0, 0.8); } else if (r !== 'caught') await ui().fade(0, 0.5);
       if (r === 'caught') { // and there it sits, as big as a cart horse, between you and the water

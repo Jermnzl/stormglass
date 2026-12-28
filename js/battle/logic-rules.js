@@ -4,7 +4,7 @@ import { MOVES, TELLING, DARK_MARK, avgHits } from '../data/moves.js';
 import { OMENS } from '../data/omens.js';
 import { TRAITS } from '../data/traits.js';
 import { ITEMS } from '../data/items.js';
-import { STATUS, WEATHER } from '../data/conditions.js';
+import { STATUS, WEATHER, DIM } from '../data/conditions.js';
 import { effectiveness } from '../data/aspects.js';
 
 /** Small seeded generator (mulberry32). */
@@ -24,6 +24,8 @@ export const SAME_ASPECT = 1.3;
 export const STAGE_CAP = 5;
 /** Ink in the eyes: the share of blows that still land. A wicker wall: the share of a blow that comes through. */
 export const INK = 0.72, WALL = 0.2;
+/** After a figure of eight: the share of blows aimed at the user that still land. */
+export const SLIP = 0.8;
 export const DAMAGE_TAKEN = { story: 0.8, normal: 1, hard: 1.06 };
 /** A wild omen fights for itself, not for an oath: it hits softer and gives sooner. */
 export const WILD = { bite: 0.55, give: 1.15 };
@@ -112,7 +114,10 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (eff > 1 && charmN(def, 'hagstone')) x *= ITEMS.hagstone.n.soft;
   if (eff > 1 && charmN(att, 'burninglens')) x *= ITEMS.burninglens.n.strong;
   if (charmN(att, 'leadsinker')) x *= ITEMS.leadsinker.n.hit;
+  if (eff < 1 && charmN(att, 'holedpenny')) x *= ITEMS.holedpenny.n.weak;
   if (fx.pent) x *= 1 + fx.pent.step * Math.min(fx.pent.max, att.vol.out || 0);
+  if (fx.again && att.vol.tune?.id === mv.id) x *= 1 + fx.again.step * Math.min(fx.again.max, att.vol.tune.n);
+  if (fx.dark && (state.night || DIM.includes(state.weather?.id))) x *= 1 + fx.dark;
   if (fx.rush) x *= 1 + fx.rush * Math.min(1, Math.max(0, statNow(att, 'pace') / statNow(def, 'pace') - 1));
   // attacker's trait
   const n = traitN(a), hpFrac = d.hp / d.stats.vigor;
@@ -124,6 +129,9 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(a, 'allweathers') && w) x *= 1 + n.boost;
   { const c = charmN(att, 'hummingshell'); if (c && att.vol.tune?.id === (mv.from || mv.id)) x *= 1 + c.step * Math.min(c.max, att.vol.tune.n); }
   if (hasTrait(a, 'threewicks')) x *= 1 - n.soft * (att.vol.dark || 0);
+  if (hasTrait(a, 'nobrakes') && !att.vol.begun) x *= 1 + n.boost;
+  if (hasTrait(a, 'bellows') && (att.vol.out || 0) % 2) x *= 1 + n.boost;
+  if (hasTrait(a, 'lanternheart')) x *= 1 + n.step * Math.min(n.max, att.party.filter((m) => m.hp <= 0).length);
   // defender's trait
   const k = traitN(d);
   if (hasTrait(d, 'givingcloth') && eff > 1) x *= k.cut;
@@ -133,6 +141,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(d, 'onlybones') && eff < 1) x *= k.cut;
   if (hasTrait(d, 'coatoflights') && !phys) x *= k.cut;
   if (hasTrait(d, 'slowsand') && statNow(att, 'pace') > statNow(def, 'pace')) x *= k.cut;
+  if (charmN(def, 'teacosy')) x *= ITEMS.teacosy.n.soft;
   if (crit) x *= CRIT.power;
   if (def.id === 'mine') x *= DAMAGE_TAKEN[state.difficulty] * (state.kind === 'wild' ? WILD.bite : 1);
   else if (state.kind === 'wild') x *= WILD.give;
@@ -149,7 +158,7 @@ export const snuffed = (def, mv) => hasTrait(active(def), 'lightsout') && (mv.as
 export function accuracy(state, mv, def = null) {
   if (mv.acc == null || (mv.id === 'skybreaker' && state.weather?.id === 'squall')) return 1;
   const w = WEATHER[state.weather?.id];
-  const p = (mv.acc / 100) * (w?.blur && !w.boost[mv.aspect] ? w.blur : 1) * (def && hasTrait(active(def), 'falselight') ? traitN(active(def)).dodge : 1) * (mv.aim ?? 1);
+  const p = (mv.acc / 100) * (w?.blur && !w.boost[mv.aspect] ? w.blur : 1) * (def && hasTrait(active(def), 'falselight') ? traitN(active(def)).dodge : 1) * (def?.vol.slip ? SLIP : 1) * (mv.aim ?? 1);
   return (mv.miss ?? 1) < 1 ? 1 - (1 - p) * mv.miss : p;
 }
 
@@ -179,7 +188,7 @@ export function usableSlots(side) {
   return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
 }
 
-const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname'];
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';

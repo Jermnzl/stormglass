@@ -164,22 +164,22 @@ const AWAY = 0.61, TURN = Math.cos(0.33);
 class Sieve {
   constructor(b, g, hull) {
     const n = b.parts.length, lo = [0, 0, 0], hi = [0, 0, 0], P = b.pos, all = (k) => { const I = new (k > 65535 ? Uint32Array : Uint16Array)(k); for (let i = 0; i < k; i++) I[i] = i; return I; }, list = (len, from) => { const q = new THREE.BufferAttribute(new from.constructor(len), 1).setUsage(THREE.DynamicDrawUsage); q.array.set(from); return q; };
-    this.n = n; this.at = new Float32Array(n * 5); this.cut = new Uint32Array(n * 4); b.parts.forEach(([p0, p1, h0, h1, size], i) => { lo.fill(Infinity); hi.fill(-Infinity); for (let k = p0; k < p1; k++) { const v = P[k], q = k % 3; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } for (let q = 0; q < 3; q++) this.at[i * 5 + q] = (lo[q] + hi[q]) / 2; this.at[i * 5 + 3] = size; this.at[i * 5 + 4] = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2; this.cut.set([p0 / 3, p1 / 3, h0, h1], i * 4); });
+    this.n = n; this.dull = b.parts.map((p) => !p[5]); this.at = new Float32Array(n * 5); this.cut = new Uint32Array(n * 4); b.parts.forEach(([p0, p1, h0, h1, size], i) => { lo.fill(Infinity); hi.fill(-Infinity); for (let k = p0; k < p1; k++) { const v = P[k], q = k % 3; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } for (let q = 0; q < 3; q++) this.at[i * 5 + q] = (lo[q] + hi[q]) / 2; this.at[i * 5 + 3] = size; this.at[i * 5 + 4] = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2; this.cut.set([p0 / 3, p1 / 3, h0, h1], i * 4); });
     this.id = all(P.length / 3); this.g = g; this.ix = list(this.id.length * 2, this.id); g.setIndex(this.ix); g.userData.sieved = true; this.seen = this.id.length; this.inked = 1; this.shade = [0, this.seen]; g.setDrawRange(0, this.seen);
     if (hull) { this.h = hull.geometry; this.hid = this.h.index.array; this.hix = list(this.hid.length, this.hid); this.h.setIndex(this.hix); } this.eye = null; this.look = new THREE.Vector3(); this.key = -1;
   }
   /** Is it time to look again? look: the way the lens points; far: metres from it to the nearest part of the mesh. */
   stale(eye, look, key, far) { return !this.eye || key !== this.key || this.look.dot(look) < TURN || this.eye.distanceToSquared(eye) > Math.max(2.2, far * 0.1) ** 2; }
-  /** part, line: how many metres across something must be for each metre it is away, to be drawn and to be inked. upto, inked: nothing at all, and no ink, beyond so many metres.
+  /** part, line: how many metres across something must be for each metre it is away, to be drawn and to be inked. upto, inked: nothing at all, and no ink, beyond so many metres. haze: how much stricter that gets with every metre. only(x, y, z, r): may a ball there be seen at all?
    *  cast: smallest thing whose shadow counts; round: shadows only this far round `me`, and sun.long metres further on the side the light comes from (sun: { x, z, long }, x and z a unit long). */
-  sift(camera, me, sun, key, { part, line, inked, cast, round, upto = 1e9 }) {
+  sift(camera, me, sun, key, { part, line, inked, cast, round, upto = 1e9, haze = 0.0033, only = null }) {
     const { n, at, cut, id, ix, hid, hix } = this, I = ix.array, eye = (this.eye ||= new THREE.Vector3()).copy(camera.position), look = camera.getWorldDirection(this.look), m = camera.projectionMatrix.elements, wide = Math.min(1.55, Math.atan(Math.hypot(1 / m[0], 1 / m[5])) + AWAY), cw = Math.cos(wide), sw = Math.sin(wide); let k = 0, h = 0; this.key = key;
     for (let i = 0; i < n; i++) {
-      const q = i * 5, x = at[q] - eye.x, y = at[q + 1] - eye.y, z = at[q + 2] - eye.z, s = at[q + 3], r = at[q + 4], l = Math.sqrt(x * x + y * y + z * z), d = l - s * 0.5; if (s < d * part * (1 + d * 0.0033) || d > upto) continue;
+      const q = i * 5, x = at[q] - eye.x, y = at[q + 1] - eye.y, z = at[q + 2] - eye.z, s = at[q + 3], r = at[q + 4], l = Math.sqrt(x * x + y * y + z * z), d = l - s * 0.5; if (s < d * part * (1 + d * haze) || d > upto || (only && !only(at[q], at[q + 1], at[q + 2], r))) continue;
       if (l > r) { const f = x * look.x + y * look.y + z * look.z; if (Math.sqrt(Math.max(0, l * l - f * f)) * cw - f * sw > r) continue; }
       const c = i * 4, a = cut[c], b = cut[c + 1]; I.set(id.subarray(a, b), k); k += b - a; if (hix && d < inked && s >= d * line) { const u = cut[c + 2], e = cut[c + 3]; if (e > u) { hix.array.set(hid.subarray(u, e), h); h += e - u; } }
     }
-    this.seen = k; let w = k; if (round > 0) for (let i = 0; i < n; i++) { const q = i * 5, s = at[q + 3]; if (s < cast) continue; const dx = at[q] - me.x, dz = at[q + 2] - me.z, to = Math.min(sun.long, Math.max(0, dx * sun.x + dz * sun.z)); if (Math.hypot(dx - sun.x * to, dz - sun.z * to) - s > round) continue; const a = cut[i * 4], b = cut[i * 4 + 1]; I.set(id.subarray(a, b), w); w += b - a; } this.shade = [k, w - k]; this.inked = h;
+    this.seen = k; let w = k; if (round > 0) for (let i = 0; i < n; i++) { const q = i * 5, s = at[q + 3]; if (s < cast || this.dull[i]) continue; const dx = at[q] - me.x, dz = at[q + 2] - me.z, to = Math.min(sun.long, Math.max(0, dx * sun.x + dz * sun.z)); if (Math.hypot(dx - sun.x * to, dz - sun.z * to) - s > round) continue; const a = cut[i * 4], b = cut[i * 4 + 1]; I.set(id.subarray(a, b), w); w += b - a; } this.shade = [k, w - k]; this.inked = h;
     ix.clearUpdateRanges(); ix.addUpdateRange(0, w); ix.needsUpdate = true; this.g.setDrawRange(0, k); if (hix) { hix.clearUpdateRanges(); hix.addUpdateRange(0, h); hix.needsUpdate = true; this.h.setDrawRange(0, h); }
   }
 }
@@ -193,10 +193,10 @@ export class Batch {
     const k = this.cell === Infinity ? layer : `${Math.floor(x / this.cell)}_${Math.floor(z / this.cell)}_${layer}`;
     let b = this.map.get(k); if (!b) this.map.set(k, (b = new Bucket(layer))); return b;
   }
-  /** opts: ink (default true), layer, top (colour for upward faces), ao (0..1 darkening to the base), sway number or fn(x,y,z) */
+  /** opts: ink (default true), layer, top (colour for upward faces), ao (0..1 darkening to the base), sway number or fn(x,y,z), cast (false: throws no shadow, in a sieved batch) */
   push(b, g, color, m, o) { const e = this.seen && { b, p0: b.pos.length, h0: b.hp.length }; this.put(b, g, color, m, o); if (e) { e.p1 = b.pos.length; e.h1 = b.hp.length; this.seen.push(e); this.told.push(e); } }
-  put(b, g, color, m, { ink = true, top, ao = 0.18, sway = 0, paint = 1 } = {}) {
-    const s = source(g), e = m.elements, n = N3.getNormalMatrix(m).elements, flip = m.determinant() < 0, part = this.sieved ? [b.pos.length, 0, b.hi.length, 0, 0] : null;
+  put(b, g, color, m, { ink = true, top, ao = 0.18, sway = 0, paint = 1, cast = true } = {}) {
+    const s = source(g), e = m.elements, n = N3.getNormalMatrix(m).elements, flip = m.determinant() < 0, part = this.sieved ? [b.pos.length, 0, b.hi.length, 0, 0, cast] : null;
     if (part) { b.parts.push(part); part[1] = part[0] + s.pos.length; part[3] = part[2] + (ink ? s.hi.length : 0); part[4] = extent(s, e); }
     C.set(color); const r = C.r, gr = C.g, bl = C.b; let tr = 0, tg = 0, tb = 0; if (top !== undefined) { C.set(top); tr = C.r; tg = C.g; tb = C.b; }
     for (let i = 0; i < s.pos.length; i += 9) for (let q = 0; q < 3; q++) {

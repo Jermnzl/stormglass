@@ -6,6 +6,7 @@
 //   battle.*  see battle.js        touch.show(bool)        title.show({hasSave, savedAt?, scene?}) -> {action,name,look,difficulty}
 //   toast(text,{icon})   fade(to,secs)   card({title,sub})   pickOmen(ids) -> id
 //   credits([{ title, names }, 'a line']) -> resolves on a black screen, once the last page has been seen   see credits.js
+//   breakfast('sell') -> true if you signed the form, breakfast('back') -> true: what you had for breakfast, sold and got back   see breakfast.js (the story pays, and sets its flags)
 //   travel() -> id of the place chosen, or null   travel('isle') -> true to sail   sail({from,to,title,sub}) -> { progress(k,line), done() }   see voyage.js        survey() -> resolves when the chart of the land that stands is ready
 //   hud.race(run|null)   see run.js       hud.prompt('Turn the mirror') beside a mirror shows which way the glass stands       menu.retell()  the Lull's page comes back, retell('tapersea') the Nightcoat's, retell('eye') your own       menu.turnTo(leaf) before menu.open('ledger')
 //   busy: true while any panel that needs the player's attention is open (main.js: G.input.enabled = !G.ui.busy)
@@ -66,6 +67,9 @@ export function createUI(G, { mount = document.body } = {}) {
   /** The names at the end. A picture that will not come is no reason to be stuck there: then it is only a black screen. */
   async function credits(lines) { const off = () => { veil.style.opacity = dark = 1; }; try { await (await import('./credits.js')).credits(kit, lines, off); } catch (e) { console.warn('credits:', e.message); off(); } }
 
+  /** Honest Penny & Co.: breakfast('sell') -> true if you signed; breakfast('back') once you have it again. See breakfast.js. */
+  const breakfast = async (way) => (await import('./breakfast.js')).breakfast(kit, way);
+
   /** A plain question. Resolves to the index of the answer; the back button takes the first, so put the safe one there. */
   function ask(title, text, answers) {
     return new Promise((ok) => {
@@ -104,5 +108,5 @@ export function createUI(G, { mount = document.body } = {}) {
   /** The slow part of a new land's chart, for whoever holds the loading page up meanwhile. */
   const survey = () => hud.maps.ready();
   if (G.input) G.input.onPad = (on) => { nav.setDevice(on ? 'gamepad' : 'keyboard'); toast(on ? 'Controller connected' : 'Controller unplugged', { icon: 'menu' }); if (on) hints.pad(); };
-  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
+  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, breakfast, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
 }

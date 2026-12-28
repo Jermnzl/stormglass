@@ -21,6 +21,8 @@ export const ITEMS = {
   vesperchime: { name: 'Vesper Chime', kind: 'chime', ring: 2.9, price: 200, desc: 'An evening bell, from a city that forgot what evenings are for. Hardly anything says no to it.' },
   nansknot: { name: 'Nan\'s Knot', kind: 'wake', heal: 1, price: 420, desc: 'Blue wool. Nan ties one for everybody who has fallen. A fainted omen gets up with all of its vigour back.' },
 
+  pocketpotato: { name: 'Pocket Potato', kind: 'heal', heal: 340, price: 460, desc: 'Straight out of Tansy\'s oven. First it keeps your hands warm, and then you eat it. Mends 340 vigour.' },
+  toffee: { name: 'Company Toffee', kind: 'heal', heal: 180, cure: 'all', price: 260, desc: 'From Miss Pound\'s paper bag. It takes all evening to chew, and nobody can feel sorry for themselves meanwhile. Mends 180 vigour and cures any status.' },
   // held charms: the engine reads `n`
   tidecord: { name: 'Tide Cord', kind: 'charm', price: 220, n: { mend: 1 / 20 }, desc: 'A knotted cord, never quite dry. The holder mends a little each turn.' },
   aspectpin: { name: 'Namesake Pin', kind: 'charm', price: 240, n: { main: 1.15 }, desc: 'Stamped with the holder\'s own rune. Moves of its first aspect hit 15% harder.' },
@@ -41,6 +43,10 @@ export const ITEMS = {
   // chapter four's
   candleend: { name: 'Candle End', kind: 'charm', price: 320, n: { turns: 2 }, desc: 'Just enough left for one more chapter. When the holder is the one a legend is told about, the telling lasts two turns longer.' },
   hummingshell: { name: 'Humming Shell', kind: 'charm', price: 320, n: { step: 0.12, max: 3 }, desc: 'It only knows one tune. Each time the holder uses the same attack again it hits an eighth harder, three times at most.' },
+  // chapter five's
+  oddskate: { name: 'Odd Skate', kind: 'charm', price: 340, n: { first: 1 }, desc: 'The left one. Nobody has seen the right one since Thursday. Each time the holder comes out, its first move goes before everybody else\'s.' },
+  teacosy: { name: 'Tea Cosy', kind: 'charm', price: 340, n: { soft: 0.9 }, desc: 'Knitted by somebody in Muffle, for a very large pot. Everything that hits the holder does a tenth less.' },
+  holedpenny: { name: 'Holed Penny', kind: 'charm', price: 340, n: { weak: 1.5 }, desc: 'Look through the hole, and there is always a way. The holder\'s weak hits do half as much again.' },
 };
 
 export const CHARM_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'charm');
@@ -49,12 +55,14 @@ export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime', 'vesp
 /** What Mother Oda hands over with the first omen. Battle balance assumes this. */
 export const STARTER_BAG = { chime: 8, salve: 3 };
 
-/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. (Bett's stock is in js/story/index.js.) */
+/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. (Bett's stock is in js/story/index.js.) */
 export const STALLS = {
   crispin: ['brasschime', 'noonchime', 'strongsalve', 'cisternmud', 'wetscarf', 'wakebell', 'honeycomb', 'kitestring', 'leadsinker', 'pocketglass', 'burninglens'],
   noor: ['strongsalve', 'cisternmud', 'wetscarf', 'wakebell'],
   dorrit: ['cisternmud', 'sleeplesstea', 'wetscarf', 'wakebell', 'honeycomb'],
   eelrow: ['noonchime', 'vesperchime', 'strongsalve', 'cisternmud', 'sleeplesstea', 'wetscarf', 'wakebell', 'honeycomb', 'waxseal', 'spareglasses', 'aspectpin', 'hagstone', 'lastwick'],
+  tansy: ['sleeplesstea', 'pocketpotato', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb'],
+  tenpenny: ['vesperchime', 'sleeplesstea', 'pocketpotato', 'toffee', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'burninglens', 'pocketglass'],
   nan: ['cisternmud', 'sleeplesstea', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vesperchime', 'candleend', 'hummingshell', 'waxseal', 'eeltooth'],
 };
 
@@ -69,4 +77,12 @@ export const FINDS = {
     chests: [{ items: { sleeplesstea: 2 } }, { items: { nansknot: 1, honeycomb: 1 } }, { salt: 480 }, { items: { vesperchime: 4 } }, { items: { sleeplesstea: 2, wetscarf: 2 } }, { salt: 520, items: { wakebell: 1 } }, { items: { aspectpin: 1, sleeplesstea: 1 } }, { items: { nansknot: 2 } }],
     shards: [[4, 'vesperchime', 5], [8, 'nansknot', 2], [12, 'candleend', 1]], stones: ['hummingshell', 1], race: ['sleeplesstea', 3], tam: ['lastwick', 1], nan: ['nansknot', 1], juno: ['sleeplesstea', 2],
   },
+  // sleigh: what Miss Pound hands you at `rnight`. breakfast: for getting it back; selling it pays SOLD_BREAKFAST salt
+  five: {
+    chests: [{ items: { pocketpotato: 1, sleeplesstea: 1 } }, { items: { nansknot: 1, wetscarf: 2 } }, { salt: 560 }, { items: { vesperchime: 4 } }, { items: { toffee: 3 } }, { salt: 600, items: { honeycomb: 1 } }, { items: { burninglens: 1, pocketpotato: 1 } }, { items: { nansknot: 2, pocketpotato: 1 } }],
+    shards: [[4, 'vesperchime', 5], [8, 'pocketpotato', 3], [12, 'teacosy', 1]], stones: ['oddskate', 1], sleigh: ['toffee', 1], juno: ['pocketpotato', 2],
+    post: ['pocketpotato', 2], snowman: ['vesperchime', 3], figure: ['gullfeather', 1], run: ['pocketpotato', 3], band: ['hummingshell', 1], firs: ['candleend', 1], moon: ['vesperchime', 5], jars: ['holedpenny', 1], tunn: ['aspectpin', 1], breakfast: ['pocketpotato', 1],
+  },
 };
+/** What Honest Penny & Co. pay for what you had for breakfast. */
+export const SOLD_BREAKFAST = 500;

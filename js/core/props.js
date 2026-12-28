@@ -80,7 +80,7 @@ const AWARE = 7.5, CLOSE = 3.6, NECK = 1.15, ROUND = 2.1;      // metres at whic
 const ROOM = 0.62;                                             // you cannot walk through somebody
 
 export function createProps(G, story, makeHuman, makeOmen) {
-  const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null, packed = 0;
+  const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null, packed = 0, round = 0, indoors = false;
   // who is speaking, and whom they answer: whoever spoke just before, or you once they have the floor to themselves
   const [, deaf] = G.bus.during(() => {
     G.bus.on('story:line', ({ who }) => { if (!who || who === 'hero') return; line.to = line.who && line.who !== who ? line.who : null; line.who = who; });
@@ -142,6 +142,18 @@ export function createProps(G, story, makeHuman, makeOmen) {
     if (told[e.id] !== st) { told[e.id] = st; if (e.kind === 'shard') w.setShard(e.index, st); else if (e.kind === 'stone') w.setStone(e.index, st); else w.setChest(e.kind === 'cloak' ? 'cloak' : e.index, st); }
     return true;
   }
+  /** How much of somebody is worth drawing from where the lens is. d: metres to you. On a phone people further off are made of fewer and fewer pieces. */
+  function measure(n, pos, big, d) {
+    const a = n.actor, o = G.camera?.position, lens = o ? Math.hypot(pos.x - o.x, pos.z - o.z) / big : d, near = story.busy ? Math.min(d, lens) : d, high = G.quality === 'high', full = near < (n.full ? 17 : 14), crowd = packed > (high ? 6 : 3); if (full) round++;
+    const shade = !G.world.within?.(n.at) /* no sun gets in there */ && (high || (full && (!crowd || near < (n.shade ? 9.5 : 8.2)))); if (shade !== n.shade) { n.shade = shade; a.setShade?.(shade); } if (full !== n.full) n.full = full;
+    const fine = full && (!crowd || lens < (n.fine ? 1 : 0) + (high ? 7.5 : packed > 5 ? 4 : 6)); /* a whole crowd at once: only those close to the lens are rounded off */ if (fine !== n.fine) { n.fine = fine; a.setDetail?.(fine); }
+    if (high) return a.setCoarse?.(near > 45 ? 0.045 : 0); const c = n.cell || 0, k = full && !crowd ? 0 : lens < (c ? 5.5 : 6.5) ? 0 : lens < (c > 0.03 ? 8.5 : 9.7) ? 0.03 : lens < (c > 0.05 ? 25 : 27) ? 0.045 : lens < (c > 0.08 ? 37 : 40) ? 0.07 : 0.1; if (k !== n.cell) a.setCoarse?.((n.cell = k)); a.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
+  }
+  /** Is there a house or a hill between the lens and somebody? Asked of everybody in turn, a few a frame, and of all at once after a cut. Three rays, two of them a step to either side, so that they are there before they come out from behind the corner. */
+  const from = new THREE.Vector3(1e9, 0, 0), to = new THREE.Vector3(); let turnOf = 0;
+  function covered(n, i, cut) {
+    if (!cut && i % 6 !== turnOf) return n.behind; const o = G.camera.position, q = n.at, dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz); if (l < 8 || n.leaving || n.drive) return (n.behind = false); const at = (k, up) => G.world.hides(o, to.set(q.x - dz / l * k, q.y + up, q.z + dx / l * k)); return (n.behind = at(0, 1.9) && at(-1, 1.3) && at(1, 1.3));
+  }
   function build(e) {
     const n = { e, made: G.quality, gone: 0, out: 0, at: new THREE.Vector3(1e9, 0, 0), pos: null, home: 0, turn: 0, hold: 0, sx: 0, sz: 0, foot: 0 };
     if (e.kind === 'npc') { n.actor = makeHuman(e.human, { quality: G.quality, look: e.look }); n.root = n.actor.root; n.actor.play(e.anim || 'idle'); }
@@ -166,7 +178,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
     stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; } },
     get: (id) => [...live.values()].find((n) => n.e.id === id),
     update(dt, p) {
-      t += dt; let mate = null, round = 0;
+      t += dt; let mate = null, i = 0; round = 0; const lens = G.world.hides && G.camera?.position, cut = lens && lens.distanceToSquared(from) > 4; if (lens) { from.copy(lens); turnOf = (turnOf + 1) % 6; }
       for (const e of story.entities) {
         if (e.kind === 'trigger' || e.kind === 'door' || e.kind === 'locker') continue;
         if (['chest', 'shard', 'stone', 'cloak'].includes(e.kind) && worldly(e)) continue;
@@ -179,11 +191,11 @@ export function createProps(G, story, makeHuman, makeOmen) {
           if (e.exit === 'leap') leap(n, dt); else if (e.giant) vanish(n, dt); else { n.root.position.y += 7 * dt; n.root.position.z += 6 * dt; } n.actor?.update(dt); continue;
         }
         const big = pos.size || 1, d = Math.hypot(pos.x - p.x, pos.z - p.z) / big; n.root.visible = d < 90 && !n.hidden;
+        if (n.actor && n.root.visible) { if (lens && e.kind !== 'omen' && n.pos && covered(n, i++, cut)) n.root.visible = false; else measure(n, pos, big, d); }
         n.drive?.(dt, n); if (n.actor) { if (n.pos !== pos && !n.drive && !(e.kind === 'pet' && e.follow?.() && n.pos)) stand(n, pos, p); n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
-            const o = G.camera?.position, near = o && story.busy ? Math.min(d, Math.hypot(pos.x - o.x, pos.z - o.z) / big) : d, full = near < (n.full ? 17 : 14); if (full !== n.full) { n.full = full; n.actor.setShade?.(full || G.quality === 'high'); } if (full) round++; const fine = full && (packed < 7 || !o || Math.hypot(pos.x - o.x, pos.z - o.z) / big < (n.fine ? 9 : 7.5)); /* a whole crowd at once: only those close to the lens are rounded off */ if (fine !== n.fine) { n.fine = fine; n.actor.setDetail?.(fine); } if (G.quality !== 'high') n.actor.setFar?.(near > (n.dim ? 34 : 37) && (n.dim = true) || (n.dim = false));
             if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
             n.actor.update(e.giant ? dt * 0.62 : dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
@@ -197,7 +209,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
       }
       packed = round;
       // and you look at them: at whoever is speaking, or at the person you have stopped in front of
-      const me = G.player?.human, v = G.player?.vel; pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(G.player.gaze ? eye.set(G.player.gaze.x, G.player.gaze.y, G.player.gaze.z) : pal && pal.root.visible ? headOf(pal, eye) : null);
+      const me = G.player?.human, v = G.player?.vel; if (me) { const roof = !!G.world.within?.(), far = story.busy && packed > 3 && G.quality !== 'high' && G.camera.position.distanceToSquared(me.root.position) > 49; if (roof !== indoors) me.setShade?.(!(indoors = roof)); me.setDetail?.(!far); } pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(G.player.gaze ? eye.set(G.player.gaze.x, G.player.gaze.y, G.player.gaze.z) : pal && pal.root.visible ? headOf(pal, eye) : null);
     },
     /** Keep a walker from passing through people. */
     apart(q) {

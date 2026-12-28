@@ -17,6 +17,14 @@ const RUN = Math.random().toString(36).slice(2, 10);
 export function takeUp(s) { if (s && s.run !== RUN) { s.trail = [...(s.trail || []), ...(s.run ? [[s.run, s.savedAt || 0]] : [])].slice(-12); s.run = RUN; } return s; }
 /** Does a go on from b, so that nothing of b is lost with it? Of copies made before sittings had names, the later one does. */
 export const follows = (a, b) => !b || (!!a && (!a.run || !b.run || a.run === b.run ? a.savedAt >= b.savedAt : (a.trail || []).some(([r, t]) => r === b.run && t >= b.savedAt)));
+/** `a` goes on from `b`, but perhaps in an older version of the game, left open on another device: that one drops the omens and charms it has never heard of, and levels over the highest it knows.
+ *  Neither can be lost in play, so what `b` still has of them comes back. If `b` has gone on as well since they parted, only what `a` itself says it has caught and no longer has. Two journeys that have nothing to do with each other are left alone. */
+function keepAll(a, b) {
+  if (!a?.run || !b?.run || a === b || !(a.run === b.run || (a.trail || []).some(([r]) => r === b.run))) return a; const line = follows(a, b); let cut = line; const all = (s) => [...s.party, ...s.box], has = (s, k) => (s.bag[k] || 0) + all(s).filter((m) => m.charm === k).length;
+  const charms = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'charm').map((k) => [k, has(b, k) - has(a, k)]);
+  for (const m of all(b)) { const n = all(a).find((q) => q.uid === m.uid); if (!n) { if (!line && (!a.caught[m.id] || all(a).some((q) => q.id === m.id))) continue; a.box.push(clean({ ...m, charm: null })); cut = true; } else if (n.level < m.level && n.xp >= m.xp) { n.level = m.level; n.stats = statsOf(n); cut = true; } }
+  if (cut) for (const [k, n] of charms) if (n > 0) a.bag[k] = (a.bag[k] || 0) + n; return a;
+}
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), num = (v, d, lo = -Infinity, hi = Infinity) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d), one = (v, of, d) => (of.includes(v) ? v : d);
 /** A save that is whole goes through untouched. Anything torn, or written by a version that knew things this one does not, is put right piece by piece, so the journey goes on. */
 export function mend(s) {
@@ -34,7 +42,7 @@ export function mend(s) {
   for (const R of Object.values(REGIONS)) {
     const k = R.store; if (!k || !(k in s || s.region === R.id)) continue; const t = (s[k] = Object.assign(freshHere(), obj(s[k]))); Object.assign(t, { shards: found('shards', 12, t), chests: found('chests', 8, t), stones: found('stones', 5, t) }); place(t);
     const pairs = (q, ok) => { if (q in t) t[q] = Object.fromEntries(Object.entries(obj(t[q]) || {}).filter(([, v]) => ok(v))); }; pairs('mirrors', Number.isFinite); pairs('race', (v) => v > 0 && v < 3600);
-    if ('water' in t) t.water = t.water ? 1 : 0; if ('tales' in t) t.tales = (Array.isArray(t.tales) ? t.tales : []).filter((q) => typeof q === 'string' && q.length < 24); if ('sung' in t) t.sung = [...new Set((Array.isArray(t.sung) ? t.sung : []).filter((q) => typeof q === 'string' && q.length < 24))];
+    if ('water' in t) t.water = t.water ? 1 : 0; if ('tales' in t) t.tales = (Array.isArray(t.tales) ? t.tales : []).filter((q) => typeof q === 'string' && q.length < 24); for (const q of ['sung', 'slid']) if (q in t) t[q] = [...new Set((Array.isArray(t[q]) ? t[q] : []).filter((v) => typeof v === 'string' && v.length < 24))];
   }
   const q = (s.settings = obj(s.settings) || {}), fix = (k, ok) => { if (k in q && !ok(q[k])) delete q[k]; }, within01 = (v) => v >= 0 && v <= 1; fix('quality', (v) => ['low', 'med', 'high'].includes(v)); fix('music', within01); fix('sfx', within01); fix('battleSpeed', (v) => v === 1 || v === 2); fix('textSpeed', (v) => [1, 2, 3].includes(v)); fix('camera', (v) => v >= 0.2 && v <= 3); return s;
 }
@@ -74,8 +82,8 @@ async function peek() { const s = await doc.get(); return s.exists ? good(clean(
 export async function loadSave(ms = 5000, onLate) {
   const local = readLocal(); let waiting = true; mine = stampHere(); tried = Date.now(); cloud ||= openCloud(); late = hear = onLate; began = local?.savedAt || 0;
   const remote = await within(cloud.then(async (d) => {
-    if (!d) return null; const r = await peek(); if (follows(local, r)) { read = true; return null; }
-    if (!local || follows(r, local)) { if (waiting) { read = true; return r; } late?.(r); }      // otherwise each has gone on without the other: the first save asks which one to keep
+    if (!d) return null; const r = await peek(), same = waiting && r?.run && r.run === local?.run && r.savedAt === local.savedAt; /* the very same moment: the one in the cloud is as it was written */ if (!same && follows(local, r)) { read = true; keepAll(local, r); return null; }
+    if (!local || follows(r, local)) { keepAll(r, local); if (waiting) { read = true; return r; } late?.(r); }      // otherwise each has gone on without the other: the first save asks which one to keep
     return null;
   }).catch((e) => { failed(e); return null; }), ms);
   waiting = false; if (remote) { began = remote.savedAt; return remote; }
@@ -83,7 +91,7 @@ export async function loadSave(ms = 5000, onLate) {
 }
 /** The player answered a late cloud save: keep = go on with the journey being played, which may now replace the cloud copy. */
 export function settle(keep, other, where) {
-  if (keep) { if (where === 'window') mine = stampHere(); else read = true; return; } try { localStorage.setItem(key(), JSON.stringify(other)); } catch { /* it is in the cloud anyway */ }
+  if (keep) { if (where === 'window') mine = stampHere(); else read = true; return; } try { localStorage.setItem(key(), JSON.stringify(keepAll(other, readLocal()))); } catch { /* it is in the cloud anyway */ }
 }
 /** Another device has written since we last looked: ask the player before anything more goes up. */
 function turnUp(s) { if (!s) { read = true; return; } read = false; late = null; hear?.(s, 'device'); }

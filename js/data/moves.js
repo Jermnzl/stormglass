@@ -24,6 +24,10 @@
 //                   bench: k       everybody waiting on the user's side mends this share
 //                   rewind         back to the vigor of two turns ago, once a battle
 //                   hazard on an attack: it is left behind if there is anybody still to come out onto it
+// chapter five adds: again: {step,max}   that much harder every time it is used once more in a row
+//                   dark: k        up to k harder at night, or in weather that hides the sun
+//                   slip: n        for n turns the foe's moves miss the user more often
+//                   party: k       an attack that also mends everybody on the user's side by this share
 
 const m = (name, aspect, cls, power, acc, uses, desc, more = {}) => ({
   name, aspect, cls, power, acc, uses, priority: 0, target: cls === 's' ? 'self' : 'foe', contact: false, effects: {}, desc, ...more,
@@ -132,6 +136,21 @@ export const MOVES = {
   twelfthwave: m('The Twelfth Wave', 'tide', 'e', 96, 95, 6, 'Eleven waves go past, very loud. Then a small one comes, and that is the one that hits. Afterwards it is quiet: any weather that somebody called up is over.', { effects: { clears: true } }),
   washday: m('Washing Day', 'tide', 'e', 92, 95, 6, 'The whole sea comes in like a sheet, goes over the foe, and is pulled out again. Whatever the foe has raised comes out in the wash.', { effects: { plainly: true } }),
   coatover: m('Coat Over', 'gloom', 'e', 88, 96, 8, 'The night comes down over the foe, and somebody tucks it in at the sides. The foe may fall into a drowse.', { effects: { status: { id: 'drowse', chance: 0.25 } } }),
+  // chapter five
+  elevenyards: m('Eleven Yards', 'fang', 'p', 78, 96, 10, 'Eleven yards of scarf go round the foe three times, and then somebody pulls. The foe\'s pace drops.', { effects: { foe: { pace: -1 } } }),
+  hottoast: m('Hot Toast', 'ember', 'e', 30, 95, 8, 'Slices of toast as big as doors come down flat: one, two, three. May scorch.', { effects: { hits: [3, 3], status: { id: 'scorch', chance: 0.15 } } }),
+  wholehillside: m('Whole Hillside', 'bloom', 'p', 102, 88, 6, 'The slope behind the user lets go, with the snow and the flowers still on it. May slow the foe.', { effects: { foe: { pace: -1 }, foeChance: 0.3 } }),
+  runawaysledge: m('Runaway Sledge', 'iron', 'p', 62, 95, 12, 'It comes past once, with no brakes. Use it again straight away and it comes past harder, three times at most.', { contact: true, effects: { again: { step: 0.3, max: 3 } } }),
+  spiralstair: m('Spiral Stair', 'tide', 'p', 80, 96, 10, 'A horn drills up out of the ground under the foe. Raised guard, mirrors and walls do not help.', { effects: { pierce: true } }),
+  frostfern: m('Frost Fern', 'glass', 'e', 82, 95, 9, 'Ferns of frost grow over the ground and up the foe, and shut. Now and then they seal it in glass.', { effects: { status: { id: 'vitrify', chance: 0.12 } } }),
+  figureofeight: m('Figure of Eight', 'glass', 's', 0, null, 8, 'Skates one figure of eight round the foe, without a wobble. Sharply raises pace, and for three turns the user is harder to hit.', { effects: { self: { pace: 2 }, slip: 3 } }),
+  squeezebox: m('Squeezebox', 'echo', 'e', 44, 96, 10, 'In, and out. Two waves of the same chord, and the second has been waiting for the first.', { effects: { hits: [2, 2] } }),
+  roundincircles: m('Round in Circles', 'gloom', 's', 0, 90, 8, 'A ring of footprints closes round the foe, and it forgets which way it was going. The foe is dazed.', { target: 'foe', effects: { status: { id: 'daze', chance: 1 } } }),
+  smudge: m('Smudge', 'gloom', 'p', 70, 97, 12, 'A thumb as big as a cart wipes across the foe. For two turns the foe misses more often.', { effects: { blot: 2, soot: true } }),
+  everycandle: m('Every Candle', 'ember', 'e', 78, 97, 8, 'A hundred small lights come on, one after another, and close in. A third stronger at night, or when the weather hides the sun.', { effects: { dark: 0.33 } }),
+  snowedin: m('Snowed In', 'gale', 's', 0, null, 5, 'Snow up to the shoulders, on both sides. For three turns nobody can be switched out, and while it snows gale and glass moves hit harder.', { target: 'foe', effects: { weather: 'snow', snare: 3, both: true } }),
+  turnover: m('Turn Over', 'stone', 'p', 150, null, 5, 'The hill turns over in its sleep. A turn later everything jumps.', { priority: -3, effects: { charge: 1 } }),
+  kettleson: m('The Kettle\'s On', 'gale', 'e', 86, 97, 6, 'Somewhere a window opens. Warm light, steam, and a smell of toast. It hurts the foe, and everybody on the user\'s side mends a little.', { effects: { party: 1 / 12 } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

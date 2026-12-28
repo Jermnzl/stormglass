@@ -25,6 +25,9 @@ export const BOSSES = {
   saltmother: { signature: 'allthedrowned', every: [5, 4], weather: ['kingtide', 6], enter: 'The wall of the storm leans in. It has a face, and there is nothing on it.',
     phase: 'The wind stops. Something very old has heard you.', fall: '{x} is quiet. She is listening.',
     rise: { name: null, moves: ['moongong', 'floodgate', 'namecall', 'allthedrowned'], enter: '{x} stands up out of the cloud. She has eyes now, and they are looking for you.', again: 'She can hear you. You can tell a legend once more.' } },
+  slumberg: { signature: 'turnover', every: [5, 4], weather: ['snow', 6], enter: 'The hill leans over you. It is fast asleep, and it is on its feet.',
+    phase: 'The snoring stops. That is much worse.', fall: '{x} sways, and yawns. It is not beaten. It never noticed that there was a fight.',
+    rise: { name: null, moves: ['snowedin', 'plinthfall', 'scavenge', 'turnover'], enter: '{x} opens one eye. It is as big as a front door, and it is still dreaming.', again: 'The eye has found you. You can tell a legend once more.' } },
 };
 /** A move that takes a turn to gather says what is coming, and what to do about it. at: the share of its vigor that spoils it. */
 export const GATHER = {
@@ -36,6 +39,8 @@ export const GATHER = {
     crack: 'The flames shake! Half of them will miss.', at: 0.12 },
   allthedrowned: { says: ['{x} lifts both arms. Far below, the whole sea lifts with them.', 'Next turn it all comes down. One hard blow now would make her drop half of it.'],
     crack: 'Her arms come down too soon. Half the wave falls back!', at: 0.1 },
+  turnover: { says: ['{x} stops snoring. All along its back, the trees lean over.', 'Next turn it turns over, and everything jumps. One hard blow now, and it will only turn halfway.'],
+    crack: '{x} grunts, and settles down again. It will only turn halfway!', at: 0.1 },
 };
 
 /** team(ctx) -> [omen, level, opts]. opts as for makeMon, and ace (sent out last), only: {move: n} (it has just n uses left of that, so that nobody mends for ever). ctx = {starter, pick (Juno's omen), grown, final (its later forms), hard, story} */
@@ -445,18 +450,182 @@ export const FOES = {
     sharp: true, name, human: null, kind: 'boss', telling: 'bright', salt: 630, rematch: 40, grows: 0.05, tempo: [2.5, bite, bite], weather: id === 'hstorm2' ? 'squall' : null, intro,
     team: ({ story, hard, starter, told }) => [[omen, story ? 40 : 42, { ace: true, temper: 'brooding', moves, ...(omen === 'saltmother' && { name: 'Long Storm' }), hpScale: (big + (suits[starter] || 0)) * (1 + 0.04 * told) * (story ? 0.75 : 1) }]],
   }])),
-  // the three that came home. Wild, so a chime can be rung; song: they have the big music all the same
-  ...Object.fromEntries([['xlull', 'lull', 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']]].map(([id, omen, temper, big, bite, moves]) => [id, {
-    name: null, human: null, kind: 'wild', song: 'boss', telling: null, salt: 0, par: 42, rise: 6, sink: 3, steep: 1, intro: null, sharp: true, wild: [1, bite, bite + 0.2],      // wild: how much harder they hit than a wild omen does
-    team: ({ story, hard }) => [[omen, story ? 40 : 42, { ace: true, temper, moves, hpScale: big + (story ? -0.4 : hard ? 0.3 : 0) }]],
+  // chapter five, the Rime. Juno, the ladies, the gentlemen in mustard yellow, and a hill
+  rodd: {
+    name: 'Odd', human: 'odd', kind: 'duel', telling: null, salt: 240, par: 40, rise: 3, tempo: [2.1, 1.85, 2],
+    intro: 'Odd pushes his hat up so that he can see. "I am nearly ten," he says. "Do not go easy."',
+    team: () => [
+      ['narwhelk', 40, { temper: 'dogged' }],
+      ['tobogglin', 41, { temper: 'headlong', charm: 'gullfeather' }],
+      ['mufflin', 41, { ace: true, temper: 'plain', charm: 'lastwick' }],
+    ],
+  },
+  rsunniva: {
+    sharp: true, name: 'Sunniva', human: 'sunniva', kind: 'duel', telling: 'bright', salt: 700, par: 41, rise: 2, tempo: [2.36, 1.42, 1.46],
+    intro: 'Sunniva goes round you once, backwards. "I have eleven medals," she says. "I would love to earn one."',
+    team: () => [
+      ['tesserwing', 41, { temper: 'feverish', charm: 'gullfeather', moves: ['stormfront', 'prismlance', 'aurorafold', 'forkcall'] }],
+      ['narwhorl', 42, { temper: 'dogged', charm: 'hagstone', moves: ['spiralstair', 'hailandfarewell', 'floodgate', 'undertow'] }],
+      ['wrapscallion', 42, { temper: 'headlong', charm: 'coffinnail', moves: ['elevenyards', 'grateslam', 'toothygrin', 'loopdive'] }],
+      ['aurorochs', 42, { temper: 'brooding', charm: 'waxseal', moves: ['prismlance', 'sunlance', 'aurorafold', 'moongong'] }],
+      ['filigrebe', 43, { ace: true, temper: 'skittish', charm: 'oddskate', moves: ['frostfern', 'gustwheel', 'prismlance', 'figureofeight'], only: { figureofeight: 1 } }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rbuyer1: {
+    name: 'The Company', human: 'buyer', kind: 'duel', telling: 'bright', salt: 420, par: 43, rise: 3, tempo: [1.7, 1.95, 2],
+    intro: 'The buyer lifts his hat, and you can see the sky through it. "Nothing personal! We pay for damage, too!"',
+    team: () => [
+      ['tobogglin', 41, { temper: 'headlong' }],
+      ['gaslynx', 44, { temper: 'feverish', moves: ['bluejet', 'prismlance', 'featherfall', 'crucible'] }],
+      ['knockerby', 44, { temper: 'dogged', charm: 'hagstone', moves: ['knockknock', 'toll', 'anvilfall', 'forkkick'] }],
+      ['grimelet', 45, { ace: true, temper: 'plain', charm: 'holedpenny', moves: ['smudge', 'sunlance', 'strayfire', 'sulk'], only: { sulk: 1 } }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rjuno: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 420, par: 44, rise: 3, tempo: [2.4, 1.42, 1.48],
+    intro: 'Juno stamps her feet. "I am cold, I am cross, and you are standing right there. Come on."',
+    team: ({ starter, final }) => [
+      ['shroudsail', 43, { temper: 'headlong', charm: 'gullfeather', ...(starter === 'tollkin' && { moves: ['scavenge', 'loopdive', 'pagestorm', 'stringtrap'] }) }],
+      ['harkenjack', 43, { temper: 'bullish', charm: 'coffinnail' }],
+      ['brambleryx', 44, { temper: 'bullish', charm: 'hagstone' }],
+      ['kitewyrm', 44, { temper: 'feverish' }],
+      ['wrapscallion', 44, { temper: 'headlong', moves: ['elevenyards', 'grateslam', 'toothygrin', 'scavenge'] }],
+      [final, starter === 'drumlin' ? 44 : 45, { ace: true, temper: 'plain', charm: starter === 'tollkin' ? null : 'lastwick' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rbuyer2: {
+    name: 'The Company', human: 'buyer', kind: 'duel', telling: 'dark', salt: 420, par: 45, rise: 3, tempo: [1.95, 1.62, 1.68],
+    intro: 'A buyer looks up from her list. "Oh! Customers are at the front," she says, and puts the list away.',
+    team: () => [
+      ['snowdrip', 43, { temper: 'dogged', moves: ['frostfern', 'goldengorse', 'pollenhex', 'thornrush'], only: { pollenhex: 1 } }],
+      ['sluicetoad', 45, { temper: 'dogged', charm: 'tidecord', moves: ['cloudbreach', 'anchordrop', 'floodgate', 'undertow'] }],
+      ['reflectre', 45, { temper: 'feverish', moves: ['prismlance', 'sunlance', 'inkblot', 'wrongface'] }],
+      ['redactyl', 46, { ace: true, temper: 'headlong', charm: 'waxseal', moves: ['pagestorm', 'inkblot', 'floodgate', 'strikethrough'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rbuyer3: {
+    name: 'The Company', human: 'buyer', kind: 'duel', telling: 'bright', salt: 420, par: 46, rise: 3, tempo: [1.52, 2.05, 2.1],
+    intro: 'The buyer puts down a crate, very gently. "Mind the jars, please," he says. "Somebody lives in those."',
+    team: () => [
+      ['hailfellow', 46, { temper: 'bullish', moves: ['hailandfarewell', 'loopdive', 'knockknock', 'gustwheel'] }],
+      ['curfewl', 46, { temper: 'dogged', charm: 'coffinnail', moves: ['snuffout', 'strikethrough', 'anvilfall', 'knockknock'] }],
+      ['somebodkin', 46, { temper: 'headlong', charm: 'eeltooth', moves: ['longshadow', 'namecall', 'forkkick', 'strikethrough'] }],
+      ['yakkordion', 47, { ace: true, temper: 'plain', charm: 'holedpenny', moves: ['squeezebox', 'elevenyards', 'rockslip', 'toll'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rthorold: {
+    sharp: true, name: 'Thorold', human: 'thorold', kind: 'duel', telling: 'dark', salt: 740, par: 46, sink: 2, rise: 2, tempo: [2.27, 1.58, 1.62],
+    intro: 'Thorold takes off one white glove. "I am so sorry," he says. "I do not know how to do this." Then he does it.',
+    team: ({ starter }) => [
+      ['tuskboggan', 46, { temper: 'headlong', charm: 'coffinnail', moves: ['runawaysledge', 'elevenyards', 'rockslip', 'loopdive'] }],
+      ['cairnwright', starter === 'tollkin' ? 45 : 46, { temper: 'flinty', charm: 'hagstone', moves: ['stonecircle', 'namecall', 'rockslip', 'bogdown'], only: { bogdown: 1 } }],
+      ['avalanthus', 46, { temper: 'bullish', charm: 'tidecord', moves: ['wholehillside', 'frostfern', 'goldengorse', 'thornrush'] }],
+      ['plinthwalker', 46, { temper: 'dogged', charm: 'waxseal', moves: ['plinthfall', 'anvilfall', 'knockknock', 'rockslip'] }],
+      ['hullwarden', 46, { temper: 'dogged', moves: ['cloudbreach', 'anvilfall', 'broadside', 'drownedwhisper'] }],
+      ['yakkordion', starter === 'tollkin' ? 46 : 47, { ace: true, temper: 'bullish', charm: 'lastwick', moves: ['squeezebox', 'elevenyards', 'rockslip', 'drumroll'], only: { drumroll: 1 } }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  rclemency: {
+    sharp: true, name: 'Miss Pound', human: 'clemency', kind: 'duel', telling: 'dark', salt: 0, par: 47, sink: 2, rise: 2, tempo: [2.4, 1.36, 1.42],
+    intro: 'Miss Pound holds up a thick bundle of paper. "Every one of them SIGNED!" she says. Her voice shakes.',
+    team: () => [
+      ['knockerby', 47, { temper: 'dogged', charm: 'hagstone', moves: ['knockknock', 'toll', 'anvilfall', 'namecall'] }],
+      ['reflectre', 47, { temper: 'feverish', moves: ['prismlance', 'sunlance', 'inkblot', 'sewnshut'], only: { sewnshut: 1 } }],
+      ['somebodkin', 47, { temper: 'headlong', charm: 'eeltooth', moves: ['longshadow', 'namecall', 'forkkick', 'strikethrough'] }],
+      ['palimpseer', 48, { temper: 'brooding', charm: 'waxseal', moves: ['sunlance', 'aurorafold', 'moongong', 'palimpsest'] }],
+      ['whitherwight', 48, { temper: 'feverish', charm: 'gullfeather', moves: ['pagestorm', 'drownedwhisper', 'inkblot', 'roundincircles'], only: { roundincircles: 1 } }],
+      ['grimelet', 49, { ace: true, temper: 'plain', charm: 'holedpenny', moves: ['smudge', 'sunlance', 'strayfire', 'toothygrin'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  rslumberg: {
+    sharp: true, name: 'Old Nod', human: null, kind: 'boss', telling: 'dark', salt: 0, weather: 'snow', par: 48, rise: 2, sink: 2, tempo: [2.27, 2.75, 2.75],
+    intro: 'The hill turns round. It has pines on its shoulders, and it is looking for its bed.',
+    team: ({ story, starter }) => [
+      ['slumberg', story ? 47 : 49, { ace: true, name: 'Old Nod', temper: 'dogged', hpScale: (story ? 2.9 : 4.6) + { drumlin: -0.3, tollkin: 0.6, stokit: 0.1 }[starter], moves: ['wholehillside', 'rockslip', 'scavenge', 'turnover'] }],
+    ],
+  },
+  rtunn: {
+    sharp: true, name: 'Granny Tunn', human: 'tunn', kind: 'duel', telling: 'dark', salt: 900, par: 48, rise: 4, tempo: [2.2, 2.2, 2.2],
+    intro: 'Granny Tunn straightens her tiara. "If you win, you have to take the chandelier," she says. "Sit up, child."',
+    team: () => [
+      ['forgetmeknot', 48, { temper: 'watchful', charm: 'saltpouch', moves: ['namecall', 'goldengorse', 'stringtrap', 'aftersound'], only: { stringtrap: 1 } }],
+      ['cumulorca', 48, { temper: 'bullish', charm: 'tidecord', moves: ['cloudbreach', 'stormfront', 'bonewing', 'floodgate'] }],
+      ['aurorochs', 49, { temper: 'brooding', charm: 'waxseal', moves: ['prismlance', 'sunlance', 'aurorafold', 'moongong'] }],
+      ['yakkordion', 49, { temper: 'bullish', charm: 'coffinnail', moves: ['squeezebox', 'elevenyards', 'rockslip', 'moongong'] }],
+      ['beaconifer', 50, { ace: true, temper: 'brooding', charm: 'teacosy', moves: ['everycandle', 'goldengorse', 'stonecircle', 'kilnburst'] }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  rjuno2: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 760, rematch: 48, tempo: [2.6, 1.75, 1.8],
+    intro: 'Juno has got all three hats on. "I am not cold any more," she says. "So now you have no excuse."',
+    team: ({ starter, final }) => [
+      ['shroudsail', 47, { temper: 'headlong', charm: 'gullfeather', ...(starter === 'tollkin' && { moves: ['scavenge', 'loopdive', 'pagestorm', 'stringtrap'] }) }],
+      ['harkenjack', 47, { temper: 'bullish', charm: 'coffinnail' }],
+      ['brambleryx', 48, { temper: 'bullish', charm: 'hagstone' }],
+      ['kitewyrm', 48, { temper: 'feverish' }],
+      ['wrapscallion', 48, { temper: 'headlong', charm: 'oddskate' }],
+      [final, starter === 'drumlin' ? 48 : 49, { ace: true, temper: 'plain', charm: starter === 'tollkin' ? null : 'lastwick' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  rsunniva2: {
+    sharp: true, name: 'Sunniva', human: 'sunniva', kind: 'duel', telling: 'bright', salt: 760, rematch: 48, tempo: [2.45, 1.86, 1.9],
+    intro: 'Sunniva has taken off all her medals to skate faster. There is quite a pile. "Ready? I was BORN ready!"',
+    team: () => [
+      ['tesserwing', 47, { temper: 'feverish', charm: 'gullfeather' }],
+      ['narwhorl', 48, { temper: 'dogged', charm: 'tidecord' }],
+      ['wrapscallion', 48, { temper: 'headlong', charm: 'coffinnail' }],
+      ['aurorochs', 48, { temper: 'brooding', charm: 'waxseal' }],
+      ['filigrebe', 50, { ace: true, temper: 'skittish', charm: 'oddskate', moves: ['frostfern', 'pagestorm', 'prismlance', 'figureofeight'], only: { figureofeight: 1 } }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 1 } },
+  },
+  rthorold2: {
+    sharp: true, name: 'Thorold', human: 'thorold', kind: 'duel', telling: 'dark', salt: 760, rematch: 48, tempo: [2.45, 1.92, 1.96],
+    intro: 'Thorold has a coat that fits. "I remember all of them now," he says softly. "I would like one more, please."',
+    team: () => [
+      ['tuskboggan', 48, { temper: 'headlong', charm: 'coffinnail' }],
+      ['cairnwright', 47, { temper: 'flinty', charm: 'hagstone' }],
+      ['avalanthus', 48, { temper: 'bullish', charm: 'tidecord' }],
+      ['plinthwalker', 47, { temper: 'dogged', charm: 'waxseal' }],
+      ['hullwarden', 48, { temper: 'dogged' }],
+      ['yakkordion', 50, { ace: true, temper: 'bullish', charm: 'lastwick' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  rclemency2: {
+    sharp: true, name: 'Clemency', human: 'clemency', kind: 'duel', telling: 'dark', salt: 760, rematch: 48, tempo: [2.55, 1.83, 1.88],
+    intro: 'Clemency Pound has no hat on, and she keeps reaching for it. "No receipts," she says. "Just for once."',
+    team: () => [
+      ['knockerby', 47, { temper: 'dogged', charm: 'hagstone' }],
+      ['reflectre', 47, { temper: 'feverish' }],
+      ['somebodkin', 48, { temper: 'headlong', charm: 'eeltooth' }],
+      ['palimpseer', 48, { temper: 'brooding', charm: 'waxseal' }],
+      ['whitherwight', 48, { temper: 'feverish', charm: 'gullfeather' }],
+      ['grimelet', 49, { ace: true, temper: 'plain', charm: 'teacosy' }],
+    ],
+    bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
+  },
+  // the four that came home. Wild, so a chime can be rung; song: they have the big music all the same. at: the level they stand at; par, sink and rise do the rest
+  ...Object.fromEntries([['xlull', 'lull', 42, 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 42, 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 42, 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']], ['xkettlewind', 'kettlewind', 50, 'brooding', 2.3, 2, ['pagestorm', 'bluejet', 'sunlance', 'kettleson']]].map(([id, omen, at, temper, big, bite, moves]) => [id, {
+    name: null, human: null, kind: 'wild', song: 'boss', telling: null, salt: 0, par: at, rise: 6, sink: 3, steep: 1, intro: null, sharp: true, wild: [1, bite, bite + 0.2],      // wild: how much harder they hit than a wild omen does
+    team: ({ story, hard }) => [[omen, story ? at - 2 : at, { ace: true, temper, moves, hpScale: big + (story ? -0.4 : hard ? 0.3 : 0) }]],
   }])),
 };
-/** Everybody who gives their word before a fight: not the three great ones, who are wild. */
+/** Everybody who gives their word before a fight: not the four great ones, who are wild. */
 export const FOE_IDS = Object.keys(FOES).filter((id) => id[0] !== 'x');
 /** Chapter two and everything after it: people who have been at this for longer, in fights with a tempo of their own. */
-const far = (id) => 'vwh'.includes(id[0]);
+const far = (id) => 'vwhr'.includes(id[0]);
 /** In story order, for anything that wants one chapter's battles and not the other's. */
-export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v'), CHAPTER_THREE = FOE_IDS.filter((id) => id[0] === 'w'), CHAPTER_FOUR = FOE_IDS.filter((id) => id[0] === 'h');
+export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v'), CHAPTER_THREE = FOE_IDS.filter((id) => id[0] === 'w'), CHAPTER_FOUR = FOE_IDS.filter((id) => id[0] === 'h'), CHAPTER_FIVE = FOE_IDS.filter((id) => id[0] === 'r');
 
 /** Nobody brings an omen that is too young for the shape it is in, or too old for it. */
 const inShape = (id, lv) => Math.min((OMENS[id].evolve?.level ?? 99) - 1, Math.max(Object.values(OMENS).find((o) => o.evolve?.to === id)?.evolve.level || 1, lv));
@@ -490,7 +659,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
   const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? (1 - 0.08 * ease) * (1 + (f.grows || 0) * grown) : 1 + 0.08 * ease));
-  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'wh'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
+  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'whr'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 
 /** What level a wild omen stands at, anywhere but on the isle (isleLevel). `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,

@@ -5,34 +5,36 @@ import { SFX, SFX_IDS, SFX_NAMES, resolveId, pack, gain } from './sfx.js';
 import { CRIES, CRY_IDS } from './cries.js';
 import { HERE3, VOICES3 } from './tapersea.js';
 import { HERE4 } from './eye.js';
+import { HERE5, around5 } from './rime.js';
 import { AIR, airOf, LOOPS, LOOP_IDS, LOOP_FADE, LOOP_VOICES, LOOP_DEMO, loopOf } from './loops.js';
 
 export const MUSIC_IDS = Object.keys(PIECES);
 export const AMBIENCE_IDS = ['sea', 'wind', 'rain', 'cave', ...Object.keys(AIR)];
 export { SFX_IDS, CRY_IDS, LOOP_IDS, LOOP_DEMO };
-const SCENES = { storm: ['rain', 'wind', 'sea'], squall: ['rain', 'wind'], shore: ['sea', 'wind'], seacave: ['cave', 'sea'], drydock: ['dunes', 'rigging'], duststorm: ['dust', 'wind'], cityrain: ['slate', 'canal'], fen: ['reeds'], fennight: ['reeds', 'frogs'], blankroom: ['office'], drain: ['sluice'], asleep: ['snores', 'canal'], lamproom: ['firstlight'], stormwall: ['wall'] };
-/** ambience('vitrine' | 'tapersea' | 'eye') looks after itself: the air of the place you stand in, and the hour and the weather on top. (zone, weather, night, flags) -> beds */
+const SCENES = { storm: ['rain', 'wind', 'sea'], squall: ['rain', 'wind'], shore: ['sea', 'wind'], seacave: ['cave', 'sea'], drydock: ['dunes', 'rigging'], duststorm: ['dust', 'wind'], cityrain: ['slate', 'canal'], fen: ['reeds'], fennight: ['reeds', 'frogs'], blankroom: ['office'], drain: ['sluice'], asleep: ['snores', 'canal'], lamproom: ['firstlight'], stormwall: ['wall'], rime: ['frozen'], coldstore: ['jars', 'hillsleep'] };
+/** ambience('vitrine' | 'tapersea' | 'eye' | 'rime') looks after itself: the air of the place you stand in, and the hour and the weather on top. (zone, weather, night, flags) -> beds */
 const DESERT = { drydock: ['rigging'], landing: ['sea'], cut: ['canyon'], kiln: ['furnace'], glass: ['lens'] };
 const AROUND = {
   vitrine: (z, w, night) => [...(z === 'cut' || w === 'squall' ? [] : ['dunes']), ...(DESERT[z] || []), ...(w === 'squall' ? ['dust'] : night && z !== 'kiln' ? ['stars'] : [])],
   tapersea: (z, w, night, f) => (z === 'drain' ? ['sluice'] : z === 'office' ? ['office'] : [...(w === 'clear' ? [] : /reeds|marsh|chapel/.test(z) ? ['pools'] : ['slate']), ...(z === 'candle' ? ['wick'] : z === 'roofs' ? ['chimney', 'farbells'] : /reeds|marsh|chapel/.test(z) ? ['reeds', night ? 'frogs' : 'farbells'] : ['canal', f.wtell ? 'snores' : 'farbells'])]),
   // still air, until the storm has gone to sleep; then you can hear the sea
   eye: (z, w, night, f) => [w === 'squall' ? 'wall' : f.htell ? 'sea' : 'still', ...(/fleet|wreck|landing/.test(z) ? ['fleet'] : /hush/.test(z) ? ['hush'] : /strike|lightning/.test(z) ? ['strikes'] : /paper/.test(z) ? ['paperwood'] : /lamp|first|arena/.test(z) ? ['firstlight'] : []), ...(night ? ['aurorae'] : [])],
+  rime: around5,
 };
 /** Voices are made for the region you are in, and the other region's are let go. */
-export const SONGS = { isle: ['title', 'town', 'route', 'battle', 'night', 'victory', 'keeper', 'forgot', 'boss'], vitrine: ['vtown', 'vroute', 'battle', 'vnight', 'vkiln', 'victory', 'vkeeper', 'vboss', 'vtell'], tapersea: ['wtown', 'wroof', 'battle', 'wfen', 'woffice', 'victory', 'wdrain', 'wkeeper', 'wboss', 'wtell'], eye: ['hisle', 'hfly', 'battle', 'htown', 'hkeeper', 'victory', 'hsail', 'hboss', 'hboss2', 'htell', 'hend'] };
+export const SONGS = { isle: ['title', 'town', 'route', 'battle', 'night', 'victory', 'keeper', 'forgot', 'boss'], vitrine: ['vtown', 'vroute', 'battle', 'vnight', 'vkiln', 'victory', 'vkeeper', 'vboss', 'vtell'], tapersea: ['wtown', 'wroof', 'battle', 'wfen', 'woffice', 'victory', 'wdrain', 'wkeeper', 'wboss', 'wtell'], eye: ['hisle', 'hfly', 'battle', 'htown', 'hkeeper', 'victory', 'hsail', 'hboss', 'hboss2', 'htell', 'hend'], rime: ['rtown', 'rwhite', 'battle', 'rnight', 'rpenny', 'victory', 'rkeeper', 'rstore', 'rflight', 'rboss', 'rend', 'rtown2', 'rpenny2'] };
 const KEPT = { vitrine: ['vtown', LOOP_VOICES], tapersea: ['wroof', VOICES3] };   // and the buffers of its loops, once that song is ready
-const RESUME = new Set(['town', 'route', 'night', 'vtown', 'vroute', 'vnight', 'vkiln', 'wtown', 'wroof', 'wfen', 'woffice', 'wdrain', 'htown', 'hisle', 'hfly']); // field music picks up where it left off
-const FADE = { battle: [0.12, 0.35], keeper: [0.12, 0.4], boss: [0.3, 0.6], victory: [0.05, 0.3], forgot: [2.2, 1.6], title: [1.2, 1.2], vkeeper: [0.12, 0.4], vboss: [0.3, 0.6], vkiln: [1.4, 1.2], vtell: [0.6, 2.4], wkeeper: [0.12, 0.4], wboss: [0.3, 0.6], wdrain: [1.4, 1.2], woffice: [0.9, 1], wtell: [0.5, 2.4], hsail: [1.6, 1.6], hkeeper: [0.12, 0.4], hboss: [0.3, 1], hboss2: [0.8, 0.8], htell: [0.6, 2.4], hend: [0.8, 3] };
+const RESUME = new Set(['town', 'route', 'night', 'vtown', 'vroute', 'vnight', 'vkiln', 'wtown', 'wroof', 'wfen', 'woffice', 'wdrain', 'htown', 'hisle', 'hfly', 'rtown', 'rwhite', 'rpenny', 'rstore', 'rnight', 'rtown2', 'rpenny2']); // field music picks up where it left off
+const FADE = { battle: [0.12, 0.35], keeper: [0.12, 0.4], boss: [0.3, 0.6], victory: [0.05, 0.3], forgot: [2.2, 1.6], title: [1.2, 1.2], vkeeper: [0.12, 0.4], vboss: [0.3, 0.6], vkiln: [1.4, 1.2], vtell: [0.6, 2.4], wkeeper: [0.12, 0.4], wboss: [0.3, 0.6], wdrain: [1.4, 1.2], woffice: [0.9, 1], wtell: [0.5, 2.4], hsail: [1.6, 1.6], hkeeper: [0.12, 0.4], hboss: [0.3, 1], hboss2: [0.8, 0.8], htell: [0.6, 2.4], hend: [0.8, 3], rnight: [2.5, 1.4], rstore: [1.2, 1], rkeeper: [0.12, 0.4], rflight: [0.1, 0.8], rboss: [0.3, 1], rend: [0.05, 3] };
 /** What a piece in stages does when it is asked for again while it is playing: it goes on to the next. */
 const STAGES = { vtell: ['verse', 'whole', 'home'], wtell: ['verse', 'whole', 'sleep', 'home'], htell: ['verse', 'whole', 'home'] };
 /** The song each region's lamp is told, and the sounds that go with it: a line of light, the held breath, the catching, the wave. A song has the flag of its own name. */
 const TELLS = { vitrine: ['vtell', 'thread', 'lamp_lead', 'lamp_light', 'lamp_wave'], tapersea: ['wtell', 'wthread', 'wlead', 'wlight', 'shadows'], eye: ['htell', 'thread', 'lamp_lead', 'lamp_light', 'lamp_wave'] };
-/** Once the city is asleep nobody plays the waltz in the streets. */
-const AFTER = { wtown: ['wtell', 'home'] };
+/** Once the city is asleep nobody plays the waltz in the streets; and when the jars are open, the rhyme has its words and the band its last bar. [flag, part, song] */
+const AFTER = { wtown: ['wtell', 'home', 'wtell'], rtown: ['rend', undefined, 'rtown2'], rpenny: ['rend', undefined, 'rpenny2'] };
 /** Everyday sounds a region has its own word for. */
-const HERE = { tapersea: HERE3, eye: HERE4 };
-const LEVEL = { title: 1.05, town: 1.15, route: 1.05, night: 1.25, battle: 0.86, keeper: 0.88, boss: 0.86, victory: 1.0, forgot: 1.25, vtown: 1, vroute: 0.88, vnight: 1.1, vkiln: 0.95, vkeeper: 0.88, vboss: 0.87, vtell: 1, wtown: 1, wroof: 1.05, wfen: 0.96, woffice: 1, wdrain: 1, wkeeper: 0.88, wboss: 0.87, wtell: 1, hsail: 1, htown: 1, hfly: 0.95, hisle: 1.05, hkeeper: 0.88, hboss: 0.84, hboss2: 0.82, htell: 0.95, hend: 0.95 };
+const HERE = { tapersea: HERE3, eye: HERE4, rime: HERE5 };
+const LEVEL = { title: 1.05, town: 1.15, route: 1.05, night: 1.25, battle: 0.86, keeper: 0.88, boss: 0.86, victory: 1.0, forgot: 1.25, vtown: 1, vroute: 0.88, vnight: 1.1, vkiln: 0.95, vkeeper: 0.88, vboss: 0.87, vtell: 1, wtown: 1, wroof: 1.05, wfen: 0.96, woffice: 1, wdrain: 1, wkeeper: 0.88, wboss: 0.87, wtell: 1, hsail: 1, htown: 1, hfly: 0.95, hisle: 1.05, hkeeper: 0.88, hboss: 0.84, hboss2: 0.82, htell: 0.95, hend: 0.95, rtown: 1, rtown2: 1, rwhite: 1.05, rpenny: 1, rpenny2: 1, rstore: 1, rnight: 1.1, rkeeper: 0.88, rflight: 0.88, rboss: 0.85, rend: 0.95 };
 const AHEAD = 0.35;
 
 /** Looping weather beds; each returns { out, tick(t) , stop() }. */
@@ -69,7 +71,7 @@ export function createAudio(G = {}) {
   }
   function* prepare(place) { const names = new Set(['dT', 'dS', 'dC', 'dA', 'dH', 'dK']); function* noted() { for (const r of wanted(place)) { if (r) names.add(r[0]); yield r; } } yield* e.soon(noted()); e.keep(names); }
   function startMusic(id, part) {
-    if (AFTER[id] && G.state?.flags?.[AFTER[id][0]]) { [id, part] = AFTER[id]; if (cur?.id === id) return; }
+    if (AFTER[id] && G.state?.flags?.[AFTER[id][0]]) { [, part, id] = AFTER[id]; if (cur?.id === id) return; }
     if (tale.due && id === tell()[0]) return;   // the lamp is holding its breath: the song comes in with the light
     const tide = tideIn() && !!PIECES[id]?.dry, st = STAGES[id]; if (cur?.id === id && cur.tide === tide) { if (st && !part) { if (tale.n || e.ctx.currentTime - tale.lit < 6) return; part = st[cur.stage = Math.min(cur.stage + 1, st.length - 1)]; if (partAt(id, part, tide) <= cur.position) return; } if (part) cur.cue(part); return; }   // while it is being told only the light moves it on, and it never goes back
     if (st && !part) part = G.state?.flags?.[id] ? 'home' : 'verse'; const [fin, fout] = FADE[id] || [0.9, 0.9]; if (cur) { if (RESUME.has(cur.id)) left[cur.id] = cur.position; cur.stop(id ? fout : 1.4); old.push(cur); cur = null; }
@@ -103,7 +105,7 @@ export function createAudio(G = {}) {
   const water = (q) => { if (ready() && e.ctx.state === 'running') safe(() => { play(SFX[q.to ? 'water_up' : 'water_down'], null, 0.8, 0.28, 1, 0, 0.3); }); };
   G.bus?.on?.('tale', told); G.bus?.on?.('water', water);
   /** The board under your feet, the wire over your head and the kite need nobody to call for them. */
-  const follow = () => { const p = G.player, b = p?.board, w = p?.wire, q = p?.kite; if (q?.on && !p.locked) sustain('kite', { speed: q.speed ?? 10, lift: q.lift, turn: q.turn }); if (w?.on && !p.locked) sustain('wire', { speed: w.speed ?? 6, brake: w.brake }); if (b?.on && !p.locked && !p.gliding && b.speed > 0.4) sustain('board', { speed: b.speed, turn: b.lean, air: b.air, slick: b.slick }); };
+  const follow = () => { const p = G.player, b = p?.board, w = p?.wire, q = p?.kite, on = b?.sledge || G.world?.sledge ? 'sledge' : 'board'; if (q?.on && !p.locked) sustain('kite', { speed: q.speed ?? 10, lift: q.lift, turn: q.turn }); if (w?.on && !p.locked) sustain('wire', { speed: w.speed ?? 6, brake: w.brake }); if (b?.on && !p.locked && !p.gliding && b.speed > 0.4) sustain(on, { speed: b.speed, turn: b.lean, air: b.air, slick: b.slick }); };
 
   const api = {
     get ready() { return ready() && e.ctx.state === 'running'; }, get current() { return wantMusic; }, ids: { music: MUSIC_IDS, sfx: SFX_NAMES, ambience: AMBIENCE_IDS, cries: CRY_IDS, loops: LOOP_IDS },
@@ -130,13 +132,13 @@ export function createAudio(G = {}) {
       safe(() => play(SFX[id], pos, v * gain(id), /^step|^ui_|^tap|^back|^text|^voice/.test(id) ? 0.06 : 0.28, pitch * (/^step|^hit|^land|^hop|^board_land|^bark|^crate/.test(id) ? 0.95 + Math.random() * 0.1 : 1), n));
     },
     cry(omen, { pos, pitch = 1, vol: v = 1 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95, 0.34, pitch)); },
-    /** Sounds that last. 'board' {speed (m/s), turn -1..1, air, slick} | 'beam' {n mirrors reached} | 'caravan' {near 0..1} | 'dust' {near 0..1} | 'lamp' {life 0..1} | 'wire' {speed, brake 0..1} | 'wheel' {speed 0..1} | 'candle' {life 0..1} | 'shadows' {n 0..1} | 'kite' {speed, lift -1..1, turn} | 'windroad' {near 0..1, speed} | 'upfall' {near 0..1}; all take pos and vol.
+    /** Sounds that last. 'board' {speed (m/s), turn -1..1, air, slick} | 'beam' {n mirrors reached} | 'caravan' {near 0..1} | 'dust' {near 0..1} | 'lamp' {life 0..1} | 'wire' {speed, brake 0..1} | 'wheel' {speed 0..1} | 'candle' {life 0..1} | 'shadows' {n 0..1} | 'kite' {speed, lift -1..1, turn} | 'windroad' {near 0..1, speed} | 'upfall' {near 0..1} | 'skate' {speed, edge 0..1, brake 0..1} | 'sledge' {speed, turn, air} | 'snowslide' {near 0..1} | 'whispers' {near 0..1} | 'jar' {who 0..5} | 'hillbreath' {near 0..1, up 0..1}; all take pos and vol.
      *  Call it every frame while it lasts: a third of a second after the last call it fades by itself. With hold: true one call keeps it going until loop(id, null). loop(null) stops them all. */
     loop(id, q) { if (!ready()) return; if (!id) { safe(() => { for (const k of loops.keys()) sustain(k, null); }); return; } if (LOOPS[id] && (q ? e.ctx.state === 'running' : true)) safe(() => sustain(id, q)); },
     /** kind: master | music | sfx | ambience, v 0..1 */
     setVolume(kind, v) { if (kind === 'amb') kind = 'ambience'; if (!(kind in vol)) return; vol[kind] = Math.max(0, Math.min(1, +v || 0)); if (kind === 'sfx') vol.ambience = vol.sfx * 0.875; safe(applyVol); },      // the wind and the sea have no slider of their own: they go with the sounds, down to nothing
     getVolume: (kind) => vol[kind],
-    /** 'sea' | 'wind' | 'rain' | 'cave' | null, several joined with '+', or a scene: storm squall shore seacave drydock duststorm cityrain fen fennight blankroom drain asleep lamproom stormwall. 'vitrine', 'tapersea' and 'eye' follow you about by themselves: place, hour and weather */
+    /** 'sea' | 'wind' | 'rain' | 'cave' | null, several joined with '+', or a scene: storm squall shore seacave drydock duststorm cityrain fen fennight blankroom drain asleep lamproom stormwall coldstore. 'vitrine', 'tapersea', 'eye' and 'rime' follow you about by themselves: place, hour and weather */
     ambience(id) { alive = !!AROUND[id] || (id === 'wind' && !!AROUND[region()]); looked = -9; if (alive) { if (ready()) safe(around); return; } if (id === 'squall' && region() === 'vitrine') id = 'duststorm'; wantAmb = new Set(String(id || '').split('+').flatMap((x) => SCENES[x] || x).filter((x) => AMBIENCE_IDS.includes(x))); if (ready()) safe(syncAmb); },
     /** Call from the main loop, once a frame: tighter scheduling, and a millisecond's work on the voices that will be wanted next. */
     update() { if (!unlocked) return; safe(pump); if (ready() && e.ctx.state === 'running') safe(follow); if (e && made !== region()) { made = region(); work = prepare(made); } if (work && safe(() => work.next().done) !== false) work = null; },

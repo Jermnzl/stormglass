@@ -5,21 +5,22 @@ import { icon } from './icons.js';
 const K = (...t) => t.map((x) => h('span.key', x)), I = (ic) => [h('span.key', { svg: icon(ic) })];
 let P = (n) => n;      // what a button is called on this controller: js/core/input.js
 const HOW = {
-  keyboard: { walk: () => [K('W', 'A', 'S', 'D'), 'Walk'], look: () => [K('Mouse'), 'Click, then move it to look'], jump: () => [K('Space'), 'Jump'], menu: () => [K('Esc'), 'Menu'], board: () => [K('B'), 'Get on your slipboard'], hook: () => [K('B'), 'Hook on to the wire'], brake: () => [K('S'), 'Brake'], letgo: () => [K('Space'), 'Let go'], glide: () => [K('Space'), 'Jump, then once more in the air'], kiteup: () => [K('Space'), 'Jump, and again in the air: the kite opens'], dive: () => [K('W'), 'Dive, and gather speed'], climb: () => [K('S'), 'Pull up, and climb'], fold: () => [K('Space'), 'Fold the kite'] },
-  gamepad: { act: () => [K(P('X')), 'Talk, open, pick up'], map: () => [K(P('View')), 'Map'], zoom: () => [K('Triggers'), 'Closer, further away'], walk: () => [K('Left stick'), 'Walk'], look: () => [K('Right stick'), 'Look'], jump: () => [K(P('A')), 'Jump'], menu: () => [K(P('Start')), 'Menu'], board: () => [K(P('LB')), 'Get on your slipboard'], hook: () => [K(P('LB')), 'Hook on to the wire'], brake: () => [K('Left stick'), 'Pull back to brake'], letgo: () => [K(P('A')), 'Let go'], glide: () => [K(P('A')), 'Jump, then once more in the air'], kiteup: () => [K(P('A')), 'Jump, and again in the air: the kite opens'], dive: () => [K('Left stick'), 'Forward to dive'], climb: () => [K('Left stick'), 'Back to climb'], fold: () => [K(P('A')), 'Fold the kite'] },
-  touch: { walk: () => [null, 'Walk'], look: () => [I('drag'), 'Look'], jump: () => [null, 'Jump'], menu: () => [null, 'Menu'], map: () => [null, 'Map'], board: () => [null, 'Tap to ride'], hook: () => [null, 'Tap to hook on'], brake: () => [null, 'Pull back to brake'], letgo: () => [null, 'Let go'], glide: () => [I('jump'), 'Jump, then once more in the air'], kiteup: () => [I('kite'), 'Jump, and again in the air'], dive: () => [null, 'Forward to dive'], climb: () => [null, 'Back to climb'], fold: () => [null, 'Fold it'] },   // these stand beside the thumb they are for
+  keyboard: { walk: () => [K('W', 'A', 'S', 'D'), 'Walk'], look: () => [K('Mouse'), 'Click, then move it to look'], jump: () => [K('Space'), 'Jump'], menu: () => [K('Esc'), 'Menu'], board: () => [K('B'), 'Get on your slipboard'], hook: () => [K('B'), 'Hook on to the wire'], brake: () => [K('S'), 'Brake'], letgo: () => [K('Space'), 'Let go'], glide: () => [K('Space'), 'Jump, then once more in the air'], kiteup: () => [K('Space'), 'Jump, and again in the air: the kite opens'], dive: () => [K('W'), 'Dive, and gather speed'], climb: () => [K('S'), 'Pull up, and climb'], fold: () => [K('Space'), 'Fold the kite'], skate: () => [K('W', 'A', 'S', 'D'), 'Push off, and lean into the turns'], halt: () => [K('S'), 'Pull back to stop'], leap: () => [K('Space'), 'Jump over grey ice'], sledge: () => [K('B'), 'Get on your sledge'], steer: () => [K('A', 'D'), 'Steer'], slide: () => [K('W', 'A', 'S', 'D'), 'Push once: you slide until something stops you'] },
+  gamepad: { act: () => [K(P('X')), 'Talk, open, pick up'], map: () => [K(P('View')), 'Map'], zoom: () => [K('Triggers'), 'Closer, further away'], walk: () => [K('Left stick'), 'Walk'], look: () => [K('Right stick'), 'Look'], jump: () => [K(P('A')), 'Jump'], menu: () => [K(P('Start')), 'Menu'], board: () => [K(P('LB')), 'Get on your slipboard'], hook: () => [K(P('LB')), 'Hook on to the wire'], brake: () => [K('Left stick'), 'Pull back to brake'], letgo: () => [K(P('A')), 'Let go'], glide: () => [K(P('A')), 'Jump, then once more in the air'], kiteup: () => [K(P('A')), 'Jump, and again in the air: the kite opens'], dive: () => [K('Left stick'), 'Forward to dive'], climb: () => [K('Left stick'), 'Back to climb'], fold: () => [K(P('A')), 'Fold the kite'], skate: () => [K('Left stick'), 'Push off, and lean into the turns'], halt: () => [K('Left stick'), 'Pull back to stop'], leap: () => [K(P('A')), 'Jump over grey ice'], sledge: () => [K(P('LB')), 'Get on your sledge'], steer: () => [K('Left stick'), 'Steer'], slide: () => [K('Left stick'), 'Push once: you slide until something stops you'] },
+  touch: { walk: () => [null, 'Walk'], look: () => [I('drag'), 'Look'], jump: () => [null, 'Jump'], menu: () => [null, 'Menu'], map: () => [null, 'Map'], board: () => [null, 'Tap to ride'], hook: () => [null, 'Tap to hook on'], brake: () => [null, 'Pull back to brake'], letgo: () => [null, 'Let go'], glide: () => [I('jump'), 'Jump, then once more in the air'], kiteup: () => [I('kite'), 'Jump, and again in the air'], dive: () => [null, 'Forward to dive'], climb: () => [null, 'Back to climb'], fold: () => [null, 'Fold it'], skate: () => [null, 'Push to skate'], halt: () => [null, 'Pull back to stop'], leap: () => [null, 'Jump over grey ice'], sledge: () => [null, 'Tap to ride'], steer: () => [null, 'Lean to steer'], slide: () => [null, 'Push once, and slide'] },   // these stand beside the thumb they are for
 };
 
 export function createHints(kit) {
   const { G, nav } = kit; P = (n) => G.input.button(n); const el = h('div.hints', { role: 'status', hidden: true }); let stop = null, want = [];
+  const boards = () => !!G.player?.board?.on || kit.root.classList.contains('boards');      // the button to ride is there: js/ui/touch.js
   const draw = () => { const how = HOW[nav.device] || HOW.keyboard; el.classList.toggle('thumbs', nav.device === 'touch'); clear(el, want.map((id) => { const v = how[id]?.(); return v && h('div.hint', { 'data-id': id }, v[0] && h('span.keys', v[0]), v[1]); })); };
   new MutationObserver(() => { if (!el.hidden) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
-  /** Show these lines until each is done(), for at most `secs` of walking about. Time spent in scenes and menus does not count. */
-  function show(ids, done, secs) {
+  /** Show these lines until each is done(), for at most `secs` of walking about. Time spent in scenes and menus does not count, and nor does time away from where they help (here). */
+  function show(ids, done, secs, here) {
     stop?.(); want = [...ids]; el.hidden = false; el.classList.remove('out'); draw(); let t = 0, gone = -1;
     stop = every((dt) => {
       if (gone >= 0) { if ((gone += dt) > 0.6) { el.hidden = true; stop = null; return false; } return true; }
-      if (G.busy || nav.open_) return true; t += dt;
+      if (G.busy || nav.open_) return true; if (here) { el.hidden = !here(); if (el.hidden) return true; } t += dt;
       const left = want.filter((id) => !(t > 1.2 && done[id]?.())); if (left.length !== want.length) { want = left; draw(); }
       if (!want.length || t > secs) { gone = 0; el.classList.add('out'); } return true;
     });
@@ -38,12 +39,19 @@ export function createHints(kit) {
     /** A controller has been plugged in on the way: what is where. */
     pad() { if (G.player && G.input.free) show(['walk', 'look', 'jump', 'act', 'map', 'menu', 'zoom'], {}, 12); },
     /** The first soft sand after you have been given a board. */
-    board() { let rode = false; show(['board'], { board: () => (rode ||= !!G.player?.board?.on) }, 30); },
+    board() { let rode = false; show(['board'], { board: () => (rode ||= !!G.player?.board?.on) }, 30, boards); },
     /** The first wire you could catch; and once you hang on it, what your hands can do there. */
     hook() { const k = () => G.player?.wire; show(['hook'], { hook: () => !!k()?.on }, 30); let t = 0; every((dt) => { if (k()?.on) { let off = false; show(['brake', 'letgo'], { brake: () => (off ||= !k()?.on), letgo: () => (off ||= !k()?.on) }, 9); return false; } return (t += dt) < 120; }); },
     /** The storm kite: how it opens, and once it is open for the first time, what the hands do. Each line goes once it has been done. */
     kiteup() { show(['kiteup'], { kiteup: () => !!G.player?.kite?.on }, 40); },
     kite() { const k = () => G.player?.kite; let a = 0, b = 0; show(['dive', 'climb', 'fold'], { dive: () => !k()?.on || (k().dive > 0.6 ? ++a : a) > 12, climb: () => !k()?.on || (k().lift > 0.25 && !k().road ? ++b : b) > 12, fold: () => !k()?.on }, 16); },
+    /** On skates for the first time: how to get going and how to stop. leap: the first time a grey pool is close. */
+    skate() { const k = () => G.player?.skates; let a = 0, b = 0; show(['skate', 'halt'], { skate: () => (k()?.speed > 6 ? ++a : a) > 25, halt: () => (k()?.on && k().brake > 0.4 ? ++b : b) > 6 }, 20, () => !!k()?.on); },
+    leap() { const k = () => G.player?.skates; let up = false; show(['leap'], { leap: () => (up ||= !k()?.on || !!k().air) }, 9); },
+    /** The first slope with a sledge under your arm (ride), the first time you sit on it (sledge), and the first polished floor (slide). */
+    ride() { let rode = false; show(['sledge'], { sledge: () => (rode ||= !!G.player?.board?.on) }, 30, boards); },
+    sledge() { const b = () => G.player?.board; let a = 0, c = 0; show(['steer', 'brake'], { steer: () => !b()?.on || (Math.abs(b().lean || 0) > 0.3 ? ++a : a) > 12, brake: () => !b()?.on || (b().brake > 0.3 ? ++c : c) > 6 }, 14); },
+    slide() { const from = kit.slid || 0; show(['slide'], { slide: () => (kit.slid || 0) > from + 1 || !kit.byHall?.() }, 25); },
     glide() { const p = G.player; let flown = false; if (p) show(['glide'], { glide: () => (flown ||= p.gliding) }, 40); },
   };
 }

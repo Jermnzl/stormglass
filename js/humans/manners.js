@@ -84,14 +84,14 @@ export function manners(k) {
 
   // ---- sitting for good: everything Brack does, he does from his box. Asked to go anywhere he gets up, and the box stays out of the picture
   if (st.seat) {
-    r.height = d.H - (d.hipY - st.seat) + 0.02; r.seated = true; const sat = POSE.seated;
+    r.height = d.H - (d.hipY - st.seat) + 0.02; r.seated = true; const sat = (b, t, w) => POSE.seated(b, t, w);
     r.clip('sit', (b, t, c, w) => { breathe(b, r.time, w); sat(b, t, w); });
     r.clip('command', (b, t, c, w) => { const m = ramp01(c, 0.14, 0.32), jolt = S(t * 46) * m * (1 - ramp01(c, 0.32, 0.6)); breathe(b, r.time, w); sat(b, t, w); r.hold.L2.w = 0; add(b.spine, (-0.1 + 0.3 * m) * w, -0.16 * m * w); add(b.chest, 0.06 * m * w, -0.2 * m * w); add(b.head, (-0.16 * m + 0.012 * jolt) * w, 0.24 * m * w); rest('L2', w * ramp01(c, 0, 0.3), 'body', [lerp(0.2, 0.1, m) * size, lerp(0.95, 1.0, m) * size, lerp(0.2, 0.8, m) * size], [0.7, -0.7, -0.2], [0, lerp(0.7, 0.04, m), 1], [-0.4, 0.9, 0], 0.03); const u = w * ramp01(c, 0, 0.3); hand(b, u, 'L', 0.62, -0.26); });
     r.clip('cheer', (b, t, c, w) => { const on1 = ramp01(c, 0, 0.14) * (1 - ramp01(c, 0.84, 1)), p = Math.abs(S(t * PI2 * 1.6)); breathe(b, r.time, w); sat(b, t, w); r.hold.L2.w = 0; b.hips.position.y += 0.03 * p * on1 * size * w; add(b.spine, -0.14 * on1 * w); add(b.chest, -0.1 * on1 * w); add(b.head, -0.16 * on1 * w); rest('L2', w * on1, 'chest', [d.shX + 0.12, d.chin + (0.34 + 0.05 * p) * size, 0.12 * size], [0.9, -0.3, -0.2], [-0.1, 1, 0.05], [-0.3, 0, 0.95], 0.03); hand(b, w * on1, 'L', 0.75, 0.7); r.hold.R.at.y += 0.16 * p * on1 * size; });
     r.clip('defeat', (b, t, _c, w) => { const u = ramp01(Math.min(1, t / 1.3), 0.05, 0.7); breathe(b, r.time, w); sat(b, t, w); r.hold.L2.w *= 1 - u; add(b.spine, 0.2 * u * w); add(b.chest, 0.16 * u * w); add(b.head, 0.34 * u * w, 0.05 * u * w); });
     r.clip('ring', (b, t, c, w) => r.anims.cheer(b, t, c, w));
     over('walk', (b, t, c, w, was) => { if ((r.pace || 0) < 0.3) { breathe(b, r.time, w); sat(b, t, w); } else was(b, t, c, w); });
-    r.tick((_t, dt, { bones: b, cur }) => { r.seated = !(cur.name === 'run' || cur.name === 'jump' || cur.name === 'fall' || cur.name === 'glide' || (cur.name === 'walk' && (r.pace || 0) >= 0.3)); r.boxK = clamp((r.boxK ?? 1) + (r.seated ? dt / 0.2 : -dt / 0.12), 0, 1); if (b.seat) { b.seat.scale.setScalar(Math.max(0.001, r.boxK)); b.seat.position.y -= b.body.position.y; } });
+    r.tick((_t, dt, { bones: b, cur }) => { r.seated = !(cur.name === 'run' || cur.name === 'skate' || cur.name.startsWith('sledge') || cur.name === 'jump' || cur.name === 'fall' || cur.name === 'glide' || (cur.name === 'walk' && (r.pace || 0) >= 0.3)); r.boxK = clamp((r.boxK ?? 1) + (r.seated ? dt / 0.2 : -dt / 0.12), 0, 1); if (b.seat) { b.seat.scale.setScalar(Math.max(0.001, r.boxK)); b.seat.position.y -= b.body.position.y; } });
   }
   riding(k);
 }

@@ -15,7 +15,7 @@ const J = { sh: [0.05, 0.238, 0.118], el: [0.053, 0.146, 0.094], wr: [0.054, 0.0
 const D2 = (a, b) => Math.hypot(a[1] - b[1], a[2] - b[2]), LEN = { a: D2(J.sh, J.el), b: D2(J.el, J.wr), c: D2(J.hp, J.kn), d: D2(J.kn, J.hk) }, DIR = (a, b) => Math.atan2(b[2] - a[2], a[1] - b[1]); // angle of a bone from straight down, forward +
 const A0 = { sh: DIR(J.sh, J.el), el: DIR(J.el, J.wr), hp: DIR(J.hp, J.kn), kn: DIR(J.kn, J.hk) };
 
-export function build({ quality = 'med' } = {}) {
+export function build({ quality = 'med', look = 'A' } = {}) {
   const r = new Rig({ id: 'biscuit', height: 0.47, radius: 0.24, durs: { idle: 3.6, walk: 0.32, run: 0.26, happy: 1.7, sleep: 4.2, bark: 0.7, talk: 1.6, sniff: 1.8, dig: 1.6, sit: 3.4, attack: 0.7, energy: 0.9, hurt: 0.5, faint: 1.1, appear: 0.7 } });
   const abs = { body: V() }, joint = (n, p, x, y, z) => { abs[n] = V(x, y, z); const q = abs[p]; return r.bone(n, p, x - q.x, y - q.y, z - q.z); };
   joint('hip', 'body', 0, 0.24, -0.1); joint('chest', 'hip', 0, 0.245, 0.06); joint('neck', 'chest', 0, 0.285, 0.142); joint('head', 'neck', 0, 0.382, 0.196); joint('jaw', 'head', 0, 0.38, 0.25);
@@ -23,12 +23,12 @@ export function build({ quality = 'med' } = {}) {
   joint('tail0', 'hip', 0, 0.272, -0.196); joint('tail1', 'tail0', 0, 0.316, -0.226); joint('tail2', 'tail1', 0, 0.366, -0.234);
   for (const [q, s] of LR) { joint('arm' + q, 'chest', s * J.sh[0], J.sh[1], J.sh[2]); joint('fore' + q, 'arm' + q, s * J.el[0], J.el[1], J.el[2]); joint('foot' + q, 'fore' + q, s * J.wr[0], J.wr[1], J.wr[2]); joint('leg' + q, 'hip', s * J.hp[0], J.hp[1], J.hp[2]); joint('shin' + q, 'leg' + q, s * J.kn[0], J.kn[1], J.kn[2]); joint('hock' + q, 'shin' + q, s * J.hk[0], J.hk[1], J.hk[2]); joint('paw' + q, 'hock' + q, s * J.pw[0], J.pw[1], J.pw[2]); }
   r.anchor('mouth', 'head', 0, 0.0, 0.15); r.anchor('chest', 'chest', 0, 0, 0.12); r.anchor('head', 'head', 0, 0.12, 0); r.anchor('feet', 'body', 0, 0.02, 0);
-  sculpt(r, abs, quality); clips(r); return r;
+  sculpt(r, abs, quality, look === 'B'); clips(r); return r;
 }
-/** The finished dog, ready to put in the world. */
-export const makeBiscuit = ({ quality = 'med', lite = false } = {}) => polish(build({ quality }), 'biscuit', quality, lite);
+/** The finished dog, ready to put in the world. look B: in the jumper Tansy knitted him. */
+export const makeBiscuit = ({ quality = 'med', lite = false, look = 'A' } = {}) => polish(build({ quality, look }), look === 'B' ? 'biscuit:B' : 'biscuit', quality, lite);
 
-function sculpt(r, abs, quality) {
+function sculpt(r, abs, quality, jumper) {
   const s = new Sculpt(r), hq = quality !== 'low', UP = V(0, 1, 0);
   const trunk = (p) => { const k = sm(-0.07, 0.05, p.z), n = sm(0.13, 0.2, p.z) * sm(0.25, 0.31, p.y); return [['hip', 1 - k], ['chest', k * (1 - n)], ['neck', k * n]]; };
   /** Wiry tuft: a bent four-sided point. */
@@ -45,6 +45,12 @@ function sculpt(r, abs, quality) {
   const flank = (u, a, up) => { const i = Math.min(TP.length - 2, Math.floor(u)), t = u - i, g = [Math.max(0, i - 1), i, i + 1, Math.min(TP.length - 1, i + 2)], f = (A, x) => cr(...g.map((q) => A[q][x]), t); return V(-S(a) * (f(TR, 0) + up), f(TP, 0) + C(a) * (f(TR, 1) + up), f(TP, 1)); };
   const patch = (u0, u1, wide, col, up, nu = hq ? 17 : 9, nv = hq ? 9 : 7) => s.grid(nu, nv, (i, j) => { const u = i / (nu - 1), v = j / (nv - 1) * 2 - 1, full = Math.sqrt(Math.max(0.0001, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2))), a = v * wide * full * (1 - (i % 2) * 0.13 * Math.abs(v)); return flank(lerp(u0, u1, u) - 0.22 * Math.abs(v) * (i % 2) * full, a, up * (1 - v ** 6)); }, { closed: false, col, w: trunk, ink: false, out: (i, j) => { const v = (j + 0.5) / (nv - 1) * 2 - 1; return V(-S(v * wide), C(v * wide), 0); } });
   patch(0.55, 4.75, 1.32, DARK, 0.0035);
+  // the jumper, for the Rime, with a sleeve for each front leg
+  if (jumper) {
+    const U = [1.62, 1.7, 1.95, 2.3, 2.65, 3.0, 3.35, 3.7, 4.05, 4.45, 4.9, 5.35, 5.5, 5.3], n = hq ? 18 : 12, WOOL = [0xf4ead4, 0xd23a34, 0xd23a34, 0xf4ead4, 0x2f8f8c, 0xd23a34, 0xf2c04a, 0xd23a34, 0x2f8f8c, 0xf4ead4, 0xd23a34, 0xf4ead4, 0xf4ead4];
+    s.grid(U.length, n, (i, j) => { const e = i === 0 || i === U.length - 1 ? 0.003 : 0.0125 + (i === 1 || i > 10 ? 0.003 : 0); return flank(U[i], j / n * PI2, e + ((i === 1 || i > 10) && j % 2 ? 0.0015 : 0)); }, { col: (i, j) => ((i === 4 || i === 8) && (i + j) % 2 ? 0xf4ead4 : WOOL[i]), w: trunk, out: (i, j) => { const a = (j + 0.5) / n * PI2; return i > U.length - 3 ? null : V(-S(a), C(a), 0); } });
+    for (const [q, x] of LR) round([[x * 0.052, 0.225, 0.115], [x * 0.0535, 0.18, 0.102], [x * 0.0535, 0.152, 0.095], [x * 0.0535, 0.15, 0.095]], [[0.032, 0.043], [0.032, 0.036], [0.0335, 0.036], [0.022, 0.024]], { n: hq ? 10 : 7, cap: [0, 0], col: (i) => (i >= 1 ? 0xf4ead4 : 0xd23a34), w: (p) => { const k = sm(0.165, 0.13, p.y), c = sm(0.262, 0.2, p.y); return [['chest', 1 - c], ['arm' + q, c * (1 - k)], ['fore' + q, c * k]]; } }, two);
+  }
   // neck and head
   round([[0, 0.262, 0.118], [0, 0.318, 0.158], [0, 0.375, 0.186]], [[0.06, 0.064], [0.051, 0.055], [0.048, 0.052]], { n: hq ? 13 : 9, front: V(0, 0.4, -1), cap: [0, 0], w: (p) => { const k = sm(0.26, 0.31, p.y), h = sm(0.34, 0.39, p.y); return [['chest', 1 - k], ['neck', k * (1 - h)], ['head', k * h]]; }, col: (i, j) => (Math.abs((j + 0.5) / (hq ? 13 : 9) - 0.5) < 0.18 ? CREAM : COAT) }, two);
   const hr = hq ? 11 : 8, hn = hq ? 18 : 9; s.grid(hr, hn, (i, j) => { const n = hn, a = j / n * PI2, e = i / (hr - 1) * Math.PI, sn = S(e), x = S(a) * sn, z = C(a) * sn, y = C(e); return V(x * 0.061 * (1 - 0.1 * pos(z)), 0.406 + y * (y > 0 ? 0.05 : 0.048), 0.206 + z * (z > 0 ? 0.066 : 0.058)); }, { w: 'head', col: (i, j) => { const a = (j + 0.5) / hn * PI2, e = (i + 0.5) / (hr - 1); return e < 0.42 && Math.abs(S(a)) > 0.42 ? DARK : COAT; } });
@@ -75,9 +81,9 @@ function sculpt(r, abs, quality) {
     s.grid(5, 7, (i, j) => { const u = i / 4, a = j / 7 * PI2, w = [0.012, 0.0225, 0.0245, 0.021, 0.004][i], h = [0.016, 0.029, 0.029, 0.022, 0.009][i]; return V(x * J.pw[0] + S(a) * w, pos(0.0 + (C(a) * 0.5 + 0.5) ** 0.8 * h), J.pw[2] + lerp(-0.018, 0.05, u)); }, { col: CREAM, w: 'paw' + q }); tuft([x * 0.056, 0.105, -0.178], [0, 0.2, -1], 0.028, 0.009, COAT, 'shin' + q); tuft([x * 0.058, 0.2, -0.176], [x * 0.1, -0.8, -0.8], 0.05, 0.02, COAT, 'leg' + q, 0.1, 0.5); tuft([x * 0.056, 0.235, -0.18], [x * 0.12, -0.6, -1], 0.05, 0.02, COAT, 'leg' + q, 0.1, 0.5);
   }
   // wire: along the back, down the chest, on the flanks
-  for (const [z, x] of [[-0.175, 0.006], [-0.125, -0.02], [-0.07, 0.016], [-0.015, -0.014], [0.045, 0.012], [0.1, -0.008]]) tuft([x, 0.306 + (z > 0.02 ? 0.01 : 0) - (z < -0.16 ? 0.014 : 0), z], [x * 12, 0.34, -1], 0.056, 0.017, z < 0.08 ? DARK : COAT, trunk(V(x, 0.3, z)), 0.12, 0.7, false);
+  for (const [z, x] of [[-0.175, 0.006], [-0.125, -0.02], [-0.07, 0.016], [-0.015, -0.014], [0.045, 0.012], [0.1, -0.008]]) if (!jumper || z < -0.15) tuft([x, 0.306 + (z > 0.02 ? 0.01 : 0) - (z < -0.16 ? 0.014 : 0), z], [x * 12, 0.34, -1], 0.056, 0.017, z < 0.08 ? DARK : COAT, trunk(V(x, 0.3, z)), 0.12, 0.7, false);
   for (const [x, y, z, l] of [[0, 0.262, 0.202, 0.052], [0.028, 0.25, 0.19, 0.05], [-0.03, 0.248, 0.19, 0.05], [0.014, 0.222, 0.182, 0.048], [-0.016, 0.22, 0.182, 0.046], [0, 0.192, 0.14, 0.04]]) tuft([x, y, z], [x * 14, -1, 0.65], l, 0.015, CREAM, 'chest', 0.1); // longer hair only where a terrier has it: under the chin, over the shoulder and down the breeches
-  for (const x of [-1, 1]) for (const [z, y, l, w, d, c] of [[0.05, 0.236, 0.062, 0.026, [0.1, -0.6, -1], COAT]]) tuft([x * (c === COAT ? 0.066 : 0.045), y, z], [x * d[0], d[1], d[2]], l, w, c, trunk(V(0, y, z)), 0.05, 0.4, false);
+  if (!jumper) for (const x of [-1, 1]) for (const [z, y, l, w, d, c] of [[0.05, 0.236, 0.062, 0.026, [0.1, -0.6, -1], COAT]]) tuft([x * (c === COAT ? 0.066 : 0.045), y, z], [x * d[0], d[1], d[2]], l, w, c, trunk(V(0, y, z)), 0.05, 0.4, false);
   // tail: a bottle-brush held straight up
   round([[0, 0.262, -0.19], [0, 0.3, -0.222], [0, 0.345, -0.234], [0, 0.39, -0.228], [0, 0.422, -0.214]], [0.02, 0.021, 0.022, 0.019, 0.007], { n: hq ? 9 : 6, col: (i) => (i >= 2.6 ? CREAM : COAT), front: V(0, 0, 1), cap: [0, 0.8], w: (p) => { const a = sm(0.29, 0.325, p.y), b = sm(0.345, 0.38, p.y); return [['tail0', 1 - a], ['tail1', a * (1 - b)], ['tail2', a * b]]; } }, two); for (const [y, z, x, c, bn] of [[0.31, -0.236, 0.01, COAT, 'tail0'], [0.345, -0.25, -0.012, COAT, 'tail1'], [0.38, -0.24, 0.012, CREAM, 'tail1'], [0.405, -0.226, -0.01, CREAM, 'tail2'], [0.415, -0.216, 0.01, CREAM, 'tail2']]) tuft([x, y, z], [x * 40, 0.75, -0.8], 0.036, 0.0115, c, bn, -0.2);
   // rope collar with his name on a brass tag

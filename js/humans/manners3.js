@@ -11,8 +11,8 @@ import { PAL, toon } from '../core/toon.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 }, UP = V(0, 1, 0), PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = V(), _v = V(), _e = new THREE.Euler();
 // Which hands go on holding what they hold when their owner has dropped off, and which hand is free to go before a yawn.
-const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seated: 'LR', taper: 'R', desk: 'LR', drowse: 'R', load: 'LR', stamp: 'L', duty: 'LR', punt: 'LR', worn: 'LR', knots: 'LR', string: 'R', statue: 'LR', undone: 'LR' };
-const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R' };
+const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seated: 'LR', taper: 'R', desk: 'LR', drowse: 'R', load: 'LR', stamp: 'L', duty: 'LR', punt: 'LR', worn: 'LR', knots: 'LR', string: 'R', statue: 'LR', undone: 'LR', oven: 'LR', pole: 'R', toffee: 'L', rocker: 'LR', doorman: 'LR', jolly: 'L', signhere: 'L', huddle: 'LR' };
+const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R', pole: 'L', rocker: 'L2', glider: 'L' };
 
 export function evening(k) {
   const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, clasped, place, breathe, posture, stance, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
@@ -159,7 +159,7 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
   /** A door handle: a hand to it, and down. */
   r.clip('turn', (b, t, c, w) => { const u = sm(0.05, 0.55, t), k = sm(0.6, 1, t), out = sm(1.6, 2.4, t); r.anims.idle(b, t, c, w); add(b.chest, 0.05 * u * w, -0.1 * u * w); add(b.head, 0.14 * u * (1 - out) * w); rest('R2', w * u, 'body', [0.3, 1.24 - 0.13 * k, 0.42 - 0.05 * out], [0.7, -0.75, -0.1], [-0.3, -0.12 - 0.25 * k, 0.93], [-0.75, 0.6, 0.2], 0.035); hand(b, u * w, 'R', 0.78, 0.7); }, Infinity);
   r.clip('chair', (b, t, _k, w) => { const g = ebb(13); posture(b, w); breathe(b, r.time, w); seatOn(b, w, 0.42 + 0.085 * size, -0.06 * size, -0.05, [[0.34, 1.25], [0.31, 1.3]], 1.8); add(b.spine, (0.05 + (st.slump || 0)) * w); add(b.chest, 0.03 * w); glance(b, w, 0.9); add(b.head, 0, 0, 0.03 * g * w); for (const q of LR) { arm(b, w, q, -0.4, 0.3, 0.7, 0); lap(q, b, w, 0.42); } });
-  if (st.seat) { const sat = POSE.seated; for (const n of ['sleep', 'sleeplean', 'sleepsit']) r.clip(n, (b, t, _k, w) => { const u = sm(0.3, 2.4, t); off(u); breathe(b, r.time, w); sat(b, t, w); droop(b, t, w, u); }); for (const n of ['cell', 'chair']) r.clip(n, (b, t, _k, w) => { breathe(b, r.time, w); sat(b, t, w); }); }
+  if (st.seat) { const sat = (b, t, w) => POSE.seated(b, t, w); for (const n of ['sleep', 'sleeplean', 'sleepsit']) r.clip(n, (b, t, _k, w) => { const u = sm(0.3, 2.4, t); off(u); breathe(b, r.time, w); sat(b, t, w); droop(b, t, w, u); }); for (const n of ['cell', 'chair']) r.clip(n, (b, t, _k, w) => { breathe(b, r.time, w); sat(b, t, w); }); }
 
   // ---- Hollis goes out like a candle: three times nearly, and then all of him
   if (st.kind === 'drowse') r.clip('sleep', (b, t, _k, w) => {

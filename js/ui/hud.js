@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { createChart } from './chart.js';
 import { createRun } from './run.js';
 import { createSky } from './sky-hud.js';
+import { createIce } from './ice-hud.js';
 import { view, pt } from '../core/view.js';
 import { turnButton } from './turn.js';
 import { mender } from './place.js';
@@ -11,14 +12,14 @@ import { OMENS } from '../data/omens.js';
 export function createHud(kit) {
   const { G } = kit;
   const slip = h('button.slip.cut', { hidden: true, tabindex: '-1' }), vials = h('div.vials', { 'aria-hidden': true });
-  const maps = createChart(kit), chart = maps.corner, run = createRun(kit), sky = createSky(kit);
+  const maps = createChart(kit), chart = maps.corner, run = createRun(kit), sky = createSky(kit), ice = createIce(kit);
   // asked for the slipboard where it cannot run: say so, or the key seems broken
-  let sorry = -9e9; G.bus?.on?.('board', ({ why } = {}) => { const t = performance.now(); if (why !== 'nosand' || t - sorry < 4500) return; sorry = t; G.ui?.toast('The slipboard only runs on soft sand.', { icon: 'board' }); });
+  let sorry = -9e9; G.bus?.on?.('board', ({ why } = {}) => { const t = performance.now(); if (why !== 'nosand' || t - sorry < 4500) return; sorry = t; G.ui?.toast(...(G.world?.sledge ? ['A sledge only goes down. Find a slope with snow on it.', { icon: 'sledge' }] : ['The slipboard only runs on soft sand.', { icon: 'board' }])); });
   const menuBtn = h('button.iconbtn.cut', { 'aria-label': 'Open the menu', style: { 'pointer-events': 'auto' }, tabindex: '-1', svg: icon('menu') }); quick(menuBtn, () => { G.input?.tap?.('menu'); G.bus?.emit('ui:menu'); });
   const banner = h('div.banner', { role: 'status' }, h('span')), more = h('div.pull', { 'aria-hidden': true }), prompt = quick(h('button.prompt.cut', { hidden: true, tabindex: '-1' }), () => { G.input?.tap?.('interact'); G.bus?.emit('ui:press'); });
   const boardKey = h('div.boardkey', { 'aria-hidden': true }, h('span.key'), h('span.ride', 'Ride'), h('span.off', 'Get off'));   // for hands on keys or a pad; thumbs have a button of their own (touch.js, which also says what there is to ride)
   kit.ride = (kind, R) => { boardKey.children[1].textContent = R.on; boardKey.children[2].textContent = R.off; };
-  const el = h('div.hud.off', run.rush, h('div.tl', run.el, sky.el, slip, vials, banner), menuBtn, h('div.tr', chart, turnButton(kit)), run.count, boardKey, prompt); menuBtn.classList.add('menubtn');
+  const el = h('div.hud.off', run.rush, ice.el, h('div.tl', run.el, sky.el, slip, vials, banner), menuBtn, h('div.tr', chart, turnButton(kit)), run.count, boardKey, prompt); menuBtn.classList.add('menubtn');
   banner.firstChild.style.clipPath = torn('lrb', 5, 12, 4);
   // the corner chart opens the map. A tap, not a press: a swipe that happens to start on it still turns the camera
   let at = null; const open = () => { at = null; kit.mapped = true; G.openMenu?.('map'); };
@@ -63,7 +64,7 @@ export function createHud(kit) {
   /** Beside a sluice wheel, a gauge of the whole fen: how high the water stands, and which way it will go. */
   const WHEEL = 'Turn the wheel'; let level = 0; const tank = (k) => h('span.dial.tank' + (k > 0.5 ? '.high' : ''), { 'aria-hidden': true, svg: '<svg viewBox="0 0 36 36"><path d="M4 2H32V34H4Z" fill="#16202b"/><path d="M7 5H29V31H7Z" fill="#f3e6c8"/><g class="water"><path d="M7 12C10 9.500 13 9.500 16 12S25 14.500 29 12V44H7Z" fill="#2f8fc4"/><path d="M7 12C10 9.500 13 9.500 16 12S25 14.500 29 12" fill="none" stroke="#dff3ee" stroke-width="1.800"/></g><path d="M7 11h5M7 18h4M7 25h5" stroke="#16202b" stroke-width="1.700"/><path class="go" d="M21 10 27.500 18H23.600V26H18.400V18H14.500Z" fill="#c8402f" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>' });
   /** A prompt may add a word about what somebody does: 'Talk to Noor. She mends omens' stands in two lines. */
-  const said = (t) => { const i = t.indexOf('. '); return i < 0 ? [t] : [h('span', t.slice(0, i), h('small', t.slice(i + 2)))]; };
+  const said = (t) => { const i = t.indexOf('. ', t.indexOf('Mr. ') + 3); return i < 0 ? [t] : [h('span', t.slice(0, i), h('small', t.slice(i + 2)))]; };
   /** Every frame, while a mirror is in reach. */
   function swing() { if (!glass) return; const a = G.cam?.yaw || 0, deg = (v) => `rotate(${(v * 57.2958).toFixed(1)}deg)`; hand.style.transform = deg(a - (glass.shown ?? glass.ry0 + glass.turns * glass.step / 57.2958)); ticks.style.transform = deg(a - glass.ry0); }
   const drawKey = () => { boardKey.firstChild.textContent = kit.nav.device === 'gamepad' ? G.input.button('LB') : 'B'; }; drawKey();
@@ -83,8 +84,8 @@ export function createHud(kit) {
   });
   return {
     el, maps,
-    setObjective(o) { const t = typeof o === 'string' ? o : o?.text || '', how = o?.how || ''; if (t === obj) return; obj = t; slip.hidden = !t; stay = 14; tuck(false); tell(true); clear(slip, h('span', t, how && h('small', how)), more); slip.setAttribute('aria-label', `Your errand: ${t}. ${how}`); slip.classList.remove('fresh'); void slip.offsetWidth; slip.classList.add('fresh'); },
-    setZone(name) { if (!name || name === zone) return; zone = name; stay = Math.max(stay, 5); banner.firstChild.textContent = name; banner.classList.toggle('sea', /wrack|water|shore|bay|sound|cave|beach|strand|reach|sea bed|landing|eelgate|reeds|fen|drain|chapel/i.test(name)); banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); let t = 0; every((dt) => (name !== zone ? false : (t += dt) > 3.4 ? (banner.classList.remove('show'), false) : true)); },   // taken down by hand: with reduced motion there is no animation to end it
+    setObjective(o) { const t = typeof o === 'string' ? o : o?.text || '', how = (o?.how || '').split(' | ')[0]; if (t === obj) return; obj = t; slip.hidden = !t; stay = 14; tuck(false); tell(true); clear(slip, h('span', t, how && h('small', how)), more); slip.setAttribute('aria-label', `Your errand: ${t}. ${how}`); slip.classList.remove('fresh'); void slip.offsetWidth; slip.classList.add('fresh'); },
+    setZone(name) { if (!name || name === zone) return; zone = name; stay = Math.max(stay, 5); banner.firstChild.textContent = name; banner.classList.toggle('sea', /wrack|water|shore|bay|sound|cave|beach|strand|reach|sea bed|landing|eelgate|reeds|fen|drain|chapel|rink|long white/i.test(name)); banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); let t = 0; every((dt) => (name !== zone ? false : (t += dt) > 3.4 ? (banner.classList.remove('show'), false) : true)); },   // taken down by hand: with reduced motion there is no animation to end it
     prompt(t) { if (t === 'Hook on') t = null; /* the hook has a button, and a key, of its own: touch.js */ if (t === ask && (t !== MIRROR || glass === nearest()) && (t !== WHEEL || level === (G.here?.water ?? 0)) && (t !== STONE || (cut === stoneBy()?.stone && woke === G.singers?.on))) return; woke = G.singers?.on; ask = t; drawPrompt(); kit.touch?.lit(!!t); },
     /** The clock of a race, or the count of hoops: see run.js. null puts it away. */
     race: (r) => run.set(r),
@@ -93,7 +94,7 @@ export function createHud(kit) {
      *  list [{x,z,kind:'story'|'ask'|'errand'|'omen'|'chest'}]. Chests and stones show only once you are close enough to have spotted them. */
     minimap(pos, heading, seen) {
       const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t; let list = seen || []; maps.visit(pos);
-      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
+      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); ice.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
       if (!Array.isArray(list)) {
         list = (seen.wilds || []).map((w) => ({ x: w.x, z: w.z, kind: 'omen' }));
         for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, kind: k }); }

@@ -15,10 +15,15 @@ import {
 } from './logic-rules.js';
 import { think, thinkBoss, pickNext } from './logic-ai.js';
 
+/** What holds both sides at once: Bog Down, and Snowed In. [in the wild, in a sworn fight] */
+const BOTH = {
+  bogdown: { stuff: 'mud', stuck: 'up to its knees in the bog', free: (n) => `${n} gets its feet out of the bog.`, says: ['The ground has gone soft. Everybody is in it up to the knees.', 'The ground has gone soft. Nobody can be switched out until it sets.'] },
+  snowedin: { stuff: 'snow', stuck: 'up to its shoulders in snow', free: (n) => `${n} digs itself out of the snow.`, says: ['Snow up to the shoulders. Nobody is going anywhere.', 'Snow up to the shoulders. Nobody can be switched out until somebody digs.'] },
+};
 const ROOM = 0.1;
 const SKILL = { story: 'loose', normal: 'steady', hard: 'keen' };
 
-export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', weather = null, seed } = {}) {
+export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', weather = null, night = false, seed } = {}) {
   const rng = makeRng(seed ?? Math.floor(Math.random() * 2 ** 32));
   const chance = (p) => rng() < p;
   const between = (a, z) => a + Math.floor(rng() * (z - a + 1));
@@ -31,7 +36,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   });
   const few = Math.min(2, Math.max(0, (foe.crew || 5) - mine.party.length));
   const state = {
-    kind, difficulty, turn: 0, weather: null, mustSwitch: false, fleeTries: 0, salt: 0, loot: [], caught: null, facing: [],
+    kind, difficulty, night, turn: 0, weather: null, mustSwitch: false, fleeTries: 0, salt: 0, loot: [], caught: null, facing: [],
     // [on them, on you]: how much harder than usual blows land in this fight. It is meant for five a side (six from Tapersea on: foe.crew): whoever walks in with fewer is given a little more room, up to two short
     tempo: foe.tempo ? [foe.tempo[0] * (1 + ROOM * few), foe.tempo[1] * (1 - ROOM * few)] : null,
     mine: makeSide('mine', mine, mine.party),
@@ -101,7 +106,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function setStatus(side, id, { quiet = false } = {}) {
     const mon = active(side), block = statusBlocked(state, side, id);
     if (block) {
-      if (!quiet) say(block === 'busy' ? `${nameAt(side)} is already ${STATUS[mon.status].name.toLowerCase()}.` : `It has no hold on ${nameAt(side)}.`);
+      if (!quiet && block === 'immune' && hasTrait(mon, 'fastasleep')) traitActs(side);
+      else if (!quiet) say(block === 'busy' ? `${nameAt(side)} is already ${STATUS[mon.status].name.toLowerCase()}.` : `It has no hold on ${nameAt(side)}.`);
       return false;
     }
     if (charmN(side, 'saltpouch') && once(side, 'saltpouch')) { say(`${nameAt(side)}'s Salt Pouch bursts, and nothing takes hold.`); return false; }
@@ -163,21 +169,22 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function untie(side, text) {
     const was = side.vol.snare; if (!was) return;
     side.vol.snare = null;
-    emit('snare', { side: side.id, on: false, ...(was.bog && { by: 'bogdown' }) });
-    if (text && up(side)) say(was.bog ? `${nameAt(side)} gets its feet out of the bog.` : text);
+    emit('snare', { side: side.id, on: false, ...(was.by && { by: was.by }) });
+    if (text && up(side)) say(was.by ? BOTH[was.by].free(nameAt(side)) : text);
   }
   const slack = (side) => untie(side, `The string round ${nameAt(side)} falls slack.`);
-  function tie(side, turns, bog) {
-    if (charmN(side, 'kitestring')) { say(bog ? `${nameAt(side)}'s Kite String holds it up out of the mud.` : `The knot slips off ${nameAt(side)}.`); return; }
-    if (!side.vol.snare) emit('snare', { side: side.id, on: true, ...(bog && { by: 'bogdown' }) });
-    side.vol.snare = { turns, ...(bog && { bog: true }) };
-    if (!bog) say(`${cap(nameAt(side))} is tied down${kind === 'wild' && side.id === 'foe' ? '' : ', and cannot be switched out'}.`);
+  /** by: the move that holds both sides, if it was one of those. */
+  function tie(side, turns, by) {
+    if (charmN(side, 'kitestring')) { say(by ? `${nameAt(side)}'s Kite String holds it up out of the ${BOTH[by].stuff}.` : `The knot slips off ${nameAt(side)}.`); return; }
+    if (!side.vol.snare) emit('snare', { side: side.id, on: true, ...(by && { by }) });
+    side.vol.snare = { turns, ...(by && { by }) };
+    if (!by) say(`${cap(nameAt(side))} is tied down${kind === 'wild' && side.id === 'foe' ? '' : ', and cannot be switched out'}.`);
   }
-  /** Ink in the eyes. */
-  function ink(side, turns) {
+  /** Ink in the eyes, or soot off the moon. */
+  function ink(side, turns, soot = false) {
     if (!up(side)) return;
     const was = side.vol.inked; side.vol.inked = Math.max(was || 0, turns);
-    if (!was) { emit('ink', { side: side.id, on: true }); say(`There is ink in ${nameAt(side)}'s eyes. It will miss more often.`); }
+    if (!was) { side.vol.grime = soot ? 'soot' : 'ink'; emit('ink', { side: side.id, on: true }); say(`There is ${side.vol.grime} in ${nameAt(side)}'s eyes. It will miss more often.`); }
   }
 
   /* ---------- coming and going ---------- */
@@ -226,6 +233,10 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     leaveKnot(side);
     const by = other(side); slack(by);
     if (up(by) && hasTrait(active(by), 'deeppockets') && active(by).hp < active(by).stats.vigor) { traitActs(by); mend(by, active(by).stats.vigor * traitN(active(by)).heal); }
+    if (up(by) && hasTrait(active(by), 'warmthings')) { // whoever is coldest, on the bench or off it
+      const i = by.party.map((m, k) => k).filter((k) => by.party[k].hp > 0).reduce((a, k) => (by.party[k].hp / by.party[k].stats.vigor < by.party[a].hp / by.party[a].stats.vigor ? k : a)), m = by.party[i], more = m.stats.vigor * traitN(active(by)).heal;
+      if (m.hp < m.stats.vigor) { traitActs(by); if (i === by.active) mend(by, more); else m.hp = Math.min(m.stats.vigor, m.hp + Math.round(more)); }
+    }
     if (side.id === 'foe') payXp(mon);
   }
   /** Those that stood in front learn most. The bench learns a little over half, and the fallen a share of that, so nobody is left far behind. */
@@ -322,8 +333,9 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (roll >= accuracy(state, mv, selfMove ? null : foeSide) && hasTrait(mon, 'secondthoughts')) { traitActs(side); roll = rng(); }
     if (roll >= accuracy(state, mv, selfMove ? null : foeSide)) {
       emit('move', { ...base, miss: true });
-      if (roll < accuracy(state, mv)) traitActs(foeSide); // it would have landed, but for the lantern
-      else say(side.vol.inked ? `It cannot see for ink, and misses ${nameAt(foeSide)}.` : `It misses ${nameAt(foeSide)}.`);
+      if (roll < accuracy(state, mv) && foeSide.vol.slip) say(`${nameAt(foeSide)} glides out of the way.`);
+      else if (roll < accuracy(state, mv)) traitActs(foeSide); // it would have landed, but for the lantern
+      else say(side.vol.inked ? `It cannot see for ${side.vol.grime || 'ink'}, and misses ${nameAt(foeSide)}.` : `It misses ${nameAt(foeSide)}.`);
       return;
     }
     if (mv.cls === 's') { emit('move', base); support(side, foeSide, mv); caughtOut(foeSide); return; }
@@ -389,6 +401,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (up(foeSide) && (hasTrait(it, 'onlybones') && eff < 1 || hasTrait(it, 'coatoflights') && mv.cls === 'e' || hasTrait(it, 'thickplinth') && blows.some((h) => h.amt >= Math.floor(traitN(it).cap * max * 0.88)))) traitOnce(foeSide);
     if (hasTrait(mon, 'allweathers') && state.weather && !far) traitOnce(side);
     if (slow && up(foeSide)) traitOnce(foeSide);
+    if (!far && (hasTrait(mon, 'nobrakes') && !side.vol.begun || hasTrait(mon, 'bellows') && (side.vol.out || 0) % 2 || hasTrait(mon, 'lanternheart') && side.party.some((m) => m.hp <= 0))) traitOnce(side);
+    side.vol.begun = true;
     if (ready) say(`The petals were already facing the ${ASPECTS[mv.aspect].name.toLowerCase()}. It does half.`);
     if (!far && hasTrait(mon, 'toomanyteeth') && (it.hp + dealt) / max < traitN(mon).at) traitOnce(side); // nobody smiles who has already left
     if (floored && floorBy === 'wick') { once(foeSide, 'lastwick'); say(`${nameAt(foeSide)}'s Last Wick gutters, and does not go out.`); }
@@ -420,10 +434,11 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       const fx = mv.effects;
       if (fx.status && !shield && chance(fx.status.chance)) setStatus(foeSide, fx.status.id, { quiet: fx.status.chance < 1 });
       if (fx.foe && chance(fx.foeChance ?? 1)) shift(foeSide, fx.foe, true);
-      if (fx.blot && !shield && chance(fx.blotChance ?? 1)) ink(foeSide, fx.blot + 1);
+      if (fx.blot && !shield && chance(fx.blotChance ?? 1)) ink(foeSide, fx.blot + 1, fx.soot);
       if (fx.plainly && Object.values(foeSide.stages).some((n) => n > 0)) { say(`${nameAt(foeSide)} hears its own name, and is only itself again.`); shift(foeSide, Object.fromEntries(Object.entries(foeSide.stages).filter(([, n]) => n > 0).map(([k, n]) => [k, -n]))); }
       if (fx.snuff && foeSide.telling) { say('The snuffer comes down on the story, and the story goes out.'); endTelling(foeSide, true); }
     }
+    if (does.party && !far && up(side)) { mend(side, mon.stats.vigor * does.party); for (const i of bench(side)) { const m = side.party[i]; m.hp = Math.min(m.stats.vigor, m.hp + Math.round(m.stats.vigor * does.party)); } say(`It is warm for a moment, and everybody on ${side.id === 'mine' ? 'your side' : 'the far side'} mends a little.`); }
     if (does.self && !far && up(side) && chance(does.selfChance ?? 1)) shift(side, does.self);
     if (mv.effects.weather) setWeather(mv.effects.weather);
     if (mv.effects.clears && state.weather && state.weather.id !== sky && state.weather.turns < 90) { say(WEATHER[state.weather.id].off); setWeather(sky, sky ? 99 : 0); }
@@ -453,7 +468,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (hasTrait(mon, 'moltenball') && !statusBlocked(state, by, 'scorch') && chance(n.chance)) { traitActs(side); setStatus(by, 'scorch'); }
       if (hasTrait(mon, 'drownedclapper') && !statusBlocked(state, by, 'daze') && chance(n.chance)) { traitActs(side); setStatus(by, 'daze'); }
       if (hasTrait(mon, 'thornmane')) { traitActs(side); chip(by, n.cut, 'trait'); }
-      if (hasTrait(mon, 'wetink') && !(by.vol.inked > 1)) { traitActs(side); ink(by, n.turns + 1); }
+      if (hasTrait(mon, 'wetink') && !(by.vol.inked > 1)) { traitActs(side); ink(by, n.turns + 1, n.soot); }
       if (hasTrait(mon, 'bogkeeps') && (by.stages.pace || 0) > -n.max) { traitActs(side); shift(by, { pace: -1 }, true); }
       if (side.vol.veil && !statusBlocked(state, by, 'jolt') && chance(0.4)) { say(`The veil around ${nameAt(side)} snaps!`); setStatus(by, 'jolt'); }
     }
@@ -461,6 +476,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (hasTrait(mon, 'furnaceheart') && once(side, 'trait')) { traitActs(side); shift(side, { might: 1, focus: 1 }); }
       if (hasTrait(mon, 'pilotlight') && mon.hp < mon.stats.vigor * n.at && once(side, 'trait')) { traitActs(side); shift(side, n.up); }
       if (hasTrait(mon, 'restack') && once(side, 'trait')) { traitActs(side); mend(side, mon.stats.vigor * n.heal); }
+      if (hasTrait(mon, 'cannothold') && up(other(side)) && once(side, 'trait')) { traitActs(side); chip(other(side), n.cut, 'trait'); } // on whoever is standing there: the one that sent a Slowquake may have left
       if (hasTrait(mon, 'sanctuary') && once(side, 'trait')) { traitActs(side); mend(side, mon.stats.vigor * n.heal); for (const i of bench(side)) { const m = side.party[i]; m.hp = Math.min(m.stats.vigor, m.hp + Math.round(m.stats.vigor * n.heal)); } }
     }
     turnOver(side);
@@ -530,6 +546,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (then > mon.hp) { mend(side, then - mon.hp); say(`The last two turns are rubbed out. ${cap(nameAt(side))} is as it was.`); } else say('It rubs out the last two turns, and they were better than this one. Nothing changes.');
       did = true;
     }
+    if (fx.slip) { side.vol.slip = fx.slip + 1; say(`${nameAt(side)} is hard to hit now.`); did = true; }
     if (fx.veil) { side.vol.veil = fx.veil; say(`Static crawls around ${nameAt(side)}.`); did = true; }
     if (fx.shield) {
       if (side.vol.shielded) say('The mirror has not healed over yet. Nothing happens.');
@@ -539,8 +556,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (fx.status) { setStatus(foeSide, fx.status.id); did = true; }
     if (fx.foe) { shift(foeSide, fx.foe, true); did = true; }
     if (fx.snare) {
-      tie(foeSide, fx.snare + 1, fx.both);
-      if (fx.both) { tie(side, fx.snare + 1, true); say(kind === 'wild' ? 'The ground has gone soft. Everybody is in it up to the knees.' : 'The ground has gone soft. Nobody can be switched out until it sets.'); }
+      tie(foeSide, fx.snare + 1, fx.both && mv.id);
+      if (fx.both) { tie(side, fx.snare + 1, mv.id); say(BOTH[mv.id].says[kind === 'wild' ? 0 : 1]); }
       did = true;
     }
     if (fx.wall) {
@@ -728,11 +745,11 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     const movers = plan.filter(([, a]) => a.type === 'move');
     movers.sort((x, y) => quickness(y[0]) - quickness(x[0]));
     for (const [side, a] of movers) if (a.telling && !side.tellingUsed && side.tellings.includes(a.telling) && up(side)) tell(side, a.telling);
-    const order = movers.map(([side, a]) => ({ side, a, pr: usableSlots(side).length || side.vol.charging ? liveMove(side, active(side).moves[a.slot].id).priority : 0, q: quickness(side), r: rng() }));
+    const order = movers.map(([side, a]) => ({ side, a, pr: usableSlots(side).length || side.vol.charging ? liveMove(side, active(side).moves[a.slot].id).priority + (charmN(side, 'oddskate') && !side.vol.moved ? ITEMS.oddskate.n.first : 0) : 0, q: quickness(side), r: rng() }));
     order.sort((x, y) => y.pr - x.pr || y.q - x.q || y.r - x.r);
     for (const { side, a } of order) {
       if (!up(side) || !up(other(side)) || result) continue;
-      useMove(side, a.slot);
+      useMove(side, a.slot); side.vol.moved = true;
     }
     if (!settled()) endOfTurn();
   }
@@ -775,7 +792,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (hasTrait(mon, 'bankedfire') && v.out === traitN(mon).max) traitActs(side);
       if (hasTrait(mon, 'threebells') && v.out % traitN(mon).every === 0 && up(other(side))) { traitActs(side); chip(other(side), traitN(mon).cut, 'trait'); fall(other(side)); }
       if (v.veil && --v.veil <= 0) v.veil = 0;
-      if (v.inked && --v.inked <= 0) { emit('ink', { side: side.id, on: false }); say(`${nameAt(side)} blinks the last of the ink away.`); }
+      if (v.inked && --v.inked <= 0) { emit('ink', { side: side.id, on: false }); say(`${nameAt(side)} blinks the last of the ${v.grime || 'ink'} away.`); }
+      if (v.slip) v.slip--;
       if (v.sewn && --v.sewn <= 0) { emit('sewn', { side: side.id, on: false }); say(`The thread round ${nameAt(side)} comes undone.`); }
       if (v.yawn && --v.yawn <= 0) { emit('yawn', { side: side.id, on: false }); if (!statusBlocked(state, side, 'drowse')) setStatus(side, 'drowse'); }
       if (v.lock && --v.lock.turns <= 0) { say(`${nameAt(side)} remembers ${MOVES[v.lock.id].name}.`); v.lock = null; }
@@ -809,7 +827,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (!m) return 'There is nobody there.';
       if (m.hp <= 0) return `${displayName(m)} cannot stand.`;
       if (a.index === side.active) return `${displayName(m)} is already out there.`;
-      if (side.vol.snare && up(side)) return side.vol.snare.bog ? `${displayName(mon)} is up to its knees in the bog. It cannot be switched out yet.` : `${displayName(mon)} is tied down with kite string. It cannot be switched out yet.`;
+      if (side.vol.snare && up(side)) return side.vol.snare.by ? `${displayName(mon)} is ${BOTH[side.vol.snare.by].stuck}. It cannot be switched out yet.` : `${displayName(mon)} is tied down with kite string. It cannot be switched out yet.`;
       return null;
     }
     if (state.mustSwitch) return 'Somebody has to step forward first.';

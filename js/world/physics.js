@@ -141,6 +141,19 @@ export function createPhysics(field, place = isle) {
     return best;
   }
 
+  /** Can `to` not be seen from `from`, for the ground or a house? Rather a yes too few than one too many: roofs count for a third, and a wall marked `clear` (there is a window in it) not at all. */
+  function hides(from, to) {
+    const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, len = Math.hypot(dx, dy, dz); if (len < 2) return false; const ux = dx / len, uy = dy / len, uz = dz / len;
+    for (let i = 0; i < cams.length; i++) {
+      const c = cams[i]; if (!c.on || c.ghost || c.clear) continue; const ox = from.x - c.x, oz = from.z - c.z, s = -(ox * ux + oz * uz), u2 = ux * ux + uz * uz; if (s < -c.rad || s > len + c.rad || ox * ox + oz * oz - (u2 > 1e-6 ? s * s / u2 : 0) > c.rad * c.rad) continue;
+      const topY = Math.min(c.y1, c.y1b) + c.roof * 0.3; let t0 = 0, t1 = len; if (Math.abs(uy) > 1e-5) { const a = (c.y0 - from.y) / uy, b = (topY - from.y) / uy; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } else if (from.y < c.y0 || from.y > topY) continue;
+      if (c.box) for (const [l, v, h] of [[ox * c.c - oz * c.s, ux * c.c - uz * c.s, c.hx], [ox * c.s + oz * c.c, ux * c.s + uz * c.c, c.hz]]) { if (Math.abs(v) > 1e-5) { const a = (-h - l) / v, b = (h - l) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } else if (Math.abs(l) > h) t1 = -1; }
+      else { const B = ox * ux + oz * uz, D = B * B - u2 * (ox * ox + oz * oz - c.r * c.r); if (D <= 0 || u2 < 1e-6) continue; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / u2); t1 = Math.min(t1, (-B + q) / u2); }
+      if (t0 > 0.05 && t1 - t0 > 0.1) return true;
+    }
+    for (let t = 1; t < len - 1; t += 1) { const y = from.y + uy * t; if (y < layer(from.x + ux * t, from.z + uz * t, y) - 0.2) return true; } return false;
+  }
+
   /** True when a circle of radius r at (x,z) is dry, level (within tol of y) and free of solids. */
   function open(x, z, y, r, tol) {
     if (x < BOUNDS.minX + 2 || x > BOUNDS.maxX - 2 || z < BOUNDS.minZ + 2 || z > BOUNDS.maxZ - 2) return false;
@@ -153,7 +166,7 @@ export function createPhysics(field, place = isle) {
     return true;
   }
   return {
-    terrain, layer, box, cyl, solids, resolve, raycastCamera, open, deck, get topHit() { return topHit; },
+    terrain, layer, box, cyl, solids, resolve, raycastCamera, hides, open, deck, get topHit() { return topHit; },
     heightAt: (x, z) => (inCave && caveSdf(x, z) < 0 ? caveFloor(x, z) : terrain(x, z)),
     /** Called once a frame with the player so (x,z)-only queries know which layer you are on. */
     track(p) { lastY = p.y; inCave = p.y < CAVE_TOP && caveSdf(p.x, p.z) < 0 && terrain(p.x, p.z) > p.y + 1.2; return inCave; },

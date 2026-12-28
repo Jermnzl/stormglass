@@ -4,9 +4,9 @@ import { dress } from './rare.js';
 import { either } from '../region.js';
 const FILES = ['drumlin', 'gorrumble', 'tollkin', 'knellhulk', 'stokit', 'hearthgar', 'gullrag', 'sulkie', 'gorselope', 'cairnling', 'fulgrub', 'anchorite', 'nettlewick', 'halcyr',
   'thundermoor', 'steepletide', 'grimforge', 'shroudsail', 'murmaw', 'tesserwing', 'tarryshell', 'aeonstead', 'mirrikin', 'reflectre', 'kitelet', 'kitewyrm', 'harkhare', 'moltumble', 'jackalamp', 'glarion',
-  'brambleryx', 'cairnwright', 'shrinewing', 'hullwarden', 'douterel', 'curfewl', 'blotwink', 'redactyl', 'sluicetoad', 'sedgeotter', 'wickerwhelm', 'gaslynx', 'nobodkin', 'knockerby', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'somebodkin', 'petrelic', 'archaeopetrel', 'hailfellow', 'errata', 'palimpseer', 'mizzle', 'cumulorca', 'strikewood', 'forgetmeknot', 'plinthwalker', 'aurorochs', 'saltmother', 'lull', 'tidewife', 'nightcoat'];
-// Chapter four. Its files arrive one by one: an omen whose own is not here yet borrows the body named here, so that everything round it can be tried. Once js/creatures/<id>.js is in, that is what you see.
-// When all sixteen are in, move their ids up to FILES: tests/region.test.mjs says when.
+  'brambleryx', 'cairnwright', 'shrinewing', 'hullwarden', 'douterel', 'curfewl', 'blotwink', 'redactyl', 'sluicetoad', 'sedgeotter', 'wickerwhelm', 'gaslynx', 'nobodkin', 'knockerby', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'somebodkin', 'petrelic', 'archaeopetrel', 'hailfellow', 'errata', 'palimpseer', 'mizzle', 'cumulorca', 'strikewood', 'forgetmeknot', 'plinthwalker', 'aurorochs', 'saltmother', 'lull', 'tidewife', 'nightcoat',
+  'mufflin', 'wrapscallion', 'snowdrip', 'avalanthus', 'tobogglin', 'tuskboggan', 'narwhelk', 'narwhorl', 'filigrebe', 'whitherwight', 'yakkordion', 'grimelet', 'beaconifer', 'slumberg', 'kettlewind'];
+// Omens whose own file is not here yet, and whose body each borrows until then: id -> id. Empty when nothing is on its way; tests/region.test.mjs says when an id can move up to FILES.
 const COMING = {};
 const builders = {}, borrowed = {}, from = (id) => import(`./${id}.js`).then((m) => { builders[id] = m.build; });
 /** Import model files up front (all by default) so makeOmen can stay synchronous. */

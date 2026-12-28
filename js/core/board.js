@@ -1,6 +1,7 @@
 // The slipboard. Sand that lightning has melted runs like water, so in the Vitrine you ride. Built like a toy: one thumb is enough, hills do the work, nothing hurts.
 //   the stick points where you want to go, exactly as on foot. Forward pushes off and then tucks; straight back digs in; to either side carves. Let go and the hill has you
 //   jump hops, and a ridge throws you: hold on for longer in the air, press again to open the cloak. Land from a glide on good sand and you ride on
+//   where the land says world.sledge (the Rime) it is a sledge: you sit, the hill does nearly all of it, and it only goes down
 //   player.js owns the body and calls step() instead of walking; this file only knows about sand, speed and where the board points
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Every number that decides how it feels. Pairs run from barely slippery (world.slick at `runs`) to the best sand or glass (slick 1). Metres, seconds, radians. */
@@ -15,12 +16,14 @@ export const FEEL = {
   wall: 5.5, reward: 1.6, linger: 0.2,         // speed lost at once that tips you off; speed a clean landing after a real flight gives back; how long it slides on over ground that does not run
   edge: 11, hold: 1.25,                        // this near the end of the land the sand turns you along it: for every metre left, so many metres a second outward at most
 };
+/** The same for the sledge: heavier, longer turns, hardly any pushing with the heels, and not uphill. */
+export const SLEDGE = { ...FEEL, flat: [3.4, 4.4], climb: [2.4, 0.8], push: 5.5, hill: 12.6, drag: 0.02, roll: [2.4, 0.3], dig: 9, top: 18, lat: 11.5, spin: 2.7, bite: 7, grip: 5.4, hop: 5.6 };
 const E = 0.95, R = 0.4;                       // how far to either side the slope is felt; how wide you are
 
 export function createBoard(G, pos, vel) {
-  const slope = { x: 0, z: 0 }, out = { impact: 0, bump: 0, left: false, water: false, ground: 0, clean: false }; let vy = 0, turn = 0, airT = 0, thin = 0, rest = 0;
+  const slope = { x: 0, z: 0 }, out = { impact: 0, bump: 0, left: false, water: false, ground: 0, clean: false }; let vy = 0, turn = 0, airT = 0, thin = 0, rest = 0, tired = 0;
   const b = {
-    /** Do you have one, or the loan of one? */ get owned() { return b.lent || !!G.state.flags.vboard; }, lent: false, /** Under your feet, or on your back while you glide. */ on: false,
+    /** Do you have one, or the loan of one? */ get owned() { const f = G.state.flags; return b.lent || !!(b.sledge ? f.rsledge || f.rhill : f.vboard); }, /** Is it a sledge here? */ get sledge() { return !!G.world?.sledge; }, lent: false, /** Under your feet, or on your back while you glide. */ on: false,
     air: false, yaw: 0, speed: 0, lean: 0, tuck: 0, brake: 0, push: 0, /** rise ahead and to the left, per metre */ ahead: 0, across: 0, slick: 0, flown: 0,
     /** Is this ground it would run on? */
     runs: (x = pos.x, z = pos.z) => (G.world?.slick?.(x, z) || 0) > FEEL.runs,
@@ -36,7 +39,7 @@ export function createBoard(G, pos, vel) {
 
   /** One frame. want: where the stick points (null = nowhere), how: 0..1 how far, hop: jump was pressed, held: and is still down. Moves pos, sets vel. */
   function step(dt, want, how, hop, held) {
-    const F = FEEL; out.impact = out.bump = 0; out.left = out.water = out.clean = false; let v = Math.hypot(vel.x, vel.z), way = v > 0.4 ? Math.atan2(vel.x, vel.z) : b.yaw; const k = (b.slick = runny()), good = smooth(F.runs, 0.9, k), e10 = 1 - Math.exp(-10 * dt); feel(); if (want !== null) want = inland(want); const err = want === null ? 0 : wrap(want - b.yaw);
+    const F = b.sledge ? SLEDGE : FEEL; out.impact = out.bump = 0; out.left = out.water = out.clean = false; let v = Math.hypot(vel.x, vel.z), way = v > 0.4 ? Math.atan2(vel.x, vel.z) : b.yaw; const k = (b.slick = runny()), good = smooth(F.runs, 0.9, k), e10 = 1 - Math.exp(-10 * dt); feel(); if (want !== null) want = inland(want); const err = want === null ? 0 : wrap(want - b.yaw);
 
     if (!b.air) {
       const steep = Math.hypot(slope.x, slope.z), down = Math.atan2(-slope.x, -slope.z), back = want !== null && Math.abs(err) > 2.2 && v > 2.6, reach = Math.min(F.spin, F.lat / Math.max(v, 2.5));
@@ -74,7 +77,8 @@ export function createBoard(G, pos, vel) {
       out.impact = hit; const s2 = 1 + slope.x * slope.x + slope.z * slope.z, along = v > 0.5 ? (vel.x * slope.x + vel.z * slope.z) / v : 0, off = v > 1 ? Math.abs(wrap(Math.atan2(vel.x, vel.z) - b.yaw)) : 0, gain = clamp(hit * Math.max(0, -along) / s2 * 0.55, 0, 3) - clamp(hit - 9, 0, 6) * 0.25; out.clean = airT > 0.55 && off < 0.6;
       const v2 = clamp((v + gain + (out.clean ? F.reward : 0)) * (off > 0.5 ? Math.max(0.6, Math.cos(Math.min(off, 1.2))) : 1), 0, F.top); if (v > 0.1) { vel.x *= v2 / v; vel.z *= v2 / v; } v = v2; b.flown = airT; airT = 0;
     }
-    b.speed = v; thin = b.air || runny() > F.runs ? 0 : thin + dt; if (thin > F.linger || (thin > 0 && v < 2) || out.bump > F.wall) out.left = true; return out;
+    tired = b.sledge && !b.air && v < 1.8 && b.ahead > 0.1 && how > 0.3 ? tired + dt : 0; if (tired > 0.5) { tired = 0; out.left = true; }      // nobody rides a sledge uphill: up you get
+    b.speed = v; thin = b.air || runny() > F.runs ? 0 : thin + dt; if (thin > (b.sledge ? 1.2 : F.linger) || (thin > 0 && v < 2) || out.bump > F.wall) out.left = true; return out;
   }
   /** How well the ground runs. The steep side of a dune is loose, not slippery, but nobody stops half way down one. */
   function runny() { const k = G.world.slick?.(pos.x, pos.z) || 0; return k > 0.02 && Math.hypot(slope.x, slope.z) > 0.8 ? Math.max(k, 0.5) : k; }

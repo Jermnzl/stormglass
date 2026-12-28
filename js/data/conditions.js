@@ -29,8 +29,12 @@ export const WEATHER = {
     on: 'Fog comes in off the water. Moves miss a little more often in it.', off: 'The fog lifts.' },
   dust: { name: 'Dust Storm', desc: 'Gale and stone moves hit harder, and dawn moves are smothered. Everything else is a little easier to miss with.', boost: { gale: 1.2, stone: 1.15 }, cut: { dawn: 0.8 }, blur: 0.92,
     on: 'A wall of dust rolls over the field!', off: 'The dust settles.' },
+  snow: { name: 'Deep Snow', desc: 'Gale and glass moves hit harder. You cannot see the sun for it.', boost: { gale: 1.2, glass: 1.2 }, cut: {},
+    on: 'It begins to snow, and it means it.', off: 'It stops snowing.' },
 };
 export const WEATHER_TURNS = 5;
+/** Weather you cannot see the sun through: Every Candle likes it. */
+export const DIM = ['squall', 'fog', 'dust', 'snow'];
 
 export const HAZARDS = {
   shardfield: { name: 'Shardfield', desc: 'Anything sent out onto it is cut, worse if glass suits it badly.', cut: 0.125,

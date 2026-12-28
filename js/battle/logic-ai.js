@@ -45,6 +45,7 @@ function supportWorth(state, me, foe, mv, incoming) {
   if (fx.yawn) v += foe.vol.yawn || statusBlocked(state, foe, 'drowse') || it.hp / it.stats.vigor < 0.4 ? 0 : living(foe).length && foe.id === 'mine' ? 26 : 36;
   if (fx.sew) v = foe.vol.sewn ? 0 : v * 0.7 + 7 * it.moves.filter((s) => MOVES[s.id].cls === 's').length;
   if (fx.wall && !me.vol.wall) v += Math.min(0.5, incoming / mon.stats.vigor) * 60;
+  if (fx.slip && !me.vol.slip) v += 8;
   if (fx.shield) v += me.vol.shielded ? 0 : foe.vol.charging ? 90 : 9;
   if (fx.veil && !me.vol.veil) v += 8;
   return v;
@@ -58,6 +59,7 @@ function ropeWorth(state, me, foe, mv) {
   const dive = mon.moves.find((s) => s.uses > 0 && MOVES[s.id].effects.rush);
   if (dive) { const k = (p) => 1 + MOVES[dive.id].effects.rush * Math.min(1, Math.max(0, mine / p - 1)), hit = estimate(state, me, foe, dive.id).avg; if (hit > 0) v += (hit * (k(slowed) / k(theirs) - 1) * Math.min(3, it.hp / hit)) / it.stats.vigor * 100; }
   if (living(foe).length && bestHit(state, me, foe).eff > 1) v += 14;
+  if (mv.effects.weather && state.weather?.id !== mv.effects.weather && aspectsOf(mon).some((a) => WEATHER[mv.effects.weather].boost[a])) v += 14;
   return v * accuracy(state, mv, foe);
 }
 
@@ -80,6 +82,7 @@ function moveScore(state, me, foe, slot, keen, incoming, telling = null) {
   if (fx.plainly && !kills) v += 9 * Object.values(foe.stages).reduce((n, x) => n + Math.max(0, x), 0);
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 10;
   if (fx.blot && !kills && !foe.vol.inked) v += 9;
+  if (fx.party) v += Math.min(1 - mon.hp / mon.stats.vigor, 0.2) * 40;
   if (fx.drain) v += Math.min(1 - mon.hp / mon.stats.vigor, 0.2) * 40;
   if (keen) {
     const first = mv.priority > incoming.priority || (mv.priority === incoming.priority && statNow(me, 'pace') > statNow(foe, 'pace'));

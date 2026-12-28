@@ -30,6 +30,10 @@ const SKINS = {
   G: [1.5, (i) => (Math.sin(2 * Math.PI * (73.4 * i + 2.2 * (1 - Math.exp(-i * 40)))) * 0.8 + Math.sin(2 * Math.PI * 110.6 * i) * 0.34 * Math.exp(-i * 1.4) + Math.sin(2 * Math.PI * 146.4 * i) * 0.2 * Math.exp(-i * 3)) * Math.exp(-i * 3) + (Math.random() * 2 - 1) * Math.exp(-i * 130) * 0.3, null, 12000],
   M: [0.3, null, (sr) => { let l = 0; const k = 1 - Math.exp(-6.283 * 1500 / sr); return (i) => { l += (Math.random() * 2 - 1 - l) * k; return (l * 1.5 * Math.min(1, i * 260) + Math.sin(2 * Math.PI * (118 * i - 90 * i * i)) * 0.5) * Math.exp(-i * 19); }; }, 24000],
   L: [0.2, null, () => { let p = 0; return (i) => { const n = Math.random() * 2 - 1, y = n - p; p = n; return y * 0.24 * Math.sin(Math.PI * Math.min(1, i / 0.19)) * (0.55 + 0.45 * Math.sin(2 * Math.PI * 31 * i)); }; }],
+  // ---- the Rime's: two spoons, a knuckle on a window frame (wood, and then the pane), one step in dry snow
+  N: [0.1, (i) => (Math.sin(2 * Math.PI * 1640 * i) * 0.5 + Math.sin(2 * Math.PI * 2510 * i) * 0.32 + Math.sin(2 * Math.PI * 3890 * i) * 0.14) * Math.exp(-i * 78) + (Math.random() * 2 - 1) * Math.exp(-i * 620) * 0.4],
+  E: [0.4, (i) => Math.sin(2 * Math.PI * (198 * i + 1.1 * (1 - Math.exp(-i * 70)))) * Math.min(1, i * 900) * Math.exp(-i * 30) * 0.8 + Math.sin(2 * Math.PI * 417 * i) * Math.exp(-i * 52) * 0.26 + (Math.random() * 2 - 1) * Math.exp(-i * 240) * 0.14 + (i > 0.007 ? (Math.sin(2 * Math.PI * 1730 * (i - 0.007)) * 0.05 + Math.sin(2 * Math.PI * 2615 * (i - 0.007)) * 0.03) * Math.exp(-(i - 0.007) * 30) : 0), null, 24000],
+  X: [0.2, null, (sr) => { let l = 0, p = 0, g = 0, e = 0; const k = 1 - Math.exp(-6.283 * 2100 / sr); return (i) => { if (Math.random() < 260 / sr) g = 0.35 + Math.random() * 0.65; g *= 1 - 190 / sr; e = Math.min(1, i / 0.02) * Math.exp(-Math.max(0, i - 0.03) * 21); l += (Math.random() * 2 - 1 - l) * k; const y = l - p * 0.72; p = l; return y * (0.35 + 1.5 * g) * e * 0.8; }; }, 24000],
 };
 
 export class Engine {

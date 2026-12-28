@@ -1,5 +1,5 @@
 // What a move leaves standing on somebody for a few turns, so that it can be seen without reading: mud round the feet, a wicker wall, stitches, a nightcap.
-//   G.vfx.mark(omen, 'bog' | 'wall' | 'sewn' | 'yawn', on)     the battle events of the same names say when (bog: the event `snare` after Bog Down)
+//   G.vfx.mark(omen, 'bog' | 'wall' | 'sewn' | 'yawn' | 'snow', on)     the battle events of the same names say when (bog, snow: the event `snare` after Bog Down and Snowed In; snow comes with rime.js)
 import * as THREE from 'three';
 import { clamp, eBack, eIO } from './stage.js';
 import { SHAPE as S } from './textures.js';
@@ -12,7 +12,7 @@ const withy = (q, u, s) => { const m = _k, a = m.yaw + (u - .5) * 2.4, r = m.R +
 /** Four crosses in black thread across the side that can be seen. */
 const cross = (q, u) => { const m = _k, x = u * NS, f = x - Math.floor(x), up = Math.floor(x) % 2 ? 1 - f : f, back = x > NS / 2, w = (back ? 3 - u * 4 : u * 4 - 1) * m.W; q.set(m.x, m.y + m.h * .52 + ((back ? 1 - up : up) * 2 - 1) * m.V, m.w).addScaledVector(_s, w).addScaledVector(_f, Math.sqrt(Math.max(0, 1 - (w / (m.W * 1.25)) ** 2)) * m.D); }, thread = () => .05 * _k.z * _k.k;
 
-const KIND = {
+export const KIND = {
   bog: { on(m) { m.a = m.fx.take('decal:puddle'); tones(m.a, [0x6a5228, 0xe2d08a, 0x2a2010], [.8, m.x * 3]); m.a.scale.set(m.z * 1.7 + m.r * 2.4, 1, m.z * 1.7 + m.r * 2.4); m.a.position.set(m.x, m.y + .03, m.w); m.fx.heights(m.a); }, tick(m, dt) { m.a.material.uniforms.uK.value = eBack(m.k) * (1 + .03 * Math.sin(m.t * 2)); if (m.fx.rnd() < dt * 3 * m.k) m.fx.p.emit(1, m.x, m.y + .04, m.w, GLUG, m.z); }, off(m) { m.fx.p.emit(12, m.x, m.y + .1, m.w, MUD, m.z); } },
   wall: { on(m) { m.a = m.fx.take('solid:stakes'); m.b = m.fx.take(`rib:cord:${ROWS}:40`); tones(m.b, [0xb08848, 0xf2d99a, 0x4a3014], [0, 1, 5]); m.R = m.r + .62 * m.z; m.H = Math.max(1.0 * m.z, m.h * .78); m.drawn = -1; }, tick(m) { if (m.drawn === m.k) return; m.drawn = m.k; for (let i = 0; i < STAKES; i++) { const a = m.yaw + (i / (STAKES - 1) - .5) * 2.4, x = m.x + Math.sin(a) * m.R, z = m.w + Math.cos(a) * m.R; put(m.a, i, x, m.fx.heightAt(x, z, m.y) - .04, z, 0, i, Math.sin(i * 7) * .05, m.z * 1.1, Math.max(.001, m.H * 1.12 * eBack(m.k)), m.z * 1.1); } _k = m; for (let s = 0; s < ROWS; s++) m.b.shape(s, withy, thick); m.b.commit(); }, off(m) { m.k = 0; m.fx.p.emit(26, m.x + Math.sin(m.yaw) * m.R, m.y + m.H * .5, m.w + Math.cos(m.yaw) * m.R, SPLIT, m.z); } },
   sewn: { on(m) { m.a = m.fx.take('rib:bolt:1:74'); tones(m.a, [0x1a0f30, 0x05030a, 0xe0c8ff], [0, 1]); m.W = m.r * .9 + .14 * m.z; m.V = Math.max(.2 * m.z, m.h * .16); m.D = m.r * .95 + .1 * m.z; }, tick(m) { const c = m.fx.G.camera, r = m.o.root.position; m.x = r.x; m.y = r.y; m.w = r.z; if (c) _f.set(c.position.x - r.x, 0, c.position.z - r.z).normalize(); else _f.set(1, 0, 0); _s.crossVectors(UP, _f); _k = m; m.a.shape(0, cross, thread); m.a.commit(); }, off(m) { m.fx.p.emit(10, m.x, m.y + m.h * .5, m.w, SNIP, m.z); } },

@@ -1,19 +1,20 @@
-// Third-person movement: run, coyote jumps, storm-cloak glide, updrafts, splash rescue, the slipboard (js/core/board.js) and the wire-hook (js/core/wires.js). Plus the follow camera.
+// Third-person movement: run, coyote jumps, storm-cloak glide, updrafts, splash rescue, the slipboard or sledge (js/core/board.js), the wire-hook (js/core/wires.js) and skates (js/core/skates.js). Plus the follow camera.
 import * as THREE from 'three';
 import { lensNear } from './toon.js';
 import { createBoard } from './board.js';
 import { createWires, HANG } from './wires.js';
 import { createKite } from './kite.js';
-const G_ACC = 22, JUMP = Math.sqrt(2 * G_ACC * 1.45), RUN = 5.6, WALK = 2.6, GLIDE = 8, GLIDE_FALL = 1.2, R = 0.4, SOFT = 0.17;   // SOFT: how much of your pace the loosest dune sand takes when you go on foot
+import { createSkates } from './skates.js';
+const G_ACC = 22, JUMP = Math.sqrt(2 * G_ACC * 1.45), RUN = 5.6, WALK = 2.6, GLIDE = 8, GLIDE_FALL = 1.2, R = 0.4, SOFT = 0.17, SHOES = 0.62;   // SOFT: how much of your pace the loosest dune sand takes when you go on foot. SHOES: what is left of it in boots on ice
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export function createPlayer(G, human) {
   const pos = human.root.position, vel = new THREE.Vector3(), last = new THREE.Vector3(), safe = new THREE.Vector3();
-  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, openT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
+  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, openT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel), skates = createSkates(G, pos, vel); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
   /** Always back to somewhere you can walk on from. */
   /** Not on the very edge of a quay: whoever is carried back there with the stick still held would go straight in again. */
-  const rim = new THREE.Vector3(), firm = () => { for (let i = 0; i < 4; i++) { rim.set(pos.x + [0.8, -0.8, 0, 0][i], pos.y + 0.3, pos.z + [0, 0, 0.8, -0.8][i]); const g = G.world.resolve(rim, 0.05, -1); if (g.water || g.ground < pos.y - 1) return false; } return true; };
-  const home = () => { const n = G.land && !G.land.linked(safe) ? G.land.near(safe.x, safe.z) : safe; p.place(new THREE.Vector3(n.x, n.y, n.z)); };
+  const rim = new THREE.Vector3(), firm = () => { for (let i = 0; i < 4; i++) { rim.set(pos.x + [0.8, -0.8, 0, 0][i], pos.y + 0.3, pos.z + [0, 0, 0.8, -0.8][i]); const g = G.world.resolve(rim, 0.05, -1); if (g.water || g.ground < pos.y - 1 || skates.thin(rim.x, rim.z)) return false; } return true; };
+  const home = () => { const n = G.land && (!G.land.linked(safe) || skates.thin(safe.x, safe.z)) ? G.land.near(safe.x, safe.z) : safe; p.place(new THREE.Vector3(n.x, n.y, n.z)); };
   // ---- over a sea of cloud (world.cloud) nobody falls to their death. The wind takes you back the way you came down, up over the edge and on to your feet; far out, where you folded the kite yourself, it throws you up again with the kite open
   let trail = [], trailT = 0, caught = null; const DROP = 34, FAR = 30;
   function wander(dt) { if (G.world.cloud === undefined) return false; if (grounded || kite.on) { trail.length = 0; trailT = 0; return false; } if ((trailT -= dt) <= 0) { trailT = 0.07; trail.push(pos.clone()); } return !gliding && fromY - pos.y > DROP && G.world.heightAt(pos.x, pos.z) < G.world.cloud; }
@@ -30,14 +31,14 @@ export function createPlayer(G, human) {
   /** Whatever was under you, and whether there is a dry way home from it. A long drop or a glide may end on a rock in the surf: that is no place for the sea to carry anybody back to. */
   function footing(g, was, dt) {
     if (!G.land || G.land.has(pos.x, pos.z, pos.y)) linked = true; else if (!was && (flown || fromY - pos.y > 1.3)) linked = false; flown = false; fromY = pos.y;
-    if (linked) { lostT = 0; if ((safeT += dt) > 0.6 && !g.water) { safeT = 0; if (firm() || pos.distanceToSquared(safe) > 100) safe.copy(pos); } } else if (lostT < 5 && (lostT += dt) >= 5) G.bus.emit('stranded', { pos });
+    if (linked) { lostT = 0; if ((safeT += dt) > 0.6 && !g.water && !skates.thin()) { safeT = 0; if (firm() || pos.distanceToSquared(safe) > 100) safe.copy(pos); } } else if (lostT < 5 && (lostT += dt) >= 5) G.bus.emit('stranded', { pos });
   }
   /** The board under the feet, or away. The rig (js/humans/slipboard.js) turns idle, jump, fall and glide into riding poses by itself, and lies the board along the slope. */
-  const show = (on) => { human.setBoard?.(on); human.lean = 0; human.slope = human.rush = human.climb = undefined; };
+  const show = (on) => { if (human.sledgeOn || (board.sledge && human.setSledge)) human.setSledge(on); else human.setBoard?.(on); human.lean = 0; human.slope = human.rush = human.climb = undefined; };
   /** On or off the board. Off: a few running steps carry your speed away. */
   function ride(on, why = '') {
     if (on === board.on) return; if (on) { board.mount(p.yaw, 2.2); show(true); human.play('idle'); anim = 'idle'; if (human.squashV !== undefined) human.squashV -= 1.4; gv = pace = 0; }
-    else { board.leave(); show(false); if (human.step !== undefined) human.step = 0; runout = 0.55; vel.y = 0; gy = pos.y; gv = 0; } G.audio?.sfx(on ? 'board_on' : 'board_off'); G.bus.emit('board', { on, why });
+    else { board.leave(); show(false); if (human.step !== undefined) human.step = 0; runout = 0.55; vel.y = 0; gy = pos.y; gv = 0; } G.audio?.sfx(board.sledge ? (on ? 'sledge_on' : 'sledge_off') : on ? 'board_on' : 'board_off'); G.bus.emit('board', { on, why });
   }
   /** One frame on the board. False: it has let go of you, and this frame is an ordinary one. */
   function riding(dt, cam, free, mag, wx, wz) {
@@ -53,6 +54,42 @@ export function createPlayer(G, human) {
     hang = 0; pace = board.speed; const r = human.root.rotation; r.y = lerpAngle(r.y, p.yaw, 1 - Math.exp(-20 * dt)); r.x = r.z = 0;
     if (board.on) { p.setAnim(grounded ? 'idle' : vel.y > 0 ? 'jump' : 'fall'); human.lean = -board.lean; human.climb = vel.y; human.slope = grounded ? Math.atan(board.ahead) : undefined; human.rush = Math.min(1, board.speed / 13 * 0.7 + board.tuck * 0.35) * (1 - 0.6 * board.brake); }
     human.update(dt); return true;
+  }
+  /* ---- ice ---- */
+  let sunk = null, spin = 0, whirl = 0, pushes = 0, scraped = false, thaw = null; const edgeL = new THREE.Vector3(), edgeR = new THREE.Vector3();
+  /** Blades on or off. On: whenever your feet are on ice. Off: a few running steps carry your speed away. */
+  function strap(on, why = '') {
+    if (on === skates.on) return; spin = whirl = 0; const r = human.root.rotation; r.x = r.z = 0; if (on) { skates.mount(p.yaw); human.setSkates?.(true); pushes = human.strokes || 0; anim = ''; p.setAnim('idle'); gv = pace = 0; if (human.step !== undefined) human.step = 0; if (human.bank !== undefined) human.bank = human.surge = 0; }
+    else { skates.leave(); human.setSkates?.(false); human.push = human.rush = undefined; human.brake = human.wobble = 0; runout = 0.55; gy = pos.y; gv = 0; anim = ''; } if (why) { G.audio?.sfx(on ? 'skate_on' : 'skate_off'); G.bus.emit('skate', { on, why }); }
+  }
+  /** One frame on skates. False: this frame is an ordinary one after all. */
+  function skating(dt, free, mag, wx, wz, mx) {
+    if (easing > 0) { easing -= dt; mag = 0; } const inp = G.input, was = grounded, push = Math.min(1, Math.max(0, (mag - 0.12) / 0.7)); buffer = free && inp.hit('jump') ? 0.14 : buffer - dt; coyote = grounded ? 0.12 : coyote - dt; last.copy(pos);
+    if (buffer > 0 && coyote <= 0 && airT > 0.18 && G.state.flags.cloak) { gliding = opened = true; buffer = 0; swift = Math.max(0, skates.speed - GLIDE); strap(false); runout = 0; human.setCloak?.(true); G.audio?.sfx('glide'); return false; }
+    const hop = buffer > 0 && coyote > 0; if (hop) { buffer = coyote = 0; G.audio?.sfx('jump'); if (human.squashV !== undefined) human.squashV += 1.6; } const g = skates.step(dt, mag > 0.12 ? Math.atan2(wx, wz) : null, push * push * (3 - 2 * push), hop, inp.jumpHeld, mx, !free || easing > 0); if (free) G.props?.apart?.(pos);
+    p.yaw = skates.yaw; grounded = !skates.air; if (skates.twirl && !spin) spin = skates.twirl; const v = skates.speed;
+    if (grounded) { if (!was) { if (g.impact > 1.5) { human.land?.(g.impact * 0.8); G.audio?.sfx('skate_land', { vol: Math.min(1, 0.25 + g.impact / 12) }); } if (g.clean) { G.audio?.sfx('board_clean'); G.bus.emit('skate:clean', {}); } airT = 0; } footing({ water: g.water }, was, dt); } else airT += dt;
+    if (g.bump > 4) { vel.x *= -0.25; vel.z *= -0.25; human.land?.(8); G.audio?.sfx('land'); G.vfx?.shake?.(0.06, 0.2); } const kind = grounded && !g.water ? skates.bear(dt, free && !p.hold) : null;
+    if (g.water) { strap(false, 'water'); rescue(); } else if (kind) return sink(kind), true; else if (g.left && grounded) strap(false, 'ground'); hang = 0; pace = v;
+    if (skates.on) {
+      if (spin) { whirl += dt / (skates.air ? 0.62 : 0.14); if (whirl >= 1) spin = whirl = 0; } const r = human.root.rotation; r.y = spin ? p.yaw + spin * Math.PI * 2 * whirl * whirl * (3 - 2 * whirl) : lerpAngle(r.y, p.yaw, 1 - Math.exp(-22 * dt)); r.x = r.z = 0;
+      human.push = skates.push; human.brake = skates.brake; human.wobble = Math.max(0, skates.crack - 0.35) * 1.3; p.setAnim(grounded ? 'idle' : vel.y > 0 ? 'jump' : 'fall'); human.update(dt);
+      if (grounded && v > 0.4) { const e = Math.abs(skates.lean); G.audio?.loop?.('skate', { speed: v, edge: e, brake: skates.brake }); if (G.vfx?.ambient?.skate) G.vfx.ambient.skate(human.blade?.('L', edgeL) || null, human.blade?.('R', edgeR) || null, { speed: v, edge: skates.lean, brake: skates.brake }, dt); if ((e > 0.55 && v > 5) || (skates.brake > 0.4 && v > 1.5)) G.vfx?.ambient?.skatespray?.(pos, vel, skates.brake > 0.4 ? 0 : skates.lean, dt); }
+      if ((human.strokes || 0) !== pushes) { pushes = human.strokes; if (grounded) G.audio?.sfx('skate_push', { vol: 0.2 + 0.4 * skates.push }); } if (skates.brake > 0.5 !== scraped) { scraped = !scraped; if (scraped) G.audio?.sfx('skate_stop', { vol: Math.min(1, 0.2 + v / 12) }); }
+    } else human.update(dt); return true;
+  }
+  /** One frame on a polished floor that only knows straight on (js/core/slides.js). */
+  let polished = false; const off = () => { polished = false; human.setSkates?.(false); human.push = undefined; human.brake = 0; anim = ''; };
+  function flooring(dt, free, mag, wx, wz) {
+    const f = G.slides; if (!polished) { polished = true; if (skates.on) strap(false); if (board.on) { board.leave(); show(false); } gliding = false; human.setCloak?.(false); human.setSkates?.(true); human.push = 0; if (human.step !== undefined) human.step = 0; anim = ''; const r = human.root.rotation; r.x = r.z = 0; }
+    last.copy(pos); buffer = coyote = airT = hang = 0; const how = f.step(dt, pos, vel, free ? wx : 0, free ? wz : 0, free ? mag : 0); p.yaw = f.yaw; grounded = true; fromY = gy = pos.y; gv = 0; pace = f.speed; const r = human.root.rotation; r.y = lerpAngle(r.y, p.yaw, 1 - Math.exp(-16 * dt)); if (f.moving) G.audio?.loop?.('skate', { speed: f.speed, edge: 0, brake: 0 });
+    if (how === 'off') { off(); runout = 0.4; p.setAnim('walk'); } else p.setAnim('idle'); human.update(dt);
+  }
+  /** Through the ice: down you go, and up again on the last ground that held. The thumb has to come off, or point somewhere else, before it counts again: nobody goes straight back in. */
+  function sink(kind) { sunk = { t: 0, y: pos.y, kind, dark: false }; vel.set(0, 0, 0); gliding = false; if (skates.on) strap(false); runout = 0; anim = ''; p.setAnim('fall'); G.audio?.sfx('ice_break'); G.audio?.sfx('splash', { vol: 0.7 }); G.vfx?.ambient?.icebreak?.(pos, kind); G.vfx?.shake?.(0.08, 0.25); }
+  function sinking(dt, cam) {
+    const q = sunk; q.t += dt; const k = Math.min(1, q.t / 0.42); pos.y = q.y - 1.7 * k * k * (3 - 2 * k); grounded = false; human.update(dt); if (!q.dark && q.t > 0.26) { q.dark = true; G.ui?.fade?.(1, 0.16); } if (q.t < 0.52) return;
+    home(); thaw = { x: G.input.move.x, y: G.input.move.y, t: 1.6 }; cam.snap?.(p); G.ui?.fade?.(0, 0.45); if (human.durs?.shiver) p.setAnim('shiver'); G.bus.emit('ice', { what: 'through', kind: q.kind, k: 1 });
   }
   /** On to a wire, or off it. The rig (js/humans) hangs by its hands while setHook is on; whoever has no such pose yet holds the one of a jump. */
   function hook(got) {
@@ -100,24 +137,25 @@ export function createPlayer(G, human) {
   }
   const tmp = new THREE.Vector3();
   const p = {
-    human, pos, vel, board, /** The hook and the wire it hangs on: on, speed, way, brake, near, owned (js/core/wires.js). */ wire, grab, /** The storm kite: on, speed, lift, turn, dive, road, at, owned (js/core/kite.js). */ kite, yaw: 0, locked: false, get gliding() { return gliding; }, get grounded() { return grounded; }, get safe() { return safe; }, get stranded() { return grounded && !linked; },
-    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; caught = p.carried = null; trail.length = 0; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } wire.forget(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
+    human, pos, vel, board, /** On the ice: js/core/skates.js. */ skates, /** On a floor that only knows straight on. */ get polished() { return polished; }, /** Gone through it, for a moment. */ get sunk() { return !!sunk; }, /** The hook and the wire it hangs on: on, speed, way, brake, near, owned (js/core/wires.js). */ wire, grab, /** The storm kite: on, speed, lift, turn, dive, road, at, owned (js/core/kite.js). */ kite, yaw: 0, locked: false, get gliding() { return gliding; }, get grounded() { return grounded; }, get safe() { return safe; }, get stranded() { return grounded && !linked; },
+    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; caught = p.carried = null; trail.length = 0; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } wire.forget(); sunk = thaw = null; G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); runout = 0; skates.fresh(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
     face(target) { p.yaw = Math.atan2(target.x - pos.x, target.z - pos.z); },
     /** A battle is starting: the cloak comes off your back and you stand straight, even if you flew into it. Call what this returns once you are back where you were, and you carry on as before. */
-    fold() { if (kite.on) lift(false, 'battle'); if (wire.on) { wire.drop(); human.setHook?.(false); human.lean = human.brake = 0; } const flew = gliding, rode = board.on, kept = safe.clone(); gliding = false; human.setCloak?.(false); if (rode) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; return () => { safe.copy(kept); if (rode && !flew && board.runs()) ride(true); if (!flew) return; if (rode) { board.on = true; show(true); } gliding = flown = true; grounded = false; human.setCloak?.(true); anim = 'glide'; human.play('glide'); }; },
+    fold() { G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); if (kite.on) lift(false, 'battle'); if (wire.on) { wire.drop(); human.setHook?.(false); human.lean = human.brake = 0; } const flew = gliding, rode = board.on, kept = safe.clone(); gliding = false; human.setCloak?.(false); if (rode) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; return () => { safe.copy(kept); if (rode && !flew && board.runs()) ride(true); if (!flew) return; if (rode) { board.on = true; show(true); } gliding = flown = true; grounded = false; human.setCloak?.(true); anim = 'glide'; human.play('glide'); }; },
     /** Get off the board, if you are on it: somebody wants to talk. */
-    alight(why) { easing = 0; if (kite.on) { lift(false, why); vel.x = vel.z = 0; } if (wire.on) { vel.set(0, 0, 0); unhook(why); } if (board.on) { ride(false, why); runout = 0; } },
+    alight(why) { easing = 0; if (skates.on) { const v = Math.hypot(vel.x, vel.z); if (v > 3.5) vel.multiplyScalar(3.5 / v); } if (kite.on) { lift(false, why); vel.x = vel.z = 0; } if (wire.on) { vel.set(0, 0, 0); unhook(why); } if (board.on) { ride(false, why); runout = 0; } },
     /** On to the board and standing still, for a race: hold until let go(). */
-    hold: false, stand(plain) { if (!board.on && !plain) ride(true); vel.set(0, 0, 0); p.hold = true; }, letGo(push = 3.2) { p.hold = false; if (board.on) { vel.x = Math.sin(p.yaw) * push; vel.z = Math.cos(p.yaw) * push; } }, /** Slow down over a second, whatever the thumb does. */ ease() { easing = 1.2; },
+    hold: false, stand(plain) { if (plain === 'skate') strap(true, 'race'); else if (!board.on && !plain) ride(true); vel.set(0, 0, 0); p.hold = true; }, letGo(push = 3.2) { p.hold = false; if (skates.on) skates.yaw = p.yaw; if (board.on || skates.on) { vel.x = Math.sin(p.yaw) * push; vel.z = Math.cos(p.yaw) * push; } }, /** Slow down over a second, whatever the thumb does. */ ease() { easing = 1.2; },
     /** Walks there by yourself while a scene has hold of you (js/story), and then turns to `face`. */
     walkTo(q, face) { p.way = { x: q.x, z: q.z, t: 7, face }; },
     setAnim(n) { if (n !== anim) { anim = n; human.play(n); } },
     update(dt, cam) {
       if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
-      if (caught) return carrying(dt);
+      if (caught) return carrying(dt); if (sunk) return sinking(dt, cam);
       const inp = G.input, free = !p.locked;
       if (free) p.way = null; const go = p.way, gx = go ? go.x - pos.x : 0, gz = go ? go.z - pos.z : 0, gd = Math.hypot(gx, gz); if (go && (gd < 0.15 || (go.t -= dt) < 0)) { p.way = null; if (go.face) p.face(go.face); }
-      const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, mag = p.way ? Math.min(0.5, 0.2 + gd * 0.4) : Math.hypot(mx, my);
+      if (thaw && free) { const m = Math.hypot(inp.move.x, inp.move.y), was = Math.hypot(thaw.x, thaw.y); if (was < 0.12 || m < 0.2 || (thaw.t -= dt) < 0 || (inp.move.x * thaw.x + inp.move.y * thaw.y) / (m * was) < 0.75) thaw = null; }
+      const mx = free && !thaw ? inp.move.x : 0, my = free && !thaw ? inp.move.y : 0, mag = p.way ? Math.min(0.5, 0.2 + gd * 0.4) : Math.hypot(mx, my);
       const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
       const wx = p.way ? gx / gd * mag : -sy * my + cy * mx, wz = p.way ? gz / gd * mag : -cy * my - sy * mx; // camera looks along (-sin yaw, -cos yaw)
       if (wire.on) return sliding(dt, free, mag, wx, wz);
@@ -127,15 +165,18 @@ export function createPlayer(G, human) {
       // the slipboard: B, a tap on Shift, the left shoulder button, or its own button under the thumb. It wants good sand to start on; in the air it waits for the ground
       if (free && !wire.any && inp.hit('board') && board.owned) { if (board.on) { if (gliding) { board.leave(); show(false); } else ride(false, 'asked'); } else if (gliding && G.world.slick) { board.on = true; show(true); } else if (grounded && board.runs()) ride(true); else if (grounded && G.world.slick) G.bus.emit('board', { on: false, why: 'nosand' }); }
       if (board.on && !gliding && riding(dt, cam, free, mag, wx, wz)) return;
+      if (G.slides && !p.way && !p.scripted && (G.slides.on || G.slides.feel(pos, vel))) return void flooring(dt, free, mag, wx, wz);
+      // on ice you skate, if you have skates: no button. Whoever a scene moves about walks on them
+      const ice = G.world.ice ? skates.under() : null; if (!p.way && !p.scripted && !gliding && !board.on) { if (!skates.on && grounded && ice && skates.owned) strap(true, 'ice'); if (skates.on && skating(dt, free, mag, wx, wz, mx)) return; } const slip = ice && !skates.on && grounded && !gliding;
       // a light touch walks, a full push runs
-      swift = gliding ? Math.max(0, swift - (0.9 + swift * 0.22) * dt) : 0; runout -= dt; const push = Math.min(1, Math.max(0, (mag - 0.12) / 0.7)), ease = push * push * (3 - 2 * push), deep = soft * SOFT, speed = gliding ? GLIDE + swift : mag < 0.12 ? 0 : (inp.run ? 1.4 + (RUN - 1.4) * ease : WALK * Math.min(1, 0.5 + push)) * (1 - deep);
+      swift = gliding ? Math.max(0, swift - (0.9 + swift * 0.22) * dt) : 0; runout -= dt; const push = Math.min(1, Math.max(0, (mag - 0.12) / 0.7)), ease = push * push * (3 - 2 * push), deep = soft * SOFT, speed = gliding ? GLIDE + swift : mag < 0.12 ? 0 : (inp.run ? 1.4 + (RUN - 1.4) * ease : WALK * Math.min(1, 0.5 + push)) * (1 - deep) * (slip ? SHOES : 1);
       const ox = vel.x, oz = vel.z, was0 = Math.hypot(ox, oz), dirX = mag ? wx / mag : 0, dirZ = mag ? wz / mag : 0;
       if (wire.aimed > 0 && !grounded && !gliding) { /* a leap that is bent towards a wire: it gets there */ }
       else if (gliding) {
         const k = 1 - Math.exp(-3.2 * dt), fx = mag ? wx * speed : Math.sin(p.yaw) * (5 + swift), fz = mag ? wz * speed : Math.cos(p.yaw) * (5 + swift); vel.x += (fx - vel.x) * k; vel.z += (fz - vel.z) * k;
       } else { // weight: build up, dig in to stop, brake hard before turning back
         const tx = dirX * speed, tz = dirZ * speed, dx = tx - ox, dz = tz - oz, d = Math.hypot(dx, dz), back = mag > 0.12 && was0 > 3.6 && ox * dirX + oz * dirZ < -0.2 * was0;
-        if (back && grounded && skid <= 0) { skid = 0.3; G.vfx?.ambient?.dust?.(pos, 5); } const a = runout > 0 ? 11 : grounded ? (back ? 46 : speed ? 30 : 38) : 15, st = d > 1e-5 ? Math.min(1, a * dt / d) : 0; vel.x += dx * st; vel.z += dz * st;
+        if (back && grounded && skid <= 0) { skid = 0.3; G.vfx?.ambient?.dust?.(pos, 5); } const a = slip ? (speed ? 8 : 5) : runout > 0 ? 11 : grounded ? (back ? 46 : speed ? 30 : 38) : 15, st = d > 1e-5 ? Math.min(1, a * dt / d) : 0; vel.x += dx * st; vel.z += dz * st;
       }
       skid -= dt; const yaw0 = p.yaw; if (mag > 0.05) p.yaw = lerpAngle(p.yaw, Math.atan2(wx, wz), 1 - Math.exp(-(gliding ? 4 : grounded ? 12 : 6) * dt));
       buffer = free && inp.hit('jump') && !opened ? 0.14 : buffer - dt; opened = false; coyote = grounded ? 0.12 : coyote - dt;
@@ -161,6 +202,7 @@ export function createPlayer(G, human) {
         footing(g, was, dt); soft = G.world.slick ? Math.max(0, G.world.slick(pos.x, pos.z) - 0.5) * 2 : 0;
         if (soar) { if (board.runs()) { board.catch(p.yaw, -impact); show(true); human.play('idle'); anim = 'idle'; grounded = false; airT = 0.3; } else { board.leave(); show(false); } }      // out of the glide and straight on over the sand
       } else { airT += dt; if (gliding) flown = true; }
+      if (ice && grounded && !p.way) { const k = skates.bear(dt, free && !p.scripted); if (k) return sink(k); }
       if (g.water && !gliding || wander(dt)) { rescue(); if (caught || kite.on) return void human.update(dt); }
       if (free && !p.scripted && wire.any) { const got = wire.feel(dt, { grounded, gliding, hx: mag ? wx / mag : 0, hz: mag ? wz / mag : 0 }); if (got) { hook(got); return void human.update(dt); } }
       // held in a cleft of the cliff: not standing, yet a second later no further on
@@ -212,11 +254,13 @@ export function createFollowCam(G) {
       c.yaw -= G.input.look.x * sens; c.pitch = THREE.MathUtils.clamp(c.pitch + G.input.look.y * sens, -0.35, 1.15);
       if (G.input.zoom) { dist = THREE.MathUtils.clamp(dist + G.input.zoom * 0.7, 3, 10); G.input.zoom = 0; }
       // drift behind the hero while running so one-thumb play on a phone still works
-      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, hung = !!p.wire?.on, flies = !!p.kite?.on; if (!hung) aside = 0; patience = G.input.look.x ? 1.2 : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
+      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, blades = !!p.skates?.on, hung = !!p.wire?.on, flies = !!p.kite?.on; if (!hung) aside = 0; patience = G.input.look.x ? 1.2 : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : blades ? THREE.MathUtils.smoothstep(v, 4, 12) * 0.8 : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
       let lift = 0; if (rides) { // down a dune the lens rides high enough to see over the sand behind you, and up one it stays low
         lift = THREE.MathUtils.clamp(-p.board.ahead * 0.34, -0.14, 0.26); const far = dist * (cam.aspect < 1 ? 1.25 : 1) * (1 + 0.22 * rush); for (const k of [0.35, 0.7, 1]) lift = Math.max(lift, Math.atan2(G.world.heightAt(p.pos.x + Math.sin(c.yaw) * far * k, p.pos.z + Math.cos(c.yaw) * far * k) + 0.9 - p.pos.y - 1.4, far * k) - c.pitch); lift = Math.min(lift, 1 - c.pitch);
       }
       if (rides) { if (v > 1.5 && patience <= 0) c.yaw = lerpAngle(c.yaw, Math.atan2(p.vel.x, p.vel.z) + Math.PI, 1 - Math.exp(-(1 + v * 0.115) * dt)); }      // on the board it swings in behind by itself, whatever you steer with, unless you are looking about
+      else if (p.polished) { c.yaw = lerpAngle(c.yaw, Math.round(c.yaw / (Math.PI / 2)) * (Math.PI / 2), patience <= 0 ? 1 - Math.exp(-3 * dt) : 0); lift = Math.max(0, 0.8 - c.pitch); }      // from above, and square to the floor: it is a map, and you have to read it
+      else if (blades) { if (v > 1.2 && patience <= 0) c.yaw = lerpAngle(c.yaw, Math.atan2(p.vel.x, p.vel.z) + Math.PI, 1 - Math.exp(-(0.7 + v * 0.1) * (1 - 0.85 * p.skates.brake) * dt)); lift = 0.12 * rush; }      // behind the skater, a little higher the faster it goes: the colour of the ice ahead is what you have to see
       else if (hung) { // beside the wire, never on it: a rope that runs into the lens hides everything. Over whichever shoulder there is more room
         const way = p.wire.yaw + Math.PI; if (!aside) { let most = -1; for (const s of [Math.abs(Math.atan2(Math.sin(c.yaw - way), Math.cos(c.yaw - way))) > 0.05 ? Math.sign(Math.sin(c.yaw - way)) : 1, 0]) { const k = s || -aside_, a = way + k * ASIDE, far = dist * (cam.aspect < 1 ? 1.25 : 1); aside_ = k; edge.copy(p.pos).y += 1.4; want.set(edge.x + Math.sin(a) * far * 0.96, edge.y + far * 0.28, edge.z + Math.cos(a) * far * 0.96); const d = G.world.raycastCamera ? G.world.raycastCamera(edge, want) : far; if (d > most + 0.6) { most = d; aside = k; } } }
         if (patience <= 0 && G.input.move.y > -0.3) c.yaw = lerpAngle(c.yaw, way + aside * ASIDE, 1 - Math.exp(-(1.3 + v * 0.09) * dt)); }      // and on a wire, unless you are holding back
@@ -226,7 +270,7 @@ export function createFollowCam(G) {
       const portrait = cam.aspect < 1 ? 1.25 : 1;
       want.copy(p.pos).y += 1.4 + (p.human.step || 0); look.lerp(want, 1 - Math.exp(-(14 + 6 * rush) * dt)); const pitch = Math.min(1.2, c.pitch + tilt);
       dir.set(Math.sin(c.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(c.yaw) * Math.cos(pitch));
-      const full = dist * portrait * (flies ? 1.4 + 0.2 * rush : p.gliding ? 1.25 : 1 + 0.22 * rush); want.copy(look).addScaledVector(dir, full);
+      const full = dist * portrait * (p.polished ? 1.5 : flies ? 1.4 + 0.2 * rush : p.gliding ? 1.25 : 1 + 0.22 * rush); want.copy(look).addScaledVector(dir, full);
       const hit = G.world.raycastCamera ? Math.min(full, G.world.raycastCamera(look, want)) : full;
       // feel a shoulder's width to either side as well, so eaves and rock faces beside the lens do not swallow the picture
       // (one side a frame is plenty)

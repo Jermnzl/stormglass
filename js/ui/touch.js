@@ -15,7 +15,8 @@ export function createTouch(kit) {
   // What your feet or your hands can catch from here: the slipboard on soft sand, the wire-hook near a wire. One place for both, because no land has both. On or off at a glance: slate and "Ride" while you
   // walk, brass and "Get off" while you ride, with the rim filling up as you gather speed. One press for both as well ('board'), as on the keys: js/core/board.js and js/core/wires.js hear it.
   const RIDES = {
-    board: { icon: 'board', of: (p) => p.board, near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25, on: 'Ride', off: 'Get off', tells: ['Ride the slipboard', 'Get off the slipboard'], top: 14, seen: 'rode', hint: 'board' },
+    board: { icon: 'board', of: (p) => (G.world?.sledge ? null : p.board), near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25, on: 'Ride', off: 'Get off', tells: ['Ride the slipboard', 'Get off the slipboard'], top: 14, seen: 'rode', hint: 'board' },
+    sledge: { icon: 'sledge', of: (p) => (G.world?.sledge ? p.board : null), near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25 && !p.skates?.on, on: 'Ride', off: 'Get off', tells: ['Ride the sledge', 'Get off the sledge'], top: 18, seen: 'rode', hint: 'ride' },
     hook: { icon: 'wirehook', of: (p) => p.wire, near: (p) => !!p.wire.near, on: 'Hook on', off: 'Let go', tells: ['Hook on to the wire', 'Let go of the wire'], top: 13, seen: 'hooked', hint: 'hook' },
   };
   let kind = 'board'; const board = btn('board', 'board', 'Slipboard', () => G.input?.tap('board')), say = h('b', 'Ride'); board.append(say); board.setAttribute('aria-pressed', 'false');

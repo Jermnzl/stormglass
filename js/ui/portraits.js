@@ -42,7 +42,7 @@ export function createPortraits(G) {
       const ends = at.map((l) => { l.sort((p, q) => p[0] - q[0]); let s = 0, lo = l[0][0], hi = l.at(-1)[0], in_ = false; for (const [x, w] of l) { s += w; if (!in_ && s > all * 0.015) { lo = x; in_ = true; } if (s > all * 0.985) { hi = x; break; } } const pad = (hi - lo) * 0.08; return [lo - pad, hi + pad]; }), big = (q) => Math.max(q.max.y - q.min.y, Math.hypot(q.max.x - q.min.x, q.max.z - q.min.z) * 0.78), body = new T.Box3(new T.Vector3(...ends.map((e) => e[0])), new T.Vector3(...ends.map((e) => e[1])));
       if (big(box) > big(body) * 1.35) box.copy(body);
     }
-    const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()), d = Math.max(s.y, Math.hypot(s.x, s.z) * 0.78) / (2 * Math.tan((cam.fov * Math.PI) / 360)) * 1.12;
+    const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()), d = Math.max(s.y, Math.hypot(s.x, s.z) * 0.78) / (2 * Math.tan((cam.fov * Math.PI) / 360)) * 1.2;
     cam.position.set(c.x + d * 0.5, c.y + d * 0.2, c.z + d * 0.86); cam.lookAt(c);
   };
   const frameHead = (o, cam, T) => {
@@ -80,8 +80,8 @@ export function createPortraits(G) {
     /** The same, to be tapped: then you hear it. key: how it looks (lookOf). */
     voiced(id, key = id) { return h('button.heard', { 'aria-label': 'Hear its voice', title: 'Hear its voice', onclick: () => G.audio?.cry?.(id) }, this.omen(key), h('span.ear', { svg: icon('voice') })); },
     person(who, { look = G.state?.look || 'A' } = {}) {
-      const c = CAST[who] || CAST.hero;
-      return fit(h('span.pic.person', { 'aria-hidden': true, style: { '--c': c.colour } }), head(who, dressed(who, look)), mark(stamp(CAST[who] ? stampOf(who) : c.stamp, c.colour)));
+      const c = CAST[who] || CAST.hero, [body, as] = c.as || [who, dressed(who, look)];
+      return fit(h('span.pic.person', { 'aria-hidden': true, style: { '--c': c.colour } }), head(body, as), mark(stamp(CAST[who] ? stampOf(who) : c.stamp, c.colour)));
     },
     /** Paint a model somebody else has built, while the loading screen is up. It is given back as it was. */
     async prime(kind, id, model, look = model.look_ || 'A') { const key = kind === 'omen' ? 'o:' + id : faceKey(id, look); if (!cache.has(key)) keep(key, paint(key, () => model, kind === 'omen' ? frameOmen : frameHead, 256, true)); await cache.get(key); if (id === 'hero') await get(head('hero', look === 'A' ? 'B' : 'A'), true); return cache.get(key); },

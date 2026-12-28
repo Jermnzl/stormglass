@@ -25,7 +25,7 @@ const TALL = 1.7;                                                               
  *  head and the tower; the wide ones further out over the gap, so that they fit. */
 const WINGS = { gullrag: [1.15, 0.46], nettlewick: [0.75, 0.45], kitelet: [0.7, 0.45], kitewyrm: [2.1, 0.95], tesserwing: [2.3, 1.0], shroudsail: [3.5, 1.05], halcyr: [9.4, 2.9], shrinewing: [3, 0.95], redactyl: [3.4, 1], petrelic: [0.8, 0.45], archaeopetrel: [4.6, 1.2], palimpseer: [2.6, 0.95], mizzle: [1.1, 0.4], cumulorca: [7, 1.500], errata: [0.8, 0.4], somebodkin: [1.5, 1], forgetmeknot: [0.6, 0.35] };
 /** Too tall for the end of a causeway. One of the others in the party stands there; if there is nobody else, they come at the height of a tall person. */
-const GIANTS = ['thundermoor', 'steepletide', 'grimforge', 'aeonstead', 'glarion', 'cairnwright', 'hullwarden', 'wickerwhelm', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'strikewood', 'plinthwalker', 'aurorochs', 'saltmother'], ROOM = 1.7;
+const GIANTS = ['thundermoor', 'steepletide', 'grimforge', 'aeonstead', 'glarion', 'cairnwright', 'hullwarden', 'wickerwhelm', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'strikewood', 'plinthwalker', 'aurorochs', 'saltmother', 'avalanthus', 'tuskboggan', 'narwhorl', 'yakkordion', 'beaconifer', 'slumberg', 'kettlewind'], ROOM = 1.7;
 /** How far round somebody turns toward their person, where the usual profile would show only an edge: paper, glass and spread wings show their faces instead (radians). */
 const FACE = { kitelet: 2.1, mirrikin: 2.15, nettlewick: 2.2, gullrag: 1.9, tesserwing: 2.2, shroudsail: 2.2, halcyr: 0.8, kitewyrm: 1.5, shrinewing: 2.2, redactyl: 2 };
 export const STRIKE = 0.5;
@@ -46,20 +46,22 @@ function mend(w, group) {
   return f.build(like.material).flatMap((c) => [c.mesh, c.hull]).filter(Boolean).map((o) => { group.add(o); o.updateMatrixWorld(true); return o; });
 }
 /** What changes from one region to the next. at: where they stand, and the way across which they may step aside; high: a height to look down for the ground from; room: how far back the lens may go;
- *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; stones(world, group): stones of our own; where there are any, feet are set on the rock as it is drawn; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more; rain(flags): it comes down instead of past; menu(marks): this place's own say in where things stand on the page; asleep(flags): the two of them are, until a new journey is signed */
+ *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; stones(world, group): stones of our own; where there are any, feet are set on the rock as it is drawn; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more; sound(flags): what is heard instead; rain(flags): it comes down instead of past; menu(marks): this place's own say in where things stand on the page; asleep(flags): the two of them are, until a new journey is signed */
 const ISLE = { at: { x: DECK.x + DECK.ux * DECK.s, z: DECK.z + DECK.uz * DECK.s, ux: DECK.ux, uz: DECK.uz }, high: 18.4, room: 3.95, tower: TOWER, tip: TIP, heart: TIP, hour: 18.2, own: true, sea: true, bird: true, spray: 0xdff3ee, mate: 'drumlin', stones: mend, lamp: (f) => (f.forgot ? { y: 41.8, colour: 0xffd68f } : null), calm: (f) => !!f.forgot };
 export const createTitleScene = (G, tools) => createScene(G, tools, ISLE);
-export function createScene(G, { makeHuman, makeOmen }, SET) {
+/** SETS: one of them, or (flags) => the one for this journey. */
+export function createScene(G, { makeHuman, makeOmen }, SETS) {
+  const choose = (f) => (typeof SETS === 'function' ? SETS(f) : SETS); let SET = choose({});
   let S = null; const cam = G.camera, v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color(), tint = {};
   for (const k in DUSK) tint[k] = [DUSK, DARK, CALM].map((p) => new THREE.Color(p[k]));
   const still = () => calm(), soft = () => calm() || !!G.state.settings.reduceFlash;
 
   /* ---------------------------------------------------------------- building */
   function open({ save = null } = {}) {
-    if (S) close(); const w = G.world, P = w.points, find = (n) => w.group.getObjectByName(n), group = new THREE.Group(), { x, z } = SET.at, flags = save?.flags || {}, lamp = SET.lamp(flags); group.name = 'title';
+    if (S) close(); SET = choose(save?.flags || {}); const w = G.world, P = w.points, find = (n) => w.group.getObjectByName(n), group = new THREE.Group(), { x, z } = SET.at, flags = save?.flags || {}, lamp = SET.lamp(flags); group.name = 'title';
     const F = new THREE.Vector3(SET.tower[0] - x, 0, SET.tower[1] - z), far = F.length(); F.normalize();
     S = { t: 0, group, F, R: new THREE.Vector3(-F.z, 0, F.x), far, tower: new THREE.Vector3(SET.tower[0], SET.heart, SET.tower[1]), foot: new THREE.Vector3(x, 17, z), yaw: Math.atan2(F.x, F.z), people: {}, tails: {}, mate: null, look: save?.look === 'B' ? 'B' : 'A', pick: null,
-      lamp: lamp && makeLamp(lamp.colour), calm: SET.calm(flags), rain: !!SET.rain?.(flags), doze: SET.asleep?.(flags) ? 1 : 0, beam: find('beam'), page: 'menu', k: 0, marks: {}, wind: 1, gust: 1, whip: 0, flash: 0, far1: 0, next: 0.35, sheet: 2.4, hits: 0, rings: [], bolt: null, plume: null, spray: null, bird: null, out: -1, charge: -1,
+      lamp: lamp && makeLamp(lamp.colour), calm: SET.calm(flags), rain: !!SET.rain?.(flags), doze: SET.asleep?.(flags) ? 1 : 0, beam: find('beam'), sound: SET.sound?.(flags) || 'bells', page: 'menu', k: 0, marks: {}, wind: 1, gust: 1, whip: 0, flash: 0, far1: 0, next: 0.35, sheet: 2.4, hits: 0, rings: [], bolt: null, plume: null, spray: null, bird: null, out: -1, charge: -1,
       sky: find('sky')?.material.uniforms, sea: find('sea')?.material.uniforms, sun: w.group.children.find((o) => o.isDirectionalLight), hemi: w.group.children.find((o) => o.isHemisphereLight), hidden: [find('updrafts'), find('shaft')].filter(Boolean) };
     for (const o of S.hidden) o.visible = false; w.props?.setCollectiblesVisible?.(false); S.shard = P.shards.findIndex((q) => Math.hypot(q.x - x, q.z - z) < 3); if (S.shard >= 0) w.props?.setShard?.(S.shard, false);   // one hangs just where they stand
     if (SET.stones) { S.stones = SET.stones(w, group); S.rock = feel(w, x, z); } person(S.look); const party = save?.party || [], mate = party.find((m) => !GIANTS.includes(m.id)) || party[0]; beside(mate ? lookOf(mate) : SET.mate);
@@ -232,7 +234,7 @@ export function createScene(G, { makeHuman, makeOmen }, SET) {
     } else if (d.t >= d.len) { d.t = -20 - Math.random() * 14; d.way = -d.way; }
   }
   function hit() {
-    S.hits++; if (S.lamp) S.pulse = 1; if (S.calm) { S.rings.push([1.4, () => G.audio?.sfx('bells', { vol: 0.16 })]); return; }          // nothing strikes a lit lamp: it answers instead
+    S.hits++; if (S.lamp) S.pulse = 1; if (S.calm) { S.rings.push([1.4, () => G.audio?.sfx(S.sound, { vol: 0.16 })]); return; }          // nothing strikes a lit lamp: it answers instead
     S.flash = soft() ? 0.35 : 1; const B = show(S.tower, [0, 0]), from = S.marks.menu?.from; S.bolt.draw(from ? [from[0] * 2 - 1, 1 - from[1] * 2] : [B[0] + 0.5, 1.2], B, cam.aspect); S.sky?.uBolt?.value?.set?.(0.035, Math.random()); S.far1 = 0.6;
     S.rings.push([0.35, () => { S.whip = 1; }], [0.85, () => { G.audio?.sfx('thunder', { vol: 0.55 }); if (S.hits % 2 && S.page === 'menu') { S.mate?.play('happy'); if (S.mate) G.audio?.cry(S.mate.id, { vol: 0.3 }); } }], [2.3, () => G.audio?.sfx('bells', { vol: 0.16 })]);
   }

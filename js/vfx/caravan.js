@@ -9,19 +9,12 @@
 import * as THREE from 'three';
 import { toon, addOutline, mergeColored, xf } from '../core/toon.js';
 import { makeHuman } from '../humans/index.js';
+import { afar } from '../core/refine.js';
 
 const ADULTS = 18, KIDS = 22, ALL = ADULTS + KIDS, CARTS = 5, PI = Math.PI, S = Math.sin, C = Math.cos;
 const SAIL = [0xf1e2c0, 0xe2a27a, 0xcfe0d6, 0xf0cf86, 0xe6c0b4];
 const lathe = (p, n = 9) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n), ball = (r, a = 8, b = 6) => new THREE.SphereGeometry(r, a, b), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Color(), rnd = (i, k = 0) => { const v = S(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-
-/** The same body from far off: points that share a seven-centimetre box and a colour become one, and whatever that leaves without a surface goes. Same buffers, shorter list. */
-function coarse(g, cell = 0.07) {
-  const p = g.attributes.position, c = g.attributes.color, at = new Map(), to = new Uint32Array(p.count), idx = g.index, out = [], q = (v) => Math.round(v / cell);
-  for (let i = 0; i < p.count; i++) { const k = [q(p.getX(i)), q(p.getY(i)), q(p.getZ(i)), ...(c ? [c.getX(i), c.getY(i), c.getZ(i)].map((v) => Math.round(v * 5)) : [])].join(); if (!at.has(k)) at.set(k, i); to[i] = at.get(k); }
-  for (let i = 0, n = idx ? idx.count : p.count; i < n; i += 3) { const [a, b, d] = [0, 1, 2].map((e) => to[idx ? idx.getX(i + e) : i + e]); if (a !== b && b !== d && a !== d) out.push(a, b, d); }
-  const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(out); n.boundingSphere = g.boundingSphere; return n;
-}
 
 export function createCaravan(G) {
   const group = new THREE.Group(); group.name = 'caravan'; group.visible = false; const mat = () => toon(0xffffff, { vertexColors: true }), many = (geo, n, ink = 1.6) => { const m = new THREE.InstancedMesh(geo, mat(), n); m.frustumCulled = false; m.castShadow = true; if (ink) addOutline(m, ink); group.add(m); return m; };
@@ -29,7 +22,7 @@ export function createCaravan(G) {
   // ---- people: a woman, a man and a child (js/humans/cast2.js), each in three sets of colours, and each of those drawn as many times as there are places for. Real people, who walk and breathe, but only one set of bones for all who look the same
   const troop = (id, look, n, late) => {
     const r = makeHuman(id, { look, quality: 'low' }); for (let i = 0; i < late; i++) r.update(0.05); const list = []; r.root.updateMatrixWorld(true);
-    r.root.traverse((o) => { if (!o.isMesh) return; for (const far of o.material.side === THREE.BackSide ? [false] : [false, true]) { const m = new THREE.InstancedMesh(far ? coarse(o.geometry) : o.geometry, o.material, n); m.far = far; m.frustumCulled = false; m.renderOrder = o.renderOrder; if (o.isSkinnedMesh) Object.assign(m, { isSkinnedMesh: true, bindMode: 'attached', skeleton: o.skeleton, bindMatrix: o.bindMatrix, bindMatrixInverse: new THREE.Matrix4() }); m.of = o; m.ink = o.material.side === THREE.BackSide; group.add(m); list.push(m); } });
+    r.root.traverse((o) => { if (!o.isMesh) return; for (const far of o.material.side === THREE.BackSide ? [false] : [false, true]) { const m = new THREE.InstancedMesh(far ? afar(o.geometry, 0.07) : o.geometry, o.material, n); m.far = far; m.frustumCulled = false; m.renderOrder = o.renderOrder; if (o.isSkinnedMesh) Object.assign(m, { isSkinnedMesh: true, bindMode: 'attached', skeleton: o.skeleton, bindMatrix: o.bindMatrix, bindMatrixInverse: new THREE.Matrix4() }); m.of = o; m.ink = o.material.side === THREE.BackSide; group.add(m); list.push(m); } });
     return { r, list, n, who: [], late: 0 };
   };
   const troops = [...['A', 'B', 'C'].flatMap((l, i) => [troop('wayfarer', l, 3, 9 + i * 14), troop('drover', l, 3, 16 + i * 11)]), troop('pupil', 'A', 1, 5), ...['A', 'B', 'C'].map((l, i) => troop('pupil', l, 7, 12 + i * 17)), troop('wayfarer', 'D', 1, 3)], SMALL = 6, DRIVER = 10;

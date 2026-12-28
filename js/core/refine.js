@@ -31,14 +31,23 @@ const write = (d, sphere) => {
   const n = d.at.position.a.length / 3; g.setIndex(new THREE.BufferAttribute(new (n > 65535 ? Uint32Array : Uint16Array)(d.ix), 1)); g.boundingSphere = sphere?.clone() || null; return g;
 };
 
-/** What a finished model throws on the ground is the shadow of the plain shape it was rounded from: about half the triangles, and nobody can tell. The plain triangles lie behind the rounded ones in the same list. */
-function shaded(g, plain) {
+/** The same surface from further off: points that share a box `cell` metres wide (and more or less a colour: C) become one, and whatever that leaves without a surface goes. ix, P: the list of corners and where the points are. Returns a shorter list. */
+function rough(ix, P, cell, C = null) {
+  const T = new Tally(ix.length >> 2), n = P.length / 3, to = new Int32Array(n).fill(-1), first = [], out = [], q = (v) => Math.round(v / cell) + 512, own = (i) => { if (to[i] >= 0) return to[i]; const k = T.of(q(P[i * 3]) * 1024 + q(P[i * 3 + 1]), q(P[i * 3 + 2]), C ? Math.round(C[i * 3] * 5) * 36 + Math.round(C[i * 3 + 1] * 5) * 6 + Math.round(C[i * 3 + 2] * 5) : 0); return (to[i] = first[k] ??= i); };
+  for (let i = 0; i < ix.length; i += 3) { const a = own(ix[i]), b = own(ix[i + 1]), c = own(ix[i + 2]); if (a !== b && b !== c && a !== c) out.push(a, b, c); } return out;
+}
+/** A geometry as seen from afar: same buffers, shorter list. */
+export function afar(g, cell) {
+  const { position: p, color: c } = g.attributes, all = g.index.array, ix = rough(all.subarray(0, Math.min(all.length, g.drawRange.count)), p.array, cell, c?.itemSize === 3 ? c.array : null), n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new all.constructor(ix), 1)); n.boundingSphere = g.boundingSphere; return n;
+}
+/** What a finished model throws on the ground is the shadow of the plain shape it was rounded from, with everything smaller than a hand left out: a quarter of the triangles, and nobody can tell. Those triangles lie behind the rounded ones in the same list. */
+export function shaded(g, plain) {
   const n = g.index.count; if (plain.length >= n) return g; const T = g.index.array.constructor, all = new T(n + plain.length); all.set(g.index.array); all.set(plain, n); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, n); g.userData.shade = [n, plain.length]; return g;
 }
 function byShade(r, o, c, sc, g) { const s = g.userData.shade; if (s) g.setDrawRange(s[0], s[1]); }
 function byLight(r, o, c, sc, g) { const s = g.userData.shade; if (s) g.setDrawRange(0, s[0]); }
 /** Which edges deserve a midpoint, and exactly where it goes. Shared by the surface and its ink hull so they never part. */
-function plan(d, h, near, map, fine, weld) {
+function plan(d, h, near, map, fine, weld, coarse = 1) {
   const P = d.at.position.a, N = d.at.normal.a, K = ident(weld, d), ix = d.ix, E = new Tally(ix.length), cap = ix.length, ea = new Int32Array(cap), eb = new Int32Array(cap), count = new Uint16Array(cap), hard = new Uint8Array(cap);
   const dot = (i, j) => N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2];
   for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) {
@@ -47,7 +56,7 @@ function plan(d, h, near, map, fine, weld) {
   }
   const many = weld.n, rims = new Uint16Array(many), rim0 = new Int32Array(many), rim1 = new Int32Array(many), push = (k, v) => { const c = rims[k]++; if (c === 0) rim0[k] = v; else if (c === 1) rim1[k] = v; };
   for (let e = 0; e < E.n; e++) if (hard[e] || count[e] !== 2) { hard[e] = 1; push(K[ea[e]], eb[e]); push(K[eb[e]], ea[e]); }
-  const min = h * (fine ? .016 : .03), bend = Math.cos(fine ? .16 : .24), A = [0, 0, 0], B = [0, 0, 0], x = [0, 0, 0], y = [0, 0, 0], off = [0, 0, 0];
+  const min = h * (fine ? .016 : .03) * coarse, bend = Math.cos(fine ? .16 : .24), A = [0, 0, 0], B = [0, 0, 0], x = [0, 0, 0], y = [0, 0, 0], off = [0, 0, 0];
   const tangent = (v, from, to, out) => { // direction of a rim curve through v, pointing from -> to; false at a corner
     const kv = K[v]; if (rims[kv] !== 2) return false; const l0 = rim0[kv], l1 = rim1[kv], o = K[l0] === K[from === v ? to : from] ? l1 : l0, p = from === v ? o : from, q = from === v ? to : o; let u = 0, w = 0, c = 0;
     for (let i = 0; i < 3; i++) { x[i] = P[v * 3 + i] - P[p * 3 + i]; y[i] = P[q * 3 + i] - P[v * 3 + i]; u += x[i] * x[i]; w += y[i] * y[i]; } u = Math.sqrt(u) || 1; w = Math.sqrt(w) || 1; for (let i = 0; i < 3; i++) c += x[i] * y[i] / u / w;
@@ -129,7 +138,7 @@ function tinted(mat) {
   let m = inks.get(mat); if (m) return m; m = mat.clone(); m.color.set(0xffffff); m.vertexColors = true; m.onBeforeCompile = mat.onBeforeCompile; const k = mat.customProgramCacheKey; m.customProgramCacheKey = () => k.call(mat) + '-tint'; inks.set(mat, m); return m;
 }
 /** Finish a rig in place. `name` must be unique per look; results are kept, so later copies cost nothing.
- *  lite: paint and tint only, for crowds and creatures seen from afar. */
+ *  rig.coarse: 2 leaves alone every edge up to twice as long as usual, for a big body made of very many small pieces. lite: paint and tint only, for crowds and creatures seen from afar. */
 export function polish(rig, name, quality = 'med', lite = false) {
   const lit = [], hull = [], art = []; rig.root.updateMatrixWorld(true);
   rig.root.traverse((o) => { if (!o.isMesh) return; if (o.isSkinnedMesh && o.userData.isOutline) hull.push(o); else if (o.isSkinnedMesh && o.material.isMeshToonMaterial && !o.material.transparent && o.geometry.attributes.color?.itemSize === 3) lit.push(o); else if (o.material.isMeshBasicMaterial || !o.isSkinnedMesh) art.push(o); });
@@ -140,11 +149,11 @@ export function polish(rig, name, quality = 'med', lite = false) {
       const c = h * .022, spots = new Tally(1 << 14), bases = new Tally(4096), cell = (x) => (x / c + 512) | 0, v = new THREE.Vector3(), inv = rig.root.matrixWorld.clone().invert();
       for (const m of art) { const p = m.geometry.attributes.position; if (!p || p.usage !== THREE.StaticDrawUsage) continue; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (!m.isSkinnedMesh) v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); const had = bases.n; if (bases.of(cell(v.x), cell(v.y), cell(v.z)) !== had) continue; for (let q = 0; q < 27; q++) spots.of(cell(v.x + (q % 3 - 1) * c), cell(v.y + (((q / 3) | 0) % 3 - 1) * c), cell(v.z + (((q / 9) | 0) - 1) * c)); } }
       const near = (x, y, z) => spots.has(cell(x), cell(y), cell(z)) >= 0, map = new Tally(1 << 13); map.p = new Float64Array(3 * L.reduce((n, d) => n + d.ix.length, 0));
-      for (const d of L) plan(d, h, near, map, quality === 'high', weld); if (map.n) for (const d of [...L, ...H]) split(d, map, weld);
+      for (const d of L) plan(d, h, near, map, quality === 'high', weld, rig.coarse); if (map.n) for (const d of [...L, ...H]) split(d, map, weld);
     }
     const tint = paint(L, h, id, weld);
     for (const d of H) { const K = ident(weld, d), n = K.length, a = new Float32Array(n * 3), ink = [INK.r, INK.g, INK.b]; for (let i = 0; i < n; i++) { const t = K[i], own = tint.known[t]; for (let k = 0; k < 3; k++) a[i * 3 + k] = own ? ink[k] * .55 + tint.tint[t * 3 + k] * .12 : ink[k]; } d.at.color = { a, n: 3, T: Float32Array }; }
-    set = { lit: L.map((d, i) => shaded(write(d, lit[i].geometry.boundingSphere), first[i])), hull: H.map((d, i) => write(d, hull[i].geometry.boundingSphere)) }; done.set(tag, set);
+    set = { lit: L.map((d, i) => shaded(write(d, lit[i].geometry.boundingSphere), rough(first[i], d.at.position.a, h * .03))), hull: H.map((d, i) => write(d, hull[i].geometry.boundingSphere)) }; done.set(tag, set);
   }
   lit.forEach((m, i) => { m.geometry = set.lit[i]; m.onBeforeShadow = byShade; m.onAfterShadow = byLight; castMaterial(m.material); }); hull.forEach((m, i) => { m.geometry = set.hull[i]; m.material = tinted(m.material); });
   return rig;

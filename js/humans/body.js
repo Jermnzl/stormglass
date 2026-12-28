@@ -1,7 +1,7 @@
 // Garments, hair and anatomy built on the kit. Every helper only adds coloured, weighted surfaces to one Sculpt.
 import * as THREE from 'three';
 import { V, sm, lerp, D, Sculpt, at, table } from './kit.js';
-import { Head, Face } from './face.js';
+import { Head, Face, SIDE_ON } from './face.js';
 
 const SIDES = [['L', 1], ['R', -1]], TAU = Math.PI * 2, UP = V(0, 1, 0);
 /** Darker (k < 1, a touch cooler or warmer) or lighter (k > 1) version of a colour, keeping it as rich as it was. */
@@ -106,12 +106,12 @@ export class Body {
   // ------------------------------------------------------------ body
   /** rows [t, rx, rz, cz]; t 0 = hip joint, 1 = neck base */
   torso(rows, o = {}) { this.s.stack(rows.map(([t, a, b, c]) => [this.y(t), a, b, c || 0]), { n: 12, w: this.wTorso, sq: 0.92, cap: [0, 1], ...o }); return this; }
-  neck(r = 0.046, col = shade(this.skin, 0.82)) { const d = this.d; this.s.tube([[0, d.neckY - 0.045, -0.018], [0, d.neckY + 0.02, d.headZ * 0.3 - 0.012], [0, d.chin + 0.05, d.headZ - 0.012]], [r * 1.25, r, r * 0.95], { n: 8, w: this.wTorso, col, cap: [0, 0], ink: false }); return this; }
+  neck(r = 0.046, col = shade(this.skin, 0.82)) { const d = this.d; this.s.tube([[0, d.neckY - 0.045, -0.018], [0, d.neckY + 0.02, d.headZ * 0.3 - 0.012], [0, d.chin + 0.05, d.headZ - 0.014], [0, d.chin + 0.1, d.headZ - 0.026]], [r * 1.25, r, r, r * 1.06], { n: 10, w: this.wTorso, col, cap: [0, 0], ink: false }); return this; }
   /** brow: height where the shadow of the hair starts (1 = none), a number or a function of azimuth in degrees; bare: model the back of the skull too (no hair cap over it) */
   headShape({ nose = 0.03, ears = true, brow = 0.66, stubble, earY = 0.4, bare = false } = {}) {
-    const h = this.head, ys = [0, 0.025, 0.07, 0.13, 0.2, 0.245, 0.3, 0.37, 0.46, 0.56, 0.63, 0.72, 0.87], n = this.hq ? 18 : 14, skin = this.skin, dk = shade(skin, 0.88), B = typeof brow === 'function' ? brow : () => brow;
+    const h = this.head, ys = [...SIDE_ON.map((q) => q[0]), 0.63, 0.72, 0.87], tip = ys.indexOf(0.235) + 1, n = this.hq ? 18 : 14, skin = this.skin, dk = shade(skin, 0.88), B = typeof brow === 'function' ? brow : () => brow;
     const st = stubble ? (i, j) => ys[i + 1] <= 0.2 && Math.cos((j + 0.5) / n * TAU) > -0.2 : () => false;
-    this.s.grid(ys.length + 1, n, (i, j) => { const a = j / n * TAU, p = h.surf(a, i ? ys[i - 1] : 0); if (!i) { p.x = 0; p.z = h.z + 0.27 * h.hd; } if (j === 0 && i === 6) { p.z += nose * h.hd; } if (j === 0 && i === 7) p.z += nose * 0.3 * h.hd; return p; }, { w: 'head', nrm: h.ball, noInk: (i, j) => i > 8 || Math.cos((j + 0.5) / n * TAU) < -0.4, col: (i, j) => { if (i && st(i - 1, j)) return stubble; let a = (j + 0.5) / n * 360; if (a > 180) a -= 360; if (!bare && i > 7 && Math.abs(a) > 115) return null; return i && (ys[i - 1] + ys[Math.min(ys.length - 1, i)]) / 2 >= B(a) ? dk : skin; } });
+    this.s.grid(ys.length + 1, n, (i, j) => { const a = j / n * TAU, p = h.surf(a, i ? ys[i - 1] : 0); if (!i) { p.x = 0; p.z = h.z + 0.27 * h.hd; } if (j === 0 && i === tip) { p.z += nose * 1.3 * h.hd; } if (j === 0 && i === tip + 1) p.z += nose * 0.45 * h.hd; return p; }, { w: 'head', nrm: h.ball, noInk: (i, j) => i > tip + 2 || Math.cos((j + 0.5) / n * TAU) < -0.4, col: (i, j) => { if (i && st(i - 1, j)) return stubble; let a = (j + 0.5) / n * 360; if (a > 180) a -= 360; if (!bare && i > tip + 1 && Math.abs(a) > 115) return null; return i && (ys[i - 1] + ys[Math.min(ys.length - 1, i)]) / 2 >= B(a) ? dk : skin; } });
     if (ears) for (const [, s] of SIDES) this.ear(s, earY); return this;
   }
   /** Outer shell, dark hollow and lobe. */

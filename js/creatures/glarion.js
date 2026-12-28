@@ -75,7 +75,8 @@ function shine(name, U, vary, vert, frag, opts) {
 }
 /** Clock angles of the twelve petals: noon at the top, five hours down one side and six down the other, with a gap under the chin. Closed (k = 1) the gap shuts. */
 const hour = (i, arc, shut) => (i === 0 ? 0 : i < 6 ? -i / 5 * arc : (i - 5) / 6 * (arc + (Math.PI - arc) * shut));
-const REACH = (i) => (i === 0 ? 1.62 : 1.3 + 0.14 * Math.cos(hour(i, ARC, 0))), BROAD = (i) => (i === 0 ? 0.44 : 0.385), ARC = 2.5, RHO = 1.12;
+// RHO: how far from the middle of the neck a petal is rooted. Inside the ruff: they grow out of him, one over the next, and do not hang in the air round his head
+const REACH = (i) => (i === 0 ? 2.05 : 1.72 + 0.16 * Math.cos(hour(i, ARC, 0))), BROAD = (i) => (i === 0 ? 0.62 : 0.64), ARC = 2.5, RHO = 0.6;
 const leafy = (v) => Math.pow(Math.sin(Math.PI * Math.pow(v, 0.88)), 0.8); // outline of a petal, root to tip
 
 /* ------- where things are ------- */
@@ -130,6 +131,9 @@ export function build({ quality = 'med' } = {}) {
     // tail
     add(PARTS.tail = limb([[0, 3.1, -2.5, 0.17], [0, 2.7, -3.15, 0.13], [0, 2.2, -3.6, 0.1], [0, 1.95, -4.15, 0.08], [0, 2.25, -4.7, 0.07]], 6, 71, { up: [1, 0, 0] }), 'tail1', { chain: TAIL });
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; add(shard([Math.cos(a) * 0.05, 2.27 + Math.sin(a) * 0.05, -4.7], [Math.cos(a) * 0.35, 0.75 + Math.sin(a) * 0.3, -0.7], 0.6, 0.11, 0.05, [Math.cos(a), Math.sin(a), 0]), 'tail5'); }
+
+    // the ruff the petals grow out of: two rows of the same dark glass, swept back
+    for (const [n, r, l, w, z, back] of [[13, 0.44, 0.92, 0.2, 0.06, 0.75], [12, 0.4, 0.78, 0.2, 0.2, 0.3]]) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * 5.5, S = Math.sin(a), K = Math.cos(a); add(shard([MC[0] + S * r, MC[1] + K * r, MC[2] + z], [S, K, -back], l * (0.88 + 0.24 * rnd(i * 5.1 + n)), w, 0.07, [0, 0, 1]), 'mane'); }
 
     // the head, station by station from the nape to the nose: few planes, each one meant
     const ring = ([z, ...h]) => { const r = h.map(([x, y]) => V(x, y, z)); return r.concat(h.slice(1, -1).reverse().map(([x, y]) => V(-x, y, z))); }, HO = { matrix: HM };
@@ -354,13 +358,13 @@ export function build({ quality = 'med' } = {}) {
   const mm = new THREE.Matrix4(), mi = new THREE.Matrix4(), mh = new THREE.Matrix4(), qm = new THREE.Quaternion(), qh = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), pa = V(), pb = V(), da = V(), db = V(), PET = N12.map((i) => ({ b: rig.bones['petal' + i], L: REACH(i), p: null, v: V(), q: new THREE.Quaternion(), flat: new THREE.Quaternion().setFromAxisAngle(Y, rnd(i * 7.7) * TAU).multiply(qb.setFromAxisAngle(X, -Math.PI / 2)) }));
   let bk = 0, dk = 0, heat = 0, out = 0, gut = 0, flare = 0, draw = 0;
   const dial = (dt, t) => {
-    within(rig, rig.bones.mane, mm, qm); mi.copy(mm).invert(); within(rig, rig.bones.head, mh, qh); const h = Math.min(dt, 0.05), fn = ease(clamp(ask.funnel)), bud = ask.bud, sv = ask.shiver, arc = ARC + 0.1 * bk + 0.118 * Math.max(dk, bud) + ask.arc, rho0 = RHO + 0.24 * bk - 0.52 * dk + ask.rho - 0.42 * bud, tilt0 = -0.3 + 0.4 * bk + 0.3 * dk + ask.tilt - 0.85 * bud;
+    within(rig, rig.bones.mane, mm, qm); mi.copy(mm).invert(); within(rig, rig.bones.head, mh, qh); const h = Math.min(dt, 0.05), fn = ease(clamp(ask.funnel)), bud = ask.bud, sv = ask.shiver, arc = ARC + 0.1 * bk + 0.118 * Math.max(dk, bud) + ask.arc, rho0 = RHO + 0.24 * bk - 0.52 * dk + ask.rho - 0.42 * bud, tilt0 = -0.6 + 0.4 * bk + 0.3 * dk + ask.tilt - 0.85 * bud;
     PET.forEach((o, i) => {
       const calm = 1 - dk, a = hour(i, arc, Math.max(dk, bud)) + ask.spin + 0.05 * bk * wave(t, 0.4, i), ripple = ask.wave * Math.sin(ask.turn * TAU - i * 0.55), rho = rho0 + 0.035 * calm * wave(t, 0.21, i * 1.9) + 0.1 * ripple - (i ? 0 : 0.18 * dk), tilt = tilt0 + 0.07 * calm * wave(t, 0.17, i * 2.3) + sv * 0.2 * Math.sin(t * 31 + i * 2.1) + 0.4 * ripple, roll = 0.17 * calm * wave(t, 0.13, i * 1.3) + 0.2 * dk + sv * 0.26 * Math.sin(t * 27 + i * 3.7);
-      pa.set(Math.sin(a) * rho, Math.cos(a) * rho, 0.1 * bk + ask.z).applyMatrix4(mm); qa.setFromAxisAngle(Z, -a).multiply(qb.setFromAxisAngle(X, tilt)).multiply(qb.setFromAxisAngle(Y, roll)).premultiply(qm);
+      pa.set(Math.sin(a) * Math.max(0.12, rho), Math.cos(a) * Math.max(0.12, rho), 0.1 * bk + ask.z + (i % 2 ? -0.08 : 0.05) * calm).applyMatrix4(mm); qa.setFromAxisAngle(Z, -a).multiply(qb.setFromAxisAngle(X, tilt)).multiply(qb.setFromAxisAngle(Y, roll)).premultiply(qm);
       if (fn > 0) { const c = i * TAU / 12 + 0.8 * fn; pb.set(Math.sin(c) * 0.2, Math.cos(c) * 0.2 - 0.26, 2.12 + 0.012 * i).applyMatrix4(mh); pa.lerp(pb, fn); qa.slerp(qc.setFromAxisAngle(Z, -c).multiply(qb.setFromAxisAngle(X, 0.2 + sv * 0.1 * Math.sin(t * 37 + i))).multiply(qb.setFromAxisAngle(Y, 0.3)).premultiply(qh), fn); } // roots together, the twelve of them make one great burning glass before his mouth
       const li = ease(clamp(ask.line * 1.7 - (11 - i) * 0.055)); if (li > 0) { const j = i * 0.52; pb.set(-Math.sin(j) * o.L * 0.5, -0.52 - Math.cos(j) * o.L * 0.5, 2.15 + (11 - i) * 0.27).applyMatrix4(mh); pa.lerp(pb, li); qa.slerp(qb.setFromAxisAngle(Z, -j).premultiply(qh), li); }
-      if (!o.p) { o.p = pa.clone(); o.q.copy(qa); } const keen = 1 + 1.6 * fn; for (let n = 0; n < 3; n++) { o.v.addScaledVector(o.v, -Math.min(1, 13 * keen * h / 3)).addScaledVector(da.subVectors(pa, o.p), 95 * keen * keen * h / 3); o.p.addScaledVector(o.v, h / 3); } o.q.slerp(qa, 1 - Math.exp(-11 * keen * h));
+      if (!o.p) { o.p = pa.clone(); o.q.copy(qa); } const keen = 1 + 0.4 * fn; for (let n = 0; n < 3; n++) { o.v.addScaledVector(o.v, -Math.min(1, 38 * keen * h / 3)).addScaledVector(da.subVectors(pa, o.p), 800 * h / 3); o.p.addScaledVector(o.v, h / 3); } o.q.slerp(qa, 1 - Math.exp(-18 * keen * h));
       pa.copy(o.p); qa.copy(o.q); const f = fallen[i];
       if (f > 0) { const [x, z] = LIE[i], u = f * f; pa.set(mix(pa.x, x, ease(f)), mix(pa.y, 0.11, u) + 0.14 * Math.abs(settle(f, 0.8, 5, 9)), mix(pa.z, z, ease(f))); qa.slerp(o.flat, ease(f)).multiply(qb.setFromAxisAngle(Y, Math.sin(f * 9) * (1 - f) * 0.9)); }
       else { if (pa.y < 0.12) pa.y = 0.12; da.set(0, 1, 0).applyQuaternion(qa); const low = (0.08 - pa.y) / o.L; if (da.y < low) { const flat = Math.hypot(da.x, da.z) || 1e-3, up = clamp(low, -0.98, 0.98), g = Math.sqrt(1 - up * up) / flat; qa.premultiply(qb.setFromUnitVectors(da, db.set(da.x * g, up, da.z * g).normalize())); } } // no petal goes through the floor: it lies along it

@@ -71,14 +71,11 @@ export const LOOPS = {
       },
     };
   },
-  /** The dust storm. near 0..1: on the horizon, on top of you. */
+  /** The dust storm. near 0..1: on the horizon, on top of you. Wind and nothing else: with sand ticking and glass pinging in it, it sounded like running water. */
   dust(k) {
-    const rg = k.G(0), roar = k.filter('lowpass', 210, 0.4, rg), hg = k.G(0), howl = k.filter('bandpass', 460, 3.2, hg), sg = k.G(0), sand = k.filter('highpass', 3600, 0.3, sg), gg = k.G(0); k.loop(k.e.white, [roar, sand], 0.83); k.loop(k.e.white, howl, 1); const grit = k.loop(k.buf(GRIT), gg, 1);
-    const a = k.sway(0.13, 0, rg.gain), b = k.sway(0.21, 0, hg.gain), c = k.sway(0.34, 0, sg.gain), d = k.sway(0.27, 0, gg.gain); k.sway(0.09, 170, howl.frequency); k.sway(0.05, 90, roar.frequency); let near = 0, ping = k.e.ctx.currentTime + 1;
-    return {
-      set(q, t) { near = clamp(q.near ?? 0.8); go(rg.gain, 0.5 * near, t, 0.4); go(a, 0.24 * near, t, 0.4); go(hg.gain, 0.34 * near ** 1.3, t, 0.4); go(b, 0.22 * near ** 1.3, t, 0.4); go(sg.gain, 0.075 * near ** 1.6, t, 0.4); go(c, 0.05 * near ** 1.6, t, 0.4); go(gg.gain, 0.24 * near ** 2, t, 0.4); go(d, 0.17 * near ** 2, t, 0.4); go(grit.playbackRate, 0.85 + 0.35 * near, t, 0.4); go(howl.frequency, 380 + 170 * near, t, 0.5); },
-      tick(until, now) { if (ping < now - 1) ping = now; while (ping < until) { if (near > 0.4) k.e.tone(k.out, Math.max(ping, now), { f: R(2300, 5200), dur: R(0.05, 0.16), vol: 0.035 * near * Math.random(), a: 0.001 }); ping += R(0.05, 0.7); } },
-    };
+    const rg = k.G(0), roar = k.filter('lowpass', 210, 0.4, rg), hg = k.G(0), howl = k.filter('bandpass', 460, 3.2, hg), sg = k.G(0), sand = k.filter('highpass', 4200, 0.3, sg); k.loop(k.e.white, [roar, sand], 0.83); k.loop(k.e.white, howl, 1);
+    const a = k.sway(0.13, 0, rg.gain), b = k.sway(0.21, 0, hg.gain), c = k.sway(0.11, 0, sg.gain); k.sway(0.09, 170, howl.frequency); k.sway(0.05, 90, roar.frequency); let near = 0;
+    return { set(q, t) { near = clamp(q.near ?? 0.8); go(rg.gain, 0.5 * near, t, 0.4); go(a, 0.24 * near, t, 0.4); go(hg.gain, 0.3 * near ** 1.3, t, 0.4); go(b, 0.2 * near ** 1.3, t, 0.4); go(sg.gain, 0.04 * near ** 1.6, t, 0.4); go(c, 0.025 * near ** 1.6, t, 0.4); go(howl.frequency, 380 + 170 * near, t, 0.5); } };
   },
   /** The great lamp. life 1: fed and steady; towards 0 it flutters, coughs and forgets to burn. */
   lamp(k) {

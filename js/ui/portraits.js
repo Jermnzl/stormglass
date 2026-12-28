@@ -51,7 +51,7 @@ export function createPortraits(G) {
   const turns = [], turn = () => new Promise((ok) => { if (turns.push(ok) === 1) every(() => { turns.shift()(); return turns.length > 0; }); });
   /** now: do not wait for a frame of its own. The loading screen has none to give. */
   /** A picture that came out empty is not remembered (a phone may still be busy with its shaders): the next to ask tries again. */
-  const keep = (key, work) => { const p = work.catch(() => null).then((c) => { if (!c && cache.get(key) === p) cache.delete(key); return c; }); cache.set(key, p); return p; };
+  const keep = (key, work) => { const p = work.catch((e) => { console.warn('picture', key, e?.message); return null; }).then((c) => { if (!c && cache.get(key) === p) cache.delete(key); return c; }); cache.set(key, p); return p; };
   const get = ({ key, make, frame }, now) => {
     if (!cache.has(key)) keep(key, mods.then(async () => { if (key[0] === 'o') await omens.loadOmens([key.slice(2)]); else await humans.loadHumans([key.slice(2, -1)]); if (!now) await turn(); return paint(key, make, frame); }));
     return cache.get(key);
@@ -63,7 +63,7 @@ export function createPortraits(G) {
   }
   const fit = (el, pic, fallback) => {
     el.append(fallback);
-    let tries = 0; const put = () => get(pic).then((c) => { if (!c) { if (++tries < 6) setTimeout(queue, 300 * tries); return; } const k = document.createElement('canvas'); k.width = k.height = Math.min(256, Math.round((el.clientWidth || 128) * Math.min(2, devicePixelRatio || 1) * 1.25)); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, k.width, k.height); el.replaceChildren(k); el.classList.add('painted'); });
+    let tries = 0; const put = () => get(pic).then((c) => { if (!c) { setTimeout(queue, Math.min(2000, 300 * ++tries)); return; } /* for as long as it is on the page: it used to give up after five, and the stamp stayed */ const k = document.createElement('canvas'); k.width = k.height = Math.min(256, Math.round((el.clientWidth || 128) * Math.min(2, devicePixelRatio || 1) * 1.25)); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, k.width, k.height); el.replaceChildren(k); el.classList.add('painted'); });
     const queue = () => { if (waiting.push({ el, put, lost: 0 }) === 1) every((dt) => ((since += dt) < 0.07 ? true : ((since = 0), glance()))); };
     if (cache.has(pic.key)) put(); else queue();
     return el;

@@ -8,13 +8,17 @@ const HEAD = table([ // y (chin 0, crown 1): half width, front z, back z
   [0.55, 0.402, 0.392, -0.425], [0.68, 0.39, 0.378, -0.43], [0.8, 0.345, 0.328, -0.39], [0.9, 0.262, 0.236, -0.3], [0.97, 0.145, 0.115, -0.18], [1, 0.012, -0.02, -0.045],
 ]);
 
+/** What a face has when you see it from the side: chin, the dip under the lip, two lips, the dip under the nose, the bridge between the eyes. y, and how far in front of HEAD it lies. In between it runs straight, as the rows of headShape() do. */
+export const SIDE_ON = [[0, -0.034], [0.022, -0.008], [0.062, 0.006], [0.098, -0.008], [0.118, 0.002], [0.134, -0.007], [0.154, 0.004], [0.192, -0.006], [0.235, 0.004], [0.3, -0.006], [0.37, -0.022], [0.46, -0.004], [0.56, 0]];
+const sideOn = (y) => { let i = 1; while (i < SIDE_ON.length - 1 && y > SIDE_ON[i][0]) i++; const [a, p] = SIDE_ON[i - 1], [b, q] = SIDE_ON[i]; return p + (q - p) * Math.min(1, Math.max(0, (y - a) / (b - a))); };
+
 /** Head surface in root space. o: { y (chin height), z, hd (head height), fw (width factor), jaw (extra jaw width) } */
 export class Head {
   constructor({ y, z = 0, hd, fw = 1, jaw = 0 }) { Object.assign(this, { y, z, hd, fw, jaw }); this.c = V(0, y + 0.5 * hd, z - 0.02 * hd); }
   row(y) { const [w, f, b] = HEAD(Math.min(1, Math.max(0, y))), j = 1 + this.jaw * Math.exp(-(((y - 0.13) / 0.12) ** 2)); return [w * this.fw * j, f, b]; }
   /** a: azimuth radians (0 = front, + = person's left), y: 0..1 */
   surf(a, y) {
-    const [w, f, b] = this.row(y), c = Math.cos(a), m = (f + b) / 2 + (f - b) * 0.06, z = c > 0 ? m + (f - m) * Math.pow(c, 0.8) : m + (m - b) * c;
+    const [w, f0, b] = this.row(y), c = Math.cos(a), f = c > 0 ? f0 + sideOn(y) * c ** 6 : f0, m = (f + b) / 2 + (f - b) * 0.06, z = c > 0 ? m + (f - m) * Math.pow(c, 0.8) : m + (m - b) * c;
     return V(w * Math.sin(a) * this.hd, this.y + y * this.hd, this.z + z * this.hd);
   }
   /** Scalp space for hair: like surf but falls straight below the cheeks instead of following the jaw. off is in head heights. */

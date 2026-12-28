@@ -148,13 +148,13 @@ export const FOES = {
     bag: { hard: { strongsalve: 1 } },
   },
   vposy: {
-    sharp: true, name: 'Posy', human: 'posy', kind: 'duel', telling: 'bright', salt: 900, weather: 'glare', par: 23, rise: 3, tempo: [2.3, 2.28, 2.25],
+    sharp: true, name: 'Posy', human: 'posy', kind: 'duel', telling: 'bright', salt: 900, weather: 'glare', par: 23, rise: 3, tempo: [2.3, 1.95, 2.25],
     intro: 'Posy reads the note on her sleeve. "Stand up straight. Smile. Do not hold back." She does all three.',
     // under her own lamp a sunbeam goes straight through a storm or a fire, and dark water drowns a bell, so she holds a little back
     team: ({ starter }) => [
       ['moltumble', starter === 'drumlin' ? 23 : 22, { temper: 'feverish', charm: 'burninglens', moves: ['slagbreath', starter === 'stokit' ? 'grateslam' : 'rockslip', 'shardfield', 'shardspit'] }],
-      ['tesserwing', 23, { temper: 'feverish', charm: 'gullfeather', moves: ['stormfront', 'prismlance', 'forkcall', 'staticveil'] }],
-      ['reflectre', 23, { temper: 'brooding', charm: 'hagstone', moves: [starter === 'tollkin' ? 'sunlance' : 'drownedwhisper', 'prismlance', 'wrongface', 'mirrorskin'] }],
+      ['tesserwing', 23, { temper: 'plain', charm: 'gullfeather', moves: ['forkcall', 'shardspit', 'stormfront', 'staticveil'], only: { stormfront: 1, staticveil: 1 } }],
+      ['reflectre', 23, { temper: 'brooding', charm: 'hagstone', moves: [starter === 'tollkin' ? 'sunlance' : 'drownedwhisper', 'shardspit', 'wrongface', 'mirrorskin'] }],
       ['aeonstead', starter === 'tollkin' ? 24 : 25, { ace: true, temper: 'dogged', charm: starter === 'drumlin' ? 'aspectpin' : 'hagstone', moves: ['slowquake', starter === 'stokit' ? 'shardspit' : 'sunlance', 'turnglass', 'prismlance'], only: { turnglass: 2 } }],
     ],
     bag: { normal: { strongsalve: 1 }, hard: { cisternmud: 1 } },

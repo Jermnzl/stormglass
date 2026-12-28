@@ -30,11 +30,11 @@ export const clear = (el, ...kids) => { el.replaceChildren(...kids.flat(3).filte
 const running = new Set();
 let last = 0, raf = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
-  for (const fn of [...running]) if (fn(dt) === false) running.delete(fn);
+  const real = (t - last) / 1000 || 0.016, dt = Math.min(0.05, real); last = t;
+  for (const fn of [...running]) if (fn(dt, real) === false) running.delete(fn);
   raf = running.size ? requestAnimationFrame(frame) : 0;
 }
-/** Run fn(dt) every frame until it returns false. Returns a stop function. */
+/** Run fn(dt, real) every frame until it returns false; dt is never more than 0.05, real is how long it was. Returns a stop function. */
 export function every(fn) { running.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } return () => running.delete(fn); }
 export const wait = (secs) => new Promise((ok) => { let t = 0; every((dt) => ((t += dt) >= secs ? (ok(), false) : true)); });
 export function tween(secs, fn, ease = (k) => 1 - (1 - k) ** 3) {

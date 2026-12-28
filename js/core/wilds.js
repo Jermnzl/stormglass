@@ -11,7 +11,7 @@ const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: '
 const tmp = new THREE.Vector3(), BODY = 0.35, WIND = 0.8;      // seconds a bold one stands and glares, with the warning over its head (js/ui/hud.js), before it comes for you
 export const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6, douterel: 0.2, nobodkin: 0, knockerby: 0.2, shrinewing: 0, cairnwright: 0.35, petrelic: 0, archaeopetrel: 0, errata: 0.3, mizzle: 0, cumulorca: 0, hailfellow: 0.2, forgetmeknot: 0.3, plinthwalker: 0.2, whitherwight: 0, beaconifer: 0, filigrebe: 0.2, snowdrip: 0.3 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
 export function createWilds(G, makeMon, pool) {
-  const list = []; let cool = 2;
+  const list = []; let cool = 2, hold = 0;
   const zoneAt = (x, z, y) => (G.world.zones || []).find((q) => q.contains(x, z, y));      // y: a cellar has another zone than the hill over it
   const night = () => G.state.time < 6 || G.state.time > 19;
   /** Once the chapter is over, the two legends left in Oda's locker turn up now and then on open ground. */
@@ -61,7 +61,8 @@ export function createWilds(G, makeMon, pool) {
     /** The water has moved: whoever it has caught slips away. */ drown() { for (const w of [...list]) { const q = w.model.root.position, g = G.world.resolve(tmp.set(q.x, q.y, q.z), 0.1, -1); if (g.water || g.ground - q.y > 0.6) drop(w); } },
     /** Returns the omen that touched the player this frame, or null. */
     update(dt, p, active) {
-      const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p); cool -= dt; let touch = null; if (active && !G.busy) chatter(dt, p);
+      const cap = { low: 3, med: 5, high: 7 }[G.quality], rush = rushing(p), talk = !!G.story?.busy; cool -= dt; let touch = null; if (talk) hold = 3; else if (active) hold -= dt; active &&= hold <= 0;      // whoever has just been talking gets a moment to look round
+      if (active && !G.busy) chatter(dt, p);
       if (active && cool <= 0 && list.length < cap && G.state.flags.juno1) { cool = 1.2; spawn(p.pos); }
       for (let i = list.length - 1; i >= 0; i--) {
         const w = list[i];
@@ -75,7 +76,7 @@ export function createWilds(G, makeMon, pool) {
         else if (w.alert > 0.5 && w.mood === 'shy') { w.dir = Math.atan2(-dx, -dz); sp = 4.4; }
         else if (w.alert > 0.5 && w.mood === 'curious') { w.dir = Math.atan2(dx, dz); sp = d > 3 ? 1.3 : 0; }
         else if (w.t <= 0) { w.t = 1.5 + Math.random() * 3.5; w.go = Math.random() < 0.6 ? 0.9 : 0; w.dir += (Math.random() - 0.5) * 3; } 
-        if (w.alert <= 0.5 || over) w.hunt = false; if (w.alert <= 0.5 && !over) sp = w.go; if ((w.shut -= dt) > 0) sp = 0;
+        if (w.alert <= 0.5 || over) w.hunt = false; if (w.alert <= 0.5 && !over) sp = w.go; if (talk && d < 5) { w.hunt = false; if (w.shut <= 0) w.dir = Math.atan2(-dx, -dz); sp = 1.6; }      /* nobody wild stands about in the middle of a talk */ if ((w.shut -= dt) > 0) sp = 0;
         if (w.hunt && w.wind > 0) turn(w, dt);
         if (sp) {
           // the same step a walker would take: round whatever is solid, up kerbs and decks, never off a ledge or into the sea

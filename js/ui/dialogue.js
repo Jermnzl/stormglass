@@ -38,9 +38,9 @@ export function createDialogue(kit) {
         clear(choices, line.choices.map((t, i) => h('button.choice.cut', { onclick: () => finish(i), style: { 'animation-delay': i * 45 + 'ms' } }, t)));
         if (nav.device !== 'touch') nav.refocus(choices.firstChild);
       };
-      press = done;
-      stop = every((dt) => {
-        const at = full[Math.floor(n) - 1]; n += dt * rate * (at === '…' || at === '.' || at === '?' ? 0.16 : at === ',' ? 0.35 : 1);
+      press = done; if (kit.G.making) return done();      // the next land is being made meanwhile, and nothing moves for a moment at a time: say it all at once
+      stop = every((dt, real) => {
+        const at = full[Math.floor(n) - 1]; n += real * rate * (at === '…' || at === '.' || at === '?' ? 0.16 : at === ',' ? 0.35 : 1);
         const k = clamp(Math.floor(n), 0, full.length); if (seen.data.length !== k) { seen.data = full.slice(0, k); rest.textContent = full.slice(k); }
         beep -= dt; if (talk && beep <= 0 && /\w/.test(full[k - 1] || '')) { beep = 0.075; kit.sfx('voice', { pitch: c?.voice || 1, vol: 0.35 }); }
         if (k >= full.length) { done(); return false; } return true;

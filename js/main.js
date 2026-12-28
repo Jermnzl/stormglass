@@ -269,7 +269,7 @@ async function boot() {
   };
   /** The crossing is the longest wait in the game, so it begins early. At Captain Finch's first word the files of the other shore are fetched. Once it is settled that you sail (sure), whoever turns up over there is made
    *  as well, one body at a time between two of her words, while the screen is black. What is not ready when she has finished is made on the way, as ever. */
-  const fetched = new Set(); let making = false;
+  const fetched = new Set(); let making = false; Object.defineProperty(G, 'making', { get: () => making });
   G.ahead = async (to, sure = false) => {
     if (!REGIONS[to] || REGIONS[to].shut || to === built || !playing || inBattle) return; const from = built, stop = () => afloat || built !== from;
     if (!fetched.has(to)) { fetched.add(to); try { await fetchRegion(to); } catch { fetched.delete(to); return; } } if (!sure || making || stop()) return; making = true;

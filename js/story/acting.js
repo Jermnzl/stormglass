@@ -47,7 +47,15 @@ export function createActing(t, places, make) {
   /* ---------------------------------------------------------------- pictures */
   /** The lens itself at `from`, looking at `to`; ids: who is in it. */
   let again = null; G.bus.on?.('resize', () => { if (again && t.busy()) again(); });      // the phone was turned in the middle of a line: the same people, as this shape of picture wants them
-  const view = (to, from, secs = 1, ...ids) => { if (!to || !from) return false; aimed = ''; again = null; shot(to, from, secs, true); return hold(...ids); };
+  const view = (to, from, secs = 1, ...ids) => { if (!to || !from) return false; aimed = ''; again = null; shot(to, past(to, from), secs, true); return hold(...ids); };
+  /** A picture set up beforehand, and you happen to stand with your head right in it: the lens steps round you, if there is room. */
+  function past(to, from) {
+    const h = G.player?.pos, W = G.world, V = G.THREE?.Vector3, dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz); if (!h || !V || !W?.raycastCamera || d > 9) return from;
+    const blocked = (l) => { const x = to.x - l.x, z = to.z - l.z, f = ((h.x - l.x) * x + (h.z - l.z) * z) / d, y = l.y + (to.y - l.y) * (f / d); return f > 0 && f < Math.min(1.9, d - 0.5) && Math.abs((h.x - l.x) * z - (h.z - l.z) * x) / d < 0.4 && y > h.y && y < h.y + 1.8; };
+    const folk = [...(G.props?.live?.values?.() || [])].filter((n) => n.e.kind === 'npc' && n.root.visible).map((n) => n.root.position).concat(Object.keys(marks).map(where).filter(Boolean));
+    if (blocked(from)) for (const a of [0.25, -0.25, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8]) { const s = Math.sin(a), c = Math.cos(a), l = { x: to.x - dx * c - dz * s, y: from.y, z: to.z - dz * c + dx * s }; if (!blocked(l) && W.raycastCamera(new V(to.x, to.y, to.z), new V(l.x, l.y, l.z)) > d - 0.1 && !folk.some((p) => Math.hypot(p.x - l.x, p.z - l.z) < 0.8 && Math.abs(p.y - l.y) < 2.2)) return l; }
+    return from;
+  }
   /** Whoever speaks, seen from where they are looking: past you if they talk to you, from beside the one they answer if they do not. */
   const close = (id, secs = 0.9) => {
     const key = id + '>' + (to || 'hero'); if (t.held(id) && (!aimed || aimed === key)) return true; const p = where(id); if (!p) return false;

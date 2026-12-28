@@ -34,7 +34,10 @@ export function createUI(G, { mount = document.body } = {}) {
   if (!document.querySelector('link[data-oos]')) document.head.append(h('link', { rel: 'stylesheet', href: new URL('../../css/ui.css', import.meta.url).href, 'data-oos': true }));
   const root = h('div', { id: 'ui' }); mount.append(root);
   document.documentElement.dataset.device = matchMedia('(pointer: coarse)').matches ? 'touch' : G.input?.device || 'keyboard';
-  if (G.input) { G.input.device = document.documentElement.dataset.device; const old = G.input.onDevice; G.input.onDevice = (d) => { document.documentElement.dataset.device = d; old?.(d); }; }
+  // with a controller in your hands the pointer goes away after three seconds; it is back as soon as the mouse is touched
+  let idle = 0; const pointer = () => { const el = document.documentElement; clearTimeout(idle); el.classList.remove('nomouse'); if (G.input?.device === 'gamepad') idle = setTimeout(() => el.classList.add('nomouse'), 3000); };
+  for (const k of ['pointermove', 'pointerdown', 'wheel']) addEventListener(k, (e) => { if (k !== 'pointermove' || e.movementX || e.movementY) pointer(); }, { capture: true, passive: true });      // browsers also report moves of a mouse nobody has touched
+  if (G.input) { G.input.device = document.documentElement.dataset.device; const old = G.input.onDevice; G.input.onDevice = (d) => { document.documentElement.dataset.device = d; pointer(); old?.(d); }; }
 
   createDrag(root); const nav = createNav(G, root), pics = createPortraits(G);
   const setting = (k, d) => G.state?.settings?.[k] ?? d;

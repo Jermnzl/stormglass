@@ -327,7 +327,7 @@ async function boot() {
           if (G.busy) { /* walked into a scene */ } else if (calm > 0) { if (G.input.hit('interact')) calm = 0.4; /* still hammering the button that closed the last thing: do not let it open the next */ } else if (glass && G.input.hit('interact')) { player.face(glass); mirrors.turn(glass); } else if (wheel && G.input.hit('interact')) { player.face(wheel); sluices.turn(wheel); } else if (song && G.input.hit('interact')) { player.face(song.stone); singers.touch(song); } else if (rope && G.input.hit('interact')) { player.face(rope.bell); slides.ring(rope); } else if (near && G.input.hit('interact')) { player.face(near.pos); story.interact(near); } else if (player.wire.near && !player.wire.on && G.input.hit('interact')) player.grab();
           else if (G.input.hit('menu')) openMenu(); else if (G.input.hit('map')) openMenu('map');
           const z = (G.world.zones || []).find((q) => q.contains(player.pos.x, player.pos.z, player.pos.y)); if (z && z.id !== zone) { zone = z.id; story.onEnter(zone); tune(songNow()); }
-          if ((hudT -= dt) <= 0) { hudT = 0.12; const o = story.objective(); G.ui.hud.minimap(player.pos, player.yaw, { objective: o.target, entities: story.entities, wilds: wilds.list.map((q) => q.model.root.position) }); }
+          if ((hudT -= dt) <= 0) { hudT = 0.12; const o = story.objective(); G.ui.hud.minimap(player.pos, player.yaw, { objective: race.on ? race.goal : o.target, entities: race.on ? [] : story.entities, wilds: wilds.list.map((q) => q.model.root.position) }); }
           if (autosave > 0 && (autosave -= dt) <= 0) { autosave = 45; G.save(true); }
           if (other && !G.busy) twoJourneys();
         }

@@ -173,7 +173,7 @@ export function createTeller(G, book) {
   };
   const duel = async (id, intro, win, loss) => {
     if (intro) await talk(intro);
-    const r = await battle(id); await talk(r === 'win' ? win : loss); if (r !== 'win') await heal();
+    const r = await battle(id, framed?.[0]); await talk(r === 'win' ? win : loss); if (r !== 'win') await heal();
     return r;
   };
 

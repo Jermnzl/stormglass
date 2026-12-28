@@ -147,7 +147,7 @@
 .talk .more .ic { width: 24px; height: 24px; }
 @keyframes swing { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
 .choices { display: grid; gap: 7px; }
-.choice { min-height: 46px; width: 100%; padding: 9px 20px 10px 16px; font-weight: 800; font-size: 18px; line-height: 1.16; --shape: var(--strip); --fill: #fff; animation: slip .22s both; }
+.choice { min-height: 46px; width: 100%; padding: 9px 20px 10px 16px; font-weight: 800; font-size: 18px; line-height: 1.16; --shape: var(--strip); --fill: #fff; animation: answer .18s both; } @keyframes answer { from { opacity: 0; transform: translateX(16px); } }   /* in their own place: they used to come in across the words */
 .talk.asking .cloth { cursor: default; }
 .talk.narr .cloth { grid-template-columns: 1fr; padding: 22px 30px 24px; min-height: 0; }
 .talk.narr .cloth::after { background: var(--night); }

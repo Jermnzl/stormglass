@@ -203,7 +203,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
             if (e.giant) { n.age = (n.age || 0) + dt; late(n, dt); } n.actor.update(e.giant ? dt * (n.slow && n.age < n.slow.rise ? 2.4 / n.slow.rise : 0.62) : dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
         }
-        const mark = typeof e.marker === 'function' ? e.marker() : e.marker;
+        const mark = G.race?.on ? null : typeof e.marker === 'function' ? e.marker() : e.marker;
         if (mark && !G.busy) {
           if (!n.pen) { n.pen = pennant(); G.scene.add(n.pen.g); }
           n.pen.g.visible = d < 60; n.pen.m.material.color.setHex(MARK[mark] || 0xffffff);

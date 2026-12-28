@@ -163,7 +163,7 @@ export const SCENES = {
     ['jory', 'They go from roof to roof. You hang a hook on one, you hang on to the hook, and you GO.'],
     [null, 'A wire-hook is a big iron hook with a handle. This one has been mended a lot. That’s a bit worrying.'],
     ['jory', 'I’ve got a spare one. But I can’t just give it to you. If you fall off, you’ll land on my aunt.'],
-    ['jory', 'So go up the stair to the roof. There are five rings along the wires. Go through all five, and it’s yours.'],
+    ['jory', 'There are five rings along the wires. Go through all five, and it’s yours.'],
     ['jory', 'Walk into the top end of a wire, and you’ll hook on. {brake} to slow down. {jump} to let go.'],
   ],
   ringsAsk: [
@@ -174,11 +174,11 @@ export const SCENES = {
   ],
   ringsNone: [
     ['jory', 'You missed ALL of them! You went under every single one! I didn’t know that was possible!'],
-    ['jory', 'Stay on till the end of the wire, then jump for the next one. Don’t think. Thinking’s heavy.'],
+    ['jory', 'Stay on till the end of the wire, then run for the next ring. Don’t think. Thinking’s heavy.'],
   ],
   ringsSome: [
     ['jory', '{n} out of five! And you did the screaming really well!'],
-    ['jory', 'Stay on till the end of the wire, then jump for the next one. The roof will still be there.'],
+    ['jory', 'Stay on till the end of the wire, then run for the next ring. The roof will still be there.'],
   ],
   ringsRule: [
     ['jory', '{n} out of five! But you fell off three times, and you went back up three times.'],

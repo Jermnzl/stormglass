@@ -24,13 +24,13 @@ export function createDialogue(kit) {
   function say(line) {
     openPanel();
     const c = CAST[line.who], full = curl(line.text), talk = !!line.who;
-    el.classList.toggle('narr', !talk); el.classList.toggle('black', !talk && kit.dark?.() > 0.97); el.classList.remove('asking'); aloud.textContent = (talk ? `${line.name || c?.name || ''}: ` : '') + full; who.hidden = face.hidden = !talk; clear(choices); more.hidden = true;
+    el.classList.toggle('narr', !talk); el.classList.toggle('black', !talk && kit.dark?.() > 0.97); el.classList.remove('asking', 'said'); aloud.textContent = (talk ? `${line.name || c?.name || ''}: ` : '') + full; who.hidden = face.hidden = !talk; clear(choices); more.hidden = true;
     if (talk) { clear(who, line.name || c?.name || ''); if (speaking !== line.who) clear(face, pics.person(line.who)); } speaking = line.who || null;
     const rate = { 1: 26, 2: 46, 3: 120 }[kit.setting('textSpeed', 2)];
     return new Promise((ok) => {
       let n = 0, beep = 0, stop;
       const seen = document.createTextNode(''), rest = h('i', full); clear(text, seen, rest);
-      const finish = (v) => { stop?.(); press = null; kit.sfx('ui_tick', { vol: 0.4 }); ok(v); hush(); };
+      const finish = (v) => { stop?.(); press = null; kit.sfx('ui_tick', { vol: 0.4 }); el.classList.add('said'); ok(v); hush(); };      // said: read and done with. The words go now, not when the scene is ready for the next ones
       const done = () => {
         n = full.length; seen.data = full; rest.remove(); stop?.();
         if (!line.choices?.length) { more.hidden = false; press = () => finish(null); return; }

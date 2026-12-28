@@ -68,7 +68,7 @@ export function createWorld(G) {
     setGreyBoat(on) { fx.setGreyBoat?.(on); },
     update(dt, camera, p) {
       U.uTime.value += dt; if (p) { player.copy(p); U.uPlayer.value.copy(p); } cs.copy(camera.position);
-      const hold = kit.inHold?.(player), inside = kit.inHold?.(cs) || hold; atmos.setIndoor(hold ? 0.55 : 0); atmos.update(dt, camera, player); U.uZenith.value.copy(atmos.cur.top); for (const s of kit.shy) s.update(cs); water.update(dt);
+      const inside = kit.roomOf?.(cs, player), hold = inside && kit.inHold(player); atmos.setIndoor(hold ? 0.55 : 0); atmos.update(dt, camera, player); U.uZenith.value.copy(atmos.cur.top); for (const s of kit.shy) s.update(cs); water.update(dt);
       for (const c of chunks) { const d = apart(c, cs), [solidTo, inkTo, castTo] = reach[c.layer] || reach.main; c.mesh.visible = d < solidTo; if (c.hull) c.hull.visible = d < inkTo; c.mesh.castShadow = apart(c, player) < castTo * 0.6; }
       for (const c of flags) c.mesh.castShadow = false; windows(atmos.dark); awake(); for (const o of afar) o.visible = true; for (const t of kit.tickers) t(dt, U.uTime.value, atmos.dark, player, camera); fx.update(dt, camera, player, atmos, !!inside); const open = inside !== 'office', green = open && (cs.z < -6 || cs.y > 9 || (cs.z < 12 && Math.abs(cs.x - 4) < 9) || cs.x > 50); terrain.visible = water.group.visible = open; reeds.group.visible = green && cs.z < 30; if (reeds.group.visible) reeds.update(camera, player); belts.visible = hair.visible = green; for (const o of afar) if (!green) o.visible = false; sift(camera, player);
     },

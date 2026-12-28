@@ -45,7 +45,7 @@ function outside(kit) {
 }
 
 function inside(kit) {
-  const S = O.skylight, H = O.hall, B = O.blank, y = O.floor, c = O.ceiling, near = (p, r) => Math.hypot(p.x - S.x, p.z - S.z) < r, R = kit.room('office', (p) => p.x > X0 + 0.3 && p.x < X1 - 0.3 && p.z > Z0 + 0.3 && p.z < Z1 - 0.3 && p.y > y - 0.6 && p.y < O.top - 0.25); R.open = (p) => near(p, 7) && p.y > 11.5; R.glimpse = (p) => kit.gates.skylight.open && near(p, 24) && p.y > O.top - 0.3;
+  const S = O.skylight, H = O.hall, B = O.blank, y = O.floor, c = O.ceiling, near = (p, r) => Math.hypot(p.x - S.x, p.z - S.z) < r, R = kit.room('office', (p) => p.x > X0 + 0.3 && p.x < X1 - 0.3 && p.z > Z0 + 0.3 && p.z < Z1 - 0.3 && p.y > y - 0.6 && p.y < O.top - 0.25); R.roof = O.top - 0.3; R.open = (p) => near(p, 7) && p.y > 11.5; R.glimpse = (p) => kit.gates.skylight.open && near(p, 24) && p.y > O.top - 0.3;
   const f = R.solid.frame(0, 0, 0), g = R.pane.frame(0, 0, 0), r = rng(9), x0 = X0 + 0.8, x1 = X1 - 0.8, z1 = Z1 - 0.8, z0 = Z0 + 0.8, za = O.arch.z, face = (col, q, paint = 1) => f.add(quads(q), col, 0, 0, 0, 0, 0, 0, 1, 1, 1, { ink: false, ao: 0, paint });
   // ---- the hall: floor of black and grey stone, walls that are nothing but pigeonholes, a roof on iron ribs
   face(0x6c6672, [[[x0, y + 0.01, z1], [x1, y + 0.01, z1], [x1, y + 0.01, za], [x0, y + 0.01, za]]], FLAGS); face(0x8a6c50, [[[x0, y, za], [x0, y, z1], [x0, c, z1], [x0, c, za]].reverse()], PIGEON); face(0x8a6c50, [[[x1, y, za], [x1, y, z1], [x1, c, z1], [x1, c, za]]], PIGEON); face(0x8a6c50, [[[x0, y, z1], [x1, y, z1], [x1, c, z1], [x0, c, z1]].reverse()], PIGEON);

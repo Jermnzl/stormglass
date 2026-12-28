@@ -22,6 +22,8 @@ const BOTH = {
 };
 const ROOM = 0.1;
 const SKILL = { story: 'loose', normal: 'steady', hard: 'keen' };
+/** How much of all its vigor one blow may cost an omen of yours: nobody healthy goes down in one, and what it is made of has to show. Named foes strike with up to twice their might, and without this a weak hit fells you as surely as a strong one. On hard, anything goes. */
+const ONE_BLOW = { story: 0.55, normal: 0.85 }, GREAT_BLOW = { story: 0.7, normal: 0.85 }, plainly = (eff) => (eff > 1 ? 1 : eff === 1 ? 0.6 : 0.32);      // the second: from a boss
 
 export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', weather = null, night = false, seed } = {}) {
   const rng = makeRng(seed ?? Math.floor(Math.random() * 2 ** 32));
@@ -375,6 +377,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     else if (charmN(foeSide, 'lastwick') && it.hp >= max * ITEMS.lastwick.n.at && it.hp > 1 && !foeSide.once[`${it.uid}:lastwick`]) { floor = 1; floorBy = 'wick'; }
 
     const bells = mv.effects.peal ? peal(mv.effects.peal) : null, want = bells ? bells.length : mv.effects.hits ? between(...mv.effects.hits) : 1, blows = [], fake = fooled(foeSide), wall = walled(foeSide, mv), wax = sealed(foeSide), first = firstBlow(foeSide, mv);
+    { const most = foeSide.id === 'mine' && (kind === 'boss' ? GREAT_BLOW : ONE_BLOW)[difficulty], keep = most ? it.hp - Math.ceil(max * most * plainly(eff)) : 0; if (keep > floor) { floor = keep; floorBy = 'mercy'; } }
     let hp = it.hp, blocked = 0, floored = false;
     for (let i = 0; i < want && hp > 0 && !floored; i++) {
       const crit = (i === 0 && it.status === 'vitrify') || chance(CRIT.steps[critStep(side, mv)]);

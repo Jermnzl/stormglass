@@ -79,6 +79,8 @@ export function createKit(G, U, phys, field, group, layout) {
     /** A closed room with its own meshes, drawn only while the lens or the player is in it. */
     room(name, inside) { const B = new Batch({ cell: Infinity }), G2 = new THREE.Group(); G2.name = 'room_' + name; G2.visible = false; group.add(G2); return (kit.rooms[name] = { name, inside, solid: B, pane: new Batch({ cell: Infinity }), group: G2 }); },
     inHold(p) { for (const k in kit.rooms) if (kit.rooms[k].inside(p)) return k; return null; },
+    /** The closed room the picture is of. You may be on the stair already and the lens still over the roof (room.roof): then it is a picture of the city. */
+    roomOf(cam, p) { const at = kit.inHold(cam), me = !at && kit.inHold(p); return at || (me && !(cam.y > kit.rooms[me].roof) ? me : null); },
     setWater() {}, setBeacon() {}, setLampColour() {},
     /** How much of the city is up, 0..1 (or false, true). After the telling, 0: windows and lanterns go out one by one. A city that sleeps like other cities has about .3 lit in the evening. */
     setAwake(on, now) { kit.awake = clamp(+on); if (now) U.uAwake.value = kit.awake; }, awake: 1,
@@ -93,7 +95,7 @@ export function createKit(G, U, phys, field, group, layout) {
     for (const L of [kit.windows, kit.lanterns, kit.flames]) L.build(kit); put(kit.lines.build());
     kit.tickers.unshift((dt, t, dark, p, cam) => {
       U.uLight.value = (0.30 + 0.70 * clamp(dark * 1.4)) * (0.25 + 0.75 * U.uAwake.value); const w = kit.awake, a = U.uAwake.value; if (a !== w) U.uAwake.value = Math.abs(w - a) < dt / 9 ? w : a + Math.sign(w - a) * dt / 9;
-      paneMat.color.copy(OUT).lerp(LIT, 0.12 + 0.88 * U.uAwake.value); const at = kit.inHold(cam.position) || kit.inHold(p); for (const k in kit.rooms) kit.rooms[k].group.visible = k === at || !!kit.rooms[k].glimpse?.(cam.position); out.visible = !at || !!kit.rooms[at].open?.(cam.position);
+      paneMat.color.copy(OUT).lerp(LIT, 0.12 + 0.88 * U.uAwake.value); const at = kit.roomOf(cam.position, p); for (const k in kit.rooms) kit.rooms[k].group.visible = k === at || !!kit.rooms[k].glimpse?.(cam.position); out.visible = !at || !!kit.rooms[at].open?.(cam.position);
       for (const L of [kit.windows, kit.lanterns, kit.flames]) L.update(cam, dark);
     });
     return { chunks, flags, shards: [] };

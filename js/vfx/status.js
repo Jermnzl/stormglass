@@ -40,13 +40,13 @@ const often = (rate, dt, rnd) => { const n = rate * dt; return Math.floor(n) + (
 // ---- while it lasts. l = { fx, o (the omen), b (its place and size), k 0..1 how far in, kick 1..0 after a blow, st, things }; `skin` paints the body: tones, seed and what it needs each frame
 export const LOOK = {
   scorch: {
-    skin: { mode: 'char', tones: BURN, set: (u, l) => { u.uK.value = 1.15 * l.k; } },
-    on(l) { const n = 11; l.a = l.take('shell:card:lick:14', [TONE.ember[0], TONE.ember[1], TONE.ember[2]]); l.st.f = sites(l.o, n + 5, l.fx.rnd, { low: .16, high: .98, down: -.6 }); l.st.on = Array.from({ length: n }, (_, i) => ({ t: -(i / n) * .9, len: .8 + l.fx.rnd() * .4, q: i, big: .75 + l.fx.rnd() * .5 })); },
+    skin: { mode: 'char', tones: BURN, set: (u, l) => { u.uK.value = 0.62 * l.k; u.uP.value.z = 0.8; } },      // a few small flames and singed fur: you want to see who it is
+    on(l) { const n = 7; l.a = l.take('shell:card:lick:14', [TONE.ember[0], TONE.ember[1], TONE.ember[2]]); l.st.f = sites(l.o, n + 5, l.fx.rnd, { low: .16, high: .98, down: -.6 }); l.st.on = Array.from({ length: n }, (_, i) => ({ t: -(i / n) * .9, len: .8 + l.fx.rnd() * .4, q: i, big: .75 + l.fx.rnd() * .5 })); },
     tick(l, dt, t) {
       const { st, b, fx, o } = l, c = _w, F = faceOf(o, _f4); lens(fx.G.camera); const ry = o.root.rotation.y, sees = Math.sin(ry) * _z.x + Math.cos(ry) * _z.z > -.25; /* does it look our way? */
       for (let i = 0; i < st.on.length; i++) {
         const f = st.on[i]; f.t += dt / f.len; if (f.t >= 1) { f.t %= 1; f.q = (f.q + 3) % st.f.length; f.len = .75 + fx.rnd() * .45; f.big = .7 + fx.rnd() * .6; } if (f.t < 0) { card(l.a, i, 0, -99, 0, .001, .001, 0, 0); continue; }
-        const q = st.f[f.q], g = f.t < .28 ? eBack(f.t / .28) : 1 - .25 * (f.t - .28); at(q, c, _n); const front = _n.dot(_z), dx = c.x - F.x, dy = c.y - F.y, dz = c.z - F.z; let h = b.e * .64 * f.big * g * l.k * (1.1 - q.y * .3) * (1 + l.kick * .8), w = h * .72;
+        const q = st.f[f.q], g = f.t < .28 ? eBack(f.t / .28) : 1 - .25 * (f.t - .28); at(q, c, _n); const front = _n.dot(_z), dx = c.x - F.x, dy = c.y - F.y, dz = c.z - F.z; let h = b.e * .33 * f.big * g * l.k * (1.1 - q.y * .3) * (1 + l.kick * .8), w = h * .72;
         // a flame that would stand before the face stays below it, or beside it
         if (sees && dx * _z.x + dy * _z.y + dz * _z.z > -.3 * F.w && dy < F.w) { const side = Math.abs(dx * _x.x + dz * _x.z), room = side - F.w * .8, under = Math.max(0, -dy - F.w); if (room < w * .5) { if (under > room * 2) h = Math.min(h, under); else h = Math.min(h, Math.max(0, room) * 2.8); w = Math.min(w, h * .8); } } c.addScaledVector(_n, .02 * b.s).addScaledVector(_z, front > 0 ? .05 * b.s : 0);
         card(l.a, i, c.x, c.y - h * .1 + f.t * f.t * .22 * b.s, c.z, Math.max(.001, w), Math.max(.001, h), clamp(-_n.dot(_x), -.6, .6) * .5, f.t);
@@ -59,7 +59,7 @@ export const LOOK = {
     on(l) { l.a = l.take('shell:halite:salt:26', SALT); const f = sites(l.o, 26, l.fx.rnd, { low: .02, high: 1, down: -.15, face: 1.75 }); f.sort((a, b) => a.y - b.y); l.st.f = f; l.st.g = f.map((_, i) => ({ k: 0, wait: (i % 5) * .05, yaw: i * 2.4, w: .13 + l.fx.rnd() * .1 })); },
     tick(l, dt) {
       const { st, b, fx, o } = l, many = [0, 8, 11, 14, 18, 21][l.level]; let grew = 0;
-      for (let i = 0; i < 26; i++) { const g = st.g[i]; if (i < many) { g.wait -= dt; if (g.wait <= 0 && g.k < 1) { if (!g.k) grew = i + 1; g.k = Math.min(1, g.k + dt * 3.6); } } at(st.f[i], _p, _n); _n.y += .25; _n.normalize(); const s = b.e * g.w * (1.02 - .03 * l.level) * (g.k ? Math.max(.001, eBack(g.k)) : 0) * l.k * (1 + l.kick * .3); lump(l.a, i, _p.addScaledVector(_n, -.18 * s), _n, g.yaw, s * 1.25, s * 1.25); }
+      for (let i = 0; i < 26; i++) { const g = st.g[i]; if (i < many) { g.wait -= dt; if (g.wait <= 0 && g.k < 1) { if (!g.k) grew = i + 1; g.k = Math.min(1, g.k + dt * 3.6); } } at(st.f[i], _p, _n); _n.y += .25; _n.normalize(); const s = b.e * g.w * (.76 - .02 * l.level) * (g.k ? Math.max(.001, eBack(g.k)) : 0) * l.k * (1 + l.kick * .3); lump(l.a, i, _p.addScaledVector(_n, -.18 * s), _n, g.yaw, s * 1.25, s * 1.25); }
       if (grew) { at(st.f[grew - 1], _p); fx.p.emit(3, _p.x, _p.y, _p.z, CRUMB, b.s); } const n = often(2.4 + l.level * .8, dt, fx.rnd); if (n) fx.p.emit(n, b.x, b.y + o.height * .45, b.z, CRUMB, b.s);
     },
   },
@@ -75,13 +75,13 @@ export const LOOK = {
     },
   },
   vitrify: {
-    skin: { mode: 'glaze', tones: TONE.glass, set: (u, l) => { u.uK.value = 1.2 * l.k; } },
-    on(l) { l.a = l.take('shell:crystal:glass:30', TONE.glass, .1); l.st.f = sites(l.o, 13, l.fx.rnd, { low: .22, high: 1, down: 0 }); l.st.g = l.st.f.map(() => ({ w: .2 + l.fx.rnd() * .16, yaw: l.fx.rnd() * 6 })); l.o.still = true; },
+    skin: { mode: 'glaze', tones: TONE.glass, set: (u, l) => { u.uK.value = 1.2 * l.k; u.uP.value.z = 0.55; } },
+    on(l) { l.a = l.take('shell:crystal:glass:30', TONE.glass, .1); l.st.f = sites(l.o, 6, l.fx.rnd, { low: .22, high: .9, down: 0 }); l.st.g = l.st.f.map(() => ({ w: .2 + l.fx.rnd() * .16, yaw: l.fx.rnd() * 6 })); l.o.still = true; },
     off(l) { l.o.still = false; },
     tick(l, dt, t) {
       const { st, b, fx, o } = l; if (!l.going) o.still = true; let i = 0;
-      for (; i < st.f.length; i++) { const g = st.g[i], k = clamp(l.k * 1.9 - st.f[i].y * .8); at(st.f[i], _p, _n); _n.y += .45; _n.normalize(); const h = b.e * g.w * 1.6 * (k ? Math.max(.001, eBack(k)) : 0) * (1 + l.kick * .12); lump(l.a, i, _p.addScaledVector(_n, -.12 * h), _n, g.yaw, h * .8, h); }
-      for (let j = 0; j < 9; j++, i++) { const a = j * .698 + .35 + Math.sin(j * 5) * .16, r = o.radius * .92 + .04 * b.s, k = clamp(l.k * 2.2 - j * .06), h = b.e * (.36 + .2 * Math.abs(Math.sin(j * 2.3))) * (k ? Math.max(.001, eBack(k)) : 0); _n.set(Math.cos(a) * .55, 1, Math.sin(a) * .55).normalize(); lump(l.a, i, _p.set(b.x + Math.cos(a) * r, b.y - .03, b.z + Math.sin(a) * r), _n, j, h * .95, h); }
+      for (; i < st.f.length; i++) { const g = st.g[i], k = clamp(l.k * 1.9 - st.f[i].y * .8); at(st.f[i], _p, _n); _n.y += .45; _n.normalize(); const h = b.e * g.w * .85 * (k ? Math.max(.001, eBack(k)) : 0) * (1 + l.kick * .12); lump(l.a, i, _p.addScaledVector(_n, -.12 * h), _n, g.yaw, h * .8, h); }
+      for (let j = 0; j < 6; j++, i++) { const a = j * 1.047 + .35 + Math.sin(j * 5) * .16, r = o.radius * .92 + .04 * b.s, k = clamp(l.k * 2.2 - j * .06), h = b.e * (.17 + .11 * Math.abs(Math.sin(j * 2.3))) * (k ? Math.max(.001, eBack(k)) : 0); _n.set(Math.cos(a) * .55, 1, Math.sin(a) * .55).normalize(); lump(l.a, i, _p.set(b.x + Math.cos(a) * r, b.y - .03, b.z + Math.sin(a) * r), _n, j, h * .95, h); }
       const n = often(2.6 + l.kick * 10, dt, fx.rnd); if (n) fx.p.emit(n, b.x, b.y + o.height * .55, b.z, GLINT, b.s);
     },
   },

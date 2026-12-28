@@ -368,8 +368,8 @@ export const FOES = {
     sharp: true, name: 'The Long Storm', human: null, kind: 'boss', telling: 'bright', salt: 0, weather: 'squall', par: 39, rise: 1, tempo: [2.75, 2.1, 2.05],
     intro: 'All round the sky the storm takes one breath. It has been shouting the same thing for four hundred years.',
     // a bell knows her song already, so she takes longer to believe it; a storm is what she is, and a fire is what she fears least
-    team: ({ story, starter }) => [
-      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : 2.5) + { drumlin: -0.05, tollkin: 1.25, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
+    team: ({ story, hard, starter }) => [
+      ['saltmother', story ? 39 : 41, { ace: true, name: 'Long Storm', temper: 'brooding', hpScale: (story ? 1.8 : hard ? 2.5 : 4.4) + { drumlin: -0.05, tollkin: story || hard ? 1.25 : 0.3, stokit: -0.2 }[starter], moves: ['stormfront', 'gustwheel', 'floodgate', 'allthedrowned'] }],
     ],
   },
   hjuno2: {
@@ -658,7 +658,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   });
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
-  const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? (1 - 0.08 * ease) * (1 + (f.grows || 0) * grown) : 1 + 0.08 * ease));
+  const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? (1 - 0.08 * ease) * (1 + (f.grows || 0) * grown) : (1 + 0.08 * ease) * (difficulty === 'normal' && far(id) && f.kind === 'duel' ? 0.84 : 1)));      // 0.84: they no longer fell anybody healthy in one blow (js/battle/engine.js, ONE_BLOW), so they stand a little longer themselves
   return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'whr'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 

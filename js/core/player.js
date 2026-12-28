@@ -266,6 +266,10 @@ export function createFollowCam(G) {
         if (patience <= 0 && G.input.move.y > -0.3) c.yaw = lerpAngle(c.yaw, way + aside * ASIDE, 1 - Math.exp(-(1.3 + v * 0.09) * dt)); }      // and on a wire, unless you are holding back
       else if (flies) { if (patience <= 0) c.yaw = lerpAngle(c.yaw, p.kite.yaw + Math.PI, 1 - Math.exp(-(p.kite.road ? 2.6 : 2) * dt)); lift = THREE.MathUtils.clamp(-p.vel.y * 0.03, -0.3, 0.34); }      // behind the kite: over it in a dive, from below on the way up
       else if (!G.input.look.x && v > 2 && G.input.device !== 'keyboard') c.yaw = lerpAngle(c.yaw, p.yaw + Math.PI, (p.gliding ? 1.2 : 0.55) * dt);
+      if (!lift && p.grounded && !hung && !flies && G.world.heightAt(p.pos.x, p.pos.z) < p.pos.y - 0.6) { // down a stair, away from the lens: it climbs up behind you, and the lens has to stay over it and not end up underneath
+        const floor = (d) => G.world.resolve(edge.set(p.pos.x + Math.sin(c.yaw) * d, p.pos.y + d + 0.3, p.pos.z + Math.cos(c.yaw) * d), 0.05, -1).ground, a = floor(0.8), rise = Math.min(a - p.pos.y, floor(1.6) - a) / 0.8;
+        if (rise > 0.3 && rise < 1.2) lift = THREE.MathUtils.clamp(Math.atan(rise) - c.pitch, 0, 0.45);
+      }
       tilt += (lift - tilt) * (1 - Math.exp(-(lift > tilt ? 5 : 2.2) * dt));
       const portrait = cam.aspect < 1 ? 1.25 : 1;
       want.copy(p.pos).y += 1.4 + (p.human.step || 0); look.lerp(want, 1 - Math.exp(-(14 + 6 * rush) * dt)); const pitch = Math.min(1.2, c.pitch + tilt);

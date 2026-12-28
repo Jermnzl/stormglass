@@ -142,6 +142,7 @@
 .talk .who { position: absolute; left: 182px; top: -17px; padding: 3px 20px 5px 14px; font: 700 25px/1.1 var(--display); --shape: var(--strip); --fill: linear-gradient(#ecc271 0 12%, var(--brass) 12% 88%, #a87722 88%); text-shadow: 0 1px 0 #ffffff66; }
 .talk .text { font-size: 21px; line-height: 1.32; max-width: 62ch; min-height: 2.640em; }
 .talk .text i { font-style: normal; visibility: hidden; }
+.talk.said .text, .talk.said .choices, .talk.said .more { visibility: hidden; }
 .talk .more { position: absolute; right: 20px; bottom: 12px; width: 24px; height: 24px; color: var(--red); transform-origin: 50% 0; animation: swing 1.100s ease-in-out infinite; }
 .talk .more .ic { width: 24px; height: 24px; }
 @keyframes swing { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }

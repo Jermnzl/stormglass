@@ -10,7 +10,7 @@ export function createInput(canvas) {
     // touch controls set x,y (-1..1, y up = forward), add to lookX/lookY in pixels, set jump (held) and call tap('interact'|'jump'|'menu'|'board')
     virtual: { x: 0, y: 0, lookX: 0, lookY: 0, jump: false },
     tap(name) { pressed.add(name); },
-    hit(name) { return this.enabled && pressed.has(name); },
+    hit(name) { return this.enabled && pressed.has(name); }, drop(name) { pressed.delete(name); },
     endFrame() { pressed.clear(); this.look.x = this.look.y = 0; },
     onDevice: null, onPad: null,
     /** What this button is called on the controller in your hands. */

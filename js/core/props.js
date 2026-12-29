@@ -80,7 +80,7 @@ const AWARE = 7.5, CLOSE = 3.6, NECK = 1.15, ROUND = 2.1;      // metres at whic
 const ROOM = 0.62;                                             // you cannot walk through somebody
 
 export function createProps(G, story, makeHuman, makeOmen) {
-  const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null, packed = 0, round = 0, indoors = false;
+  let rival = null; const live = new Map(), told = {}, line = { who: null, to: null }, NPCS = G.world.layout?.NPCS || {}; let t = 0, pal = null, packed = 0, round = 0, indoors = false;
   // who is speaking, and whom they answer: whoever spoke just before, or you once they have the floor to themselves
   const [, deaf] = G.bus.during(() => {
     G.bus.on('story:line', ({ who }) => { if (!who || who === 'hero') return; line.to = line.who && line.who !== who ? line.who : null; line.who = who; });
@@ -178,7 +178,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
     /** Everything here leaves with the region it belongs to. give(body, person?, quality it was made at) takes the bodies back, to be used again. */
     dispose(give) { deaf(); for (const [k, n] of [...live]) if (n.actor && give && !n.e.giant) { give(n.actor, n.e.kind !== 'omen', n.made); n.pen?.g.removeFromParent(); live.delete(k); } else kill(k, n); G.player?.human.lookAt?.(null); pal = null; },
     /** Clear the stage for a battle: story creatures, markers and bystanders (except `keep`) step out of sight. */
-    stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; } },
+    stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; if (!on && n.actor && n.actor === rival && (n.e.anim || 'idle') !== 'idle') n.actor.play(n.e.anim); /* whoever got up to fight you sits down again */ } rival = on ? keep : null; },
     get: (id) => [...live.values()].find((n) => n.e.id === id),
     update(dt, p) {
       t += dt; let mate = null, i = 0; round = 0; const lens = G.world.hides && G.camera?.position, cut = lens && lens.distanceToSquared(from) > 4; if (lens) { from.copy(lens); turnOf = (turnOf + 1) % 6; }

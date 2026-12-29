@@ -28,6 +28,9 @@ export const BOSSES = {
   slumberg: { signature: 'turnover', every: [5, 4], weather: ['snow', 6], enter: 'The hill leans over you. It is fast asleep, and it is on its feet.',
     phase: 'The snoring stops. That is much worse.', fall: '{x} sways, and yawns. It is not beaten. It never noticed that there was a fight.',
     rise: { name: null, moves: ['snowedin', 'plinthfall', 'scavenge', 'turnover'], enter: '{x} opens one eye. It is as big as a front door, and it is still dreaming.', again: 'The eye has found you. You can tell a legend once more.' } },
+  neverwing: { signature: 'neverenough', every: [5, 4], weather: [null, 0], enter: 'It looks down at you. Most of it is face, and most of that is mouth.',
+    phase: '{x} hiccups, and a thread comes out. It looks at the thread for a long time.', fall: '{x} looks at you, and goes on chewing. It is not beaten. You were only a snack that answered back.',
+    rise: { name: null, moves: ['treerings', 'mothdust', 'lamplighters', 'neverenough'], enter: '{x} has begun to spin. It does not want to, and it would like that to be your fault.', again: 'It has stopped chewing to listen. You can tell a legend once more.' } },
 };
 /** A move that takes a turn to gather says what is coming, and what to do about it. at: the share of its vigor that spoils it. */
 export const GATHER = {
@@ -41,6 +44,8 @@ export const GATHER = {
     crack: 'Her arms come down too soon. Half the wave falls back!', at: 0.1 },
   turnover: { says: ['{x} stops snoring. All along its back, the trees lean over.', 'Next turn it turns over, and everything jumps. One hard blow now, and it will only turn halfway.'],
     crack: '{x} grunts, and settles down again. It will only turn halfway!', at: 0.1 },
+  neverenough: { says: ['{x} opens its mouth, and goes on opening it.', 'Next turn it takes a bite out of everything. One hard blow now, and it will only get half a mouthful.'],
+    crack: '{x} bites its own tongue! It will only get half a mouthful.', at: 0.1 },
 };
 
 /** team(ctx) -> [omen, level, opts]. opts as for makeMon, and ace (sent out last), only: {move: n} (it has just n uses left of that, so that nobody mends for ever). ctx = {starter, pick (Juno's omen), grown, final (its later forms), hard, story} */
@@ -614,18 +619,158 @@ export const FOES = {
     ],
     bag: { normal: { sleeplesstea: 1 }, hard: { sleeplesstea: 2 } },
   },
-  // the four that came home. Wild, so a chime can be rung; song: they have the big music all the same. at: the level they stand at; par, sink and rise do the rest
-  ...Object.fromEntries([['xlull', 'lull', 42, 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 42, 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 42, 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']], ['xkettlewind', 'kettlewind', 50, 'brooding', 2.3, 2, ['pagestorm', 'bluejet', 'sunlance', 'kettleson']]].map(([id, omen, at, temper, big, bite, moves]) => [id, {
+  // chapter six, the Everleaf. Ivo and his hammer, three champions, people who cannot stop, a kind man, and a mouth
+  fivo: {
+    name: 'Ivo', human: 'ivo', kind: 'duel', telling: null, salt: 260, par: 48, rise: 3, tempo: [2.1, 1.7, 1.85],
+    intro: 'Ivo puts his hammer down, very neatly. "I have work in ten minutes," he says. "Do your best."',
+    team: () => [
+      ['twigget', 47, { temper: 'dogged' }],
+      ['acornet', 48, { temper: 'plain', charm: 'hagstone' }],
+      ['nibbet', 48, { ace: true, temper: 'skittish', charm: 'lastwick' }],
+    ],
+  },
+  fwilda: {
+    sharp: true, name: 'Wilda', human: 'wilda', kind: 'duel', telling: 'bright', salt: 780, par: 49, rise: 2, tempo: [2.4, 1.4, 1.46],
+    intro: 'Wilda drops three ropes at once. "Right, first you bow, no, first I, oh, never mind," she says. "Go!"',
+    team: () => [
+      ['kitewyrm', 49, { temper: 'feverish', charm: 'gullfeather', moves: ['gustwheel', 'sunlance', 'lamplighters', 'loopdive'] }],
+      ['lingerloth', 49, { temper: 'dogged', charm: 'mossyhat', moves: ['bigswing', 'longshadow', 'forkroot', 'hedgerow'] }],
+      ['brambleryx', 49, { temper: 'headlong', charm: 'coffinnail', moves: ['thornwaltz', 'elevenyards', 'rockslip', 'hedgerow'] }],
+      ['stiltimber', 50, { temper: 'flinty', charm: 'hagstone', moves: ['stiltstep', 'hedgerow', 'rockslip', 'plinthfall'] }],
+      ['briarbeau', 50, { ace: true, temper: 'bullish', charm: 'vinehook', moves: ['hookandhug', 'thornwaltz', 'bigswing', 'elevenyards'] }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 1 } },
+  },
+  fbuyer1: {
+    name: 'The Company', human: 'buyer', kind: 'duel', telling: 'bright', salt: 460, par: 50, rise: 3, tempo: [1.66, 1.28, 1.4],
+    intro: 'The buyer coughs. "I own the end of every joke in this market," he says. "This is not one of them."',
+    team: () => [
+      ['mushlet', 49, { temper: 'dogged', moves: ['lamplighters', 'drownedwhisper', 'strayfire', 'sporelight'], only: { sporelight: 1 } }],
+      ['knockerby', 50, { temper: 'dogged', charm: 'hagstone', moves: ['knockknock', 'brassband', 'anvilfall', 'forkkick'] }],
+      ['acornet', 50, { temper: 'bullish', moves: ['brassband', 'knockknock', 'squeezebox', 'toll'] }],
+      ['gaslynx', 51, { ace: true, temper: 'feverish', charm: 'holedpenny', moves: ['bluejet', 'prismlance', 'lamplighters', 'crucible'] }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 1 } },
+  },
+  fjuno: {
+    sharp: true, name: 'Juno', human: 'juno', kind: 'duel', telling: 'bright', salt: 460, par: 51, rise: 3, tempo: [2.6, 1.22, 1.3],
+    intro: 'Juno looks at the ground. "I am fine," she says. "Stop asking me. Pick somebody, and fight."',
+    team: ({ starter, final }) => [
+      ['shroudsail', 50, { temper: 'headlong', charm: 'gullfeather', moves: ['bigswing', 'longshadow', 'loopdive', 'elevenyards'] }],
+      ['harkenjack', 50, { temper: 'bullish', charm: 'coffinnail', moves: ['brassband', 'bonewing', 'squeezebox', 'thunderhide'] }],
+      ['briarbeau', 51, { temper: 'bullish', charm: 'hagstone', moves: ['hookandhug', 'thornwaltz', 'longshadow', 'hedgerow'] }],
+      ['wrapscallion', 51, { temper: 'headlong', moves: ['hookandhug', 'hottoast', 'longshadow', 'loopdive'] }],
+      ['motheaten', 52, { temper: 'feverish', charm: 'teacosy', moves: ['mothdust', 'lamplighters', 'pagestorm', 'goldengorse'] }],
+      [final, starter === 'drumlin' ? 51 : 52, { ace: true, temper: 'plain', charm: starter === 'tollkin' ? null : 'lastwick' }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 1 } },
+  },
+  fmosswell: {
+    sharp: true, name: 'Barnaby Mosswell', human: 'mosswell', kind: 'duel', telling: 'dark', salt: 820, par: 52, sink: 2, rise: 2, tempo: [2.7, 1.47, 1.48],
+    intro: 'Barnaby Mosswell takes off his hat, and the moss stays where it was. "Forgive me," he says. "My turn?"',
+    team: () => [
+      ['ambergast', 52, { temper: 'dogged', charm: 'mossyhat', moves: ['stonecircle', 'sunlance', 'plinthfall', 'amberhour'], only: { amberhour: 1 } }],
+      ['strikewood', 52, { temper: 'bullish', charm: 'coffinnail', moves: ['bonewing', 'thornwaltz', 'forkroot', 'thunderhide'] }],
+      ['avalanthus', 52, { temper: 'bullish', charm: 'tidecord', moves: ['wholehillside', 'frostfern', 'thornwaltz', 'hailandfarewell'] }],
+      ['oakestra', 52, { temper: 'brooding', charm: 'hagstone', moves: ['brassband', 'treerings', 'knockknock', 'moongong'] }],
+      ['chanterelder', 52, { temper: 'watchful', moves: ['lamplighters', 'longgoodbye', 'drownedwhisper', 'strayfire'] }],
+      ['stiltimber', 53, { ace: true, temper: 'flinty', charm: 'lastwick', moves: ['stiltstep', 'hedgerow', 'thornwaltz', 'wholehillside'] }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 2 } },
+  },
+  fbuyer2: {
+    name: 'The Company', human: 'buyer', kind: 'duel', telling: 'dark', salt: 460, par: 53, rise: 3, tempo: [1.75, 1.58, 1.62],
+    intro: 'The buyer hides a jar behind her back. "Safe home!" says the jar. The buyer coughs, loudly.',
+    team: () => [
+      ['clingle', 49, { temper: 'headlong', charm: 'waxseal' }],
+      ['reflectre', 53, { temper: 'feverish', moves: ['prismlance', 'longgoodbye', 'sunlance', 'wrongface'] }],
+      ['curfewl', 53, { temper: 'dogged', charm: 'coffinnail', moves: ['snuffout', 'strikethrough', 'anvilfall', 'deadletter'] }],
+      ['grimelet', 54, { ace: true, temper: 'plain', charm: 'holedpenny', moves: ['smudge', 'sunlance', 'longgoodbye', 'everycandle'] }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 1 } },
+  },
+  ffarthing: {
+    sharp: true, name: 'Mr. Farthing', human: 'farthing', kind: 'duel', telling: 'dark', salt: 200, par: 54, sink: 2, rise: 2, tempo: [2.45, 1.32, 1.3],
+    intro: 'Mr. Farthing is crying already. "Please," he says. "I have counted them. I have COUNTED them."',
+    team: () => [
+      ['forgetmeknot', 53, { temper: 'watchful', charm: 'waxseal', moves: ['longgoodbye', 'namecall', 'goldengorse', 'squeezebox'] }],
+      ['posthaste', 54, { temper: 'dogged', charm: 'hagstone', moves: ['deadletter', 'spiralstair', 'knockknock', 'runawaysledge'] }],
+      ['whitherwight', 54, { temper: 'feverish', charm: 'gullfeather', moves: ['longgoodbye', 'pagestorm', 'inkblot', 'frostfern'] }],
+      ['chanterelder', 54, { temper: 'brooding', charm: 'tidecord', moves: ['lamplighters', 'longgoodbye', 'everycandle', 'drownedwhisper'] }],
+      ['palimpseer', 54, { temper: 'brooding', moves: ['brassband', 'sunlance', 'lamplighters', 'moongong'] }],
+      ['motheaten', 55, { ace: true, temper: 'feverish', charm: 'pressedleaf', moves: ['mothdust', 'lamplighters', 'pagestorm', 'figureofeight'], only: { figureofeight: 1 } }],
+    ],
+    bag: { normal: { pocketpotato: 1 }, hard: { pocketpotato: 2 } },
+  },
+  fneverwing: {
+    sharp: true, name: 'Neverwing', human: null, kind: 'boss', telling: 'dark', salt: 0, par: 55, rise: 2, sink: 2, tempo: [2.5, 1.9, 1.74],
+    intro: 'It has eaten its way up the whole tree. There is one leaf left, and you are standing in front of it.',
+    team: ({ story, starter }) => [
+      ['neverwing', story ? 54 : starter === 'stokit' ? 57 : 56, { ace: true, temper: 'dogged', hpScale: (story ? 2.7 : 3.65) + { drumlin: 0, tollkin: 0, stokit: 2.7 }[starter], moves: ['thornrush', 'hedgerow', 'toothygrin', 'neverenough'] }],
+    ],
+  },
+  fnettie: {
+    sharp: true, name: 'Nettie', human: 'nettie', kind: 'duel', telling: 'bright', salt: 980, par: 56, rise: 4, tempo: [2.2, 1.48, 1.55],
+    intro: 'Nettie stretches until her back goes crack. "One battle, one rule," she says. "Home by supper."',
+    team: () => [
+      ['yakkordion', 56, { temper: 'bullish', charm: 'coffinnail', moves: ['squeezebox', 'elevenyards', 'brassband', 'rockslip'] }],
+      ['lingerloth', 56, { temper: 'dogged', charm: 'mossyhat', moves: ['bigswing', 'longshadow', 'forkroot', 'smudge'] }],
+      ['beaconifer', 56, { temper: 'brooding', charm: 'teacosy', moves: ['everycandle', 'treerings', 'stonecircle', 'lamplighters'] }],
+      ['oakestra', 57, { temper: 'brooding', charm: 'hagstone', moves: ['brassband', 'treerings', 'moongong', 'knockknock'] }],
+      ['stiltimber', 58, { ace: true, temper: 'flinty', charm: 'lastwick', moves: ['stiltstep', 'thornwaltz', 'wholehillside', 'hedgerow'] }],
+    ],
+    bag: { normal: { honeycake: 1 }, hard: { honeycake: 1 } },
+  },
+  fwilda2: {
+    sharp: true, name: 'Wilda', human: 'wilda', kind: 'duel', telling: 'bright', salt: 840, rematch: 56, tempo: [2.35, 1.66, 1.72],
+    intro: 'Wilda rubs her hands. "I finished a bridge! And a sandwich!" she says. "And now I am finishing this!"',
+    team: () => [
+      ['kitewyrm', 55, { temper: 'feverish', charm: 'gullfeather' }],
+      ['lingerloth', 55, { temper: 'dogged', charm: 'mossyhat' }],
+      ['brambleryx', 56, { temper: 'headlong', charm: 'coffinnail' }],
+      ['stiltimber', 56, { temper: 'flinty', charm: 'hagstone' }],
+      ['briarbeau', 57, { ace: true, temper: 'bullish', charm: 'vinehook' }],
+    ],
+    bag: { normal: { honeycake: 1 }, hard: { honeycake: 1 } },
+  },
+  fmosswell2: {
+    sharp: true, name: 'Barnaby Mosswell', human: 'mosswell', kind: 'duel', telling: 'dark', salt: 840, rematch: 56, tempo: [2.85, 1.78, 1.84],
+    intro: 'Barnaby Mosswell has brushed his hat. "I have looked up which day it is," he says. "Shall we?"',
+    team: () => [
+      ['ambergast', 55, { temper: 'dogged', charm: 'mossyhat' }],
+      ['strikewood', 55, { temper: 'bullish', charm: 'coffinnail' }],
+      ['avalanthus', 56, { temper: 'bullish', charm: 'tidecord' }],
+      ['oakestra', 56, { temper: 'brooding', charm: 'hagstone' }],
+      ['chanterelder', 56, { temper: 'watchful' }],
+      ['stiltimber', 57, { ace: true, temper: 'flinty', charm: 'lastwick' }],
+    ],
+    bag: { normal: { honeycake: 1 }, hard: { honeycake: 2 } },
+  },
+  ffarthing2: {
+    sharp: true, name: 'Ferdinand', human: 'farthing', kind: 'duel', telling: 'dark', salt: 840, rematch: 56, tempo: [2.6, 1.36, 1.44],
+    intro: 'Ferdinand Farthing has a dry handkerchief. "I only cry at the good ones now," he says. "Do your best."',
+    team: () => [
+      ['forgetmeknot', 55, { temper: 'watchful', charm: 'waxseal' }],
+      ['posthaste', 55, { temper: 'dogged', charm: 'hagstone' }],
+      ['whitherwight', 56, { temper: 'feverish', charm: 'gullfeather' }],
+      ['chanterelder', 56, { temper: 'brooding', charm: 'tidecord' }],
+      ['palimpseer', 56, { temper: 'brooding' }],
+      ['motheaten', 57, { ace: true, temper: 'feverish', charm: 'pressedleaf' }],
+    ],
+    bag: { normal: { honeycake: 1 }, hard: { honeycake: 2 } },
+  },
+  // the four that came home, and one that lets go. Wild, so a chime can be rung; song: they have the big music all the same. at: the level they stand at; par, sink and rise do the rest
+  ...Object.fromEntries([['xlull', 'lull', 42, 'dogged', 2.3, 2.5, ['floodgate', 'lampflare', 'aurorafold', 'twelfthwave']], ['xtidewife', 'tidewife', 42, 'bullish', 2.4, 1.75, ['undertow', 'moongong', 'prismlance', 'washday']], ['xnightcoat', 'nightcoat', 42, 'brooding', 2.2, 2.1, ['curfew', 'drownedwhisper', 'aurorafold', 'coatover']], ['xkettlewind', 'kettlewind', 50, 'brooding', 2.3, 2, ['pagestorm', 'bluejet', 'sunlance', 'kettleson']], ['xfirstfall', 'firstfall', 57, 'brooding', 2.3, 1.8, ['pagestorm', 'goldengorse', 'treerings', 'firstleaf']]].map(([id, omen, at, temper, big, bite, moves]) => [id, {
     name: null, human: null, kind: 'wild', song: 'boss', telling: null, salt: 0, par: at, rise: 6, sink: 3, steep: 1, intro: null, sharp: true, wild: [1, bite, bite + 0.2],      // wild: how much harder they hit than a wild omen does
     team: ({ story, hard }) => [[omen, story ? at - 2 : at, { ace: true, temper, moves, hpScale: big + (story ? -0.4 : hard ? 0.3 : 0) }]],
   }])),
 };
-/** Everybody who gives their word before a fight: not the four great ones, who are wild. */
+/** Everybody who gives their word before a fight: not the five great ones, who are wild. */
 export const FOE_IDS = Object.keys(FOES).filter((id) => id[0] !== 'x');
 /** Chapter two and everything after it: people who have been at this for longer, in fights with a tempo of their own. */
-const far = (id) => 'vwhr'.includes(id[0]);
+const far = (id) => 'vwhrf'.includes(id[0]) && id !== 'fisher'; // the fisher of the isle came before the letters did
 /** In story order, for anything that wants one chapter's battles and not the other's. */
-export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v'), CHAPTER_THREE = FOE_IDS.filter((id) => id[0] === 'w'), CHAPTER_FOUR = FOE_IDS.filter((id) => id[0] === 'h'), CHAPTER_FIVE = FOE_IDS.filter((id) => id[0] === 'r');
+export const CHAPTER_TWO = FOE_IDS.filter((id) => id[0] === 'v'), CHAPTER_THREE = FOE_IDS.filter((id) => id[0] === 'w'), CHAPTER_FOUR = FOE_IDS.filter((id) => id[0] === 'h'), CHAPTER_FIVE = FOE_IDS.filter((id) => id[0] === 'r'), CHAPTER_SIX = FOE_IDS.filter((id) => id[0] === 'f' && far(id));
 
 /** Nobody brings an omen that is too young for the shape it is in, or too old for it. */
 const inShape = (id, lv) => Math.min((OMENS[id].evolve?.level ?? 99) - 1, Math.max(Object.values(OMENS).find((o) => o.evolve?.to === id)?.evolve.level || 1, lv));
@@ -659,14 +804,15 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   // somebody who will fight you all day bets less each time you turn up stronger
   const ace = Math.max(...party.map((m) => m.level)), salt = f.again && level ? Math.round(f.salt * Math.min(1, Math.max(0.2, 1 - 0.15 * (level - ace - 2)))) : f.salt;
   const ease = difficulty === 'hard' ? 0 : Math.min(4, Math.max(0, falls - 3)), tempo = (f.tempo || TEMPO).map((x, i) => x * (i ? (1 - 0.08 * ease) * (1 + (f.grows || 0) * grown) : (1 + 0.08 * ease) * (difficulty === 'normal' && far(id) && f.kind === 'duel' ? 0.84 : 1)));      // 0.84: they no longer fell anybody healthy in one blow (js/battle/engine.js, ONE_BLOW), so they stand a little longer themselves
-  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par || 0, crew: 'whr'.includes(id[0]) ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
+  return { id, name: f.name, human: f.human, kind: f.kind, party, ai: f.sharp && difficulty === 'normal' ? 'keen' : null, telling: f.telling, bag: { ...(f.bag?.[difficulty] || {}) }, salt, intro: f.intro, weather: f.weather || null, lasting: far(id), par: f.par ? f.par + (id[0] === 'f' && far(id) ? 2 : 0) : 0, /* only for what is learnt: the Everleaf teaches a little faster, or nobody would leave it at fifty-six */ crew: far(id) && id[0] !== 'v' ? 6 : 5, tempo: f.wild ? [f.wild[0], difficulty === 'story' ? 1.5 : f.wild[difficulty === 'hard' ? 2 : 1]] : far(id) || later ? [tempo[0], tempo[difficulty === 'hard' ? 2 : 1]] : null };
 }
 
 /** What level a wild omen stands at, anywhere but on the isle (isleLevel). `s` is a line of ZONES ({omen, min, max}), `best` the player's best level. Somebody who comes late, or strong,
  *  finds the land up to four levels stronger, so what they catch there can walk beside the omens they already have. It never outgrows its own shape, nor is it too young for it.
+ *  along (the Everleaf): it keeps up with you for good, the best of them one level behind.
  *  If the land itself asks for a small one that is older than that (a gullrag of the fen, at twenty-five), it is one that nobody ever swore an oath with: it changes shape after its first win beside you. */
 export function wildLevel(s, best = 0, rnd = Math.random) {
-  const lift = Math.max(0, Math.min(4, best - 2 - s.max)), next = OMENS[s.omen].evolve?.level ?? 99, born = Object.values(OMENS).find((o) => o.evolve?.to === s.omen)?.evolve.level || 1;
+  const lift = Math.max(0, s.along ? best - 1 - s.max : Math.min(4, best - 2 - s.max)), next = OMENS[s.omen].evolve?.level ?? 99, born = Object.values(OMENS).find((o) => o.evolve?.to === s.omen)?.evolve.level || 1;
   return Math.max(born, Math.min(s.min >= next ? 99 : next - 1, s.min + lift + Math.floor(rnd() * (s.max - s.min + 1))));
 }
 
@@ -675,6 +821,20 @@ export function wildLevel(s, best = 0, rnd = Math.random) {
 export function isleLevel(s, best = 0, rnd = Math.random) {
   return best - 2 > s.max && rnd() < 1 / 3 ? wildLevel({ ...s, min: best - 2, max: best + 1 }, 0, rnd) : wildLevel(s, 0, rnd);
 }
+
+/** Who roams where in the Everleaf: js/everleaf/layout.js hands these to its ZONES, and tests/chapter6.mjs walks them. The small ones change shape at 50 to 52, so wherever people come later than that somebody grown stands with them:
+ *  every place has something near your own level that can be won over. */
+const roams = (omen, weight, min, max, when) => ({ omen, weight, min, max, along: true, ...(when && { when }) });
+export const EVERLEAF = {
+  river: [roams('posthaste', 3, 47, 48), roams('clingle', 4, 47, 48), roams('sluicetoad', 1.5, 47, 49)],
+  longswing: [roams('twigget', 4, 47, 49), roams('nibbet', 4, 48, 50), roams('acornet', 3, 48, 50), roams('lingerloth', 2.5, 49, 51), roams('kitewyrm', 1, 49, 51)],
+  underleaf: [roams('mushlet', 5, 48, 50), roams('clingle', 2, 47, 49), roams('grimelet', 4, 49, 51), roams('blotwink', 1, 48, 50)],
+  mossring: [roams('twigget', 2, 48, 49), roams('acornet', 3, 49, 50), roams('peatwyrm', 3, 51, 52), roams('forgetmeknot', 2, 51, 52)],
+  deepwood: [roams('stiltimber', 3, 50, 52), roams('briarbeau', 3, 50, 52), roams('peatwyrm', 3, 51, 53), roams('forgetmeknot', 1.5, 51, 53), roams('ambergast', 1.6, 51, 53), roams('chanterelder', 0.8, 51, 53)],
+  eldest: [roams('nibbet', 3, 49, 51), roams('forgetmeknot', 3, 51, 53), roams('lingerloth', 2, 51, 53), roams('grimelet', 2, 51, 53, 'night')],
+  ringwood: [roams('mushlet', 3, 49, 50), roams('nibbet', 2, 50, 51), roams('mirrikin', 4, 52, 54), roams('forgetmeknot', 3, 52, 54)],
+  crown: [roams('kitewyrm', 3, 53, 55), roams('filigrebe', 2, 53, 55), roams('forgetmeknot', 1.5, 53, 55), roams('motheaten', 1.2, 53, 55, 'night')],
+};
 
 /** A wild omen ready for createBattle. One in twelve is carrying a charm (`find`: it goes to whichever omen is standing there if the caller swaps the party). */
 export function makeWild(omen, level, { rng = Math.random, charm } = {}) {

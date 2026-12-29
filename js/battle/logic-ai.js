@@ -2,7 +2,7 @@
 
 import { MOVES } from '../data/moves.js';
 import { ITEMS } from '../data/items.js';
-import { WEATHER } from '../data/conditions.js';
+import { STATUS, WEATHER } from '../data/conditions.js';
 import { BOSSES } from '../data/foes.js';
 import { active, aspectsOf, charmN, estimate, usableSlots, statNow, statusBlocked, accuracy, hasTrait } from './logic-rules.js';
 
@@ -46,6 +46,8 @@ function supportWorth(state, me, foe, mv, incoming) {
   if (fx.sew) v = foe.vol.sewn ? 0 : v * 0.7 + 7 * it.moves.filter((s) => MOVES[s.id].cls === 's').length;
   if (fx.wall && !me.vol.wall) v += Math.min(0.5, incoming / mon.stats.vigor) * 60;
   if (fx.slip && !me.vol.slip) v += 8;
+  if (fx.sight && !me.vol.sight) v += 6;
+  if (fx.amber && !state.amber) { const sum = (s) => Object.values(s.stages).reduce((n, x) => n + x, 0), sore = (m) => (STATUS[m.status]?.tick ? 10 : 0); v += Math.max(-20, 11 * (sum(foe) - sum(me)) + sore(mon) - sore(it)); }
   if (fx.shield) v += me.vol.shielded ? 0 : foe.vol.charging ? 90 : 9;
   if (fx.veil && !me.vol.veil) v += 8;
   return v;
@@ -75,10 +77,12 @@ function moveScore(state, me, foe, slot, keen, incoming, telling = null) {
   let v = Math.min(e.avg, it.hp) / it.stats.vigor * 100;
   if (kills) v += 45 * e.acc;
   // a wave is a promise: worth most while there is still a fight for it to arrive in, or as a last word from somebody about to fall
-  if (late) v *= it.hp / it.stats.vigor < 0.3 && !living(foe).length ? 0.35 : incoming.land >= mon.hp ? 1.2 : 0.96;
+  if (late) v *= it.hp / it.stats.vigor < 0.3 * fx.wave && !living(foe).length ? 0.35 : incoming.land >= mon.hp ? 1.2 : fx.wave > 1 ? 0.8 : 0.96;
   if (fx.weather && state.weather?.id !== fx.weather && !kills) v += 7;
   if (fx.status && !kills && !statusBlocked(state, foe, fx.status.id)) v += 16 * fx.status.chance;
   if (fx.snuff && foe.telling) v += 22;
+  if (fx.snare && !kills && !foe.vol.snare && living(foe).length) v += 7;
+  if (fx.settles) v += 5 * Object.values(foe.stages).reduce((n, x) => n + x, 0) - 5 * Object.values(me.stages).reduce((n, x) => n + x, 0);
   if (fx.plainly && !kills) v += 9 * Object.values(foe.stages).reduce((n, x) => n + Math.max(0, x), 0);
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 10;
   if (fx.blot && !kills && !foe.vol.inked) v += 9;

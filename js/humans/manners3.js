@@ -11,8 +11,8 @@ import { PAL, toon } from '../core/toon.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 }, UP = V(0, 1, 0), PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = V(), _v = V(), _e = new THREE.Euler();
 // Which hands go on holding what they hold when their owner has dropped off, and which hand is free to go before a yawn.
-const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seated: 'LR', taper: 'R', desk: 'LR', drowse: 'R', load: 'LR', stamp: 'L', duty: 'LR', punt: 'LR', worn: 'LR', knots: 'LR', string: 'R', statue: 'LR', undone: 'LR', oven: 'LR', pole: 'R', toffee: 'L', rocker: 'LR', doorman: 'LR', jolly: 'L', signhere: 'L', huddle: 'LR' };
-const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R', pole: 'L', rocker: 'L2', glider: 'L' };
+const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seated: 'LR', taper: 'R', desk: 'LR', drowse: 'R', load: 'LR', stamp: 'L', duty: 'LR', punt: 'LR', worn: 'LR', knots: 'LR', string: 'R', statue: 'LR', undone: 'LR', oven: 'LR', pole: 'R', toffee: 'L', rocker: 'LR', doorman: 'LR', jolly: 'L', signhere: 'L', huddle: 'LR', lamps: 'R', case: 'R', porter: 'LR' };
+const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R', pole: 'L', rocker: 'L2', glider: 'L', prentice: 'R', hatter: 'R' };
 
 export function evening(k) {
   const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, clasped, place, breathe, posture, stance, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';

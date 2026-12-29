@@ -13,6 +13,7 @@ import { layKite, trimKite, kiting } from './kite.js';
 import { evening } from './manners3.js';
 import { stillness } from './manners4.js';
 import { winter } from './manners5.js';
+import { leaving } from './manners6.js';
 import { layBlades, laySledge, skating, BLADE } from './skates.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 };
@@ -24,7 +25,7 @@ const FLOW = { idle: 0.05, walk: 0.24, run: 0.8, jump: 0.1, fall: 0.15, glide: 1
 const LIFT = { jump: -0.25, fall: 1, cheer: 0.12, rideair: 0.35, sledgeair: 0.3 };
 // how firmly feet are planted: 1 = lowest point touches the floor, 0 = only pushed up out of it, null = airborne
 const PLANT = { idle: 1, walk: 0, run: 0, talk: 1, command: 1, ring: 1, defeat: 1, cheer: 0, sit: 0, sleepsit: 0, cell: 0, chair: 0, jump: null, fall: null, glide: null };
-const MOOD = { command: 'fierce', cheer: 'joy', defeat: 'pain', jump: 'effort', ring: 'neutral', rideair: 'joy', laugh: 'laugh', hook: 'joy', kite: 'joy', drop: 'shock', yawn: 'asleep', sleep: 'asleep', sleeplean: 'asleep', sleepsit: 'asleep', statue: 'asleep' };
+const MOOD = { command: 'fierce', cheer: 'joy', defeat: 'pain', jump: 'effort', ring: 'neutral', rideair: 'joy', laugh: 'laugh', hook: 'joy', kite: 'joy', drop: 'shock', hanky: 'sad', yawn: 'asleep', sleep: 'asleep', sleeplean: 'asleep', sleepsit: 'asleep', statue: 'asleep' };
 /** On a slipboard these clips give way to riding ones, so whoever steers can go on asking for idle, run, jump, fall and glide. */
 const BOARDED = { idle: 'ride', walk: 'ride', run: 'ride', jump: 'rideair', fall: 'rideair', glide: 'rideglide' };
 /** Hanging from a wire there is only one pose. */
@@ -167,7 +168,7 @@ export class HumanRig extends Rig {
     if (this.board) { this.boardK = clamp(this.boardK + (n.startsWith('ride') ? dt / 0.16 : -dt / 0.12), 0, 1); this.board.visible = this.boardK > 0.01; b.board.scale.setScalar(Math.max(0.01, sm(0, 1, this.boardK))); b.back?.scale.setScalar(Math.max(0.001, 1 - this.boardK)); /* whoever carries one on the back is standing on it now */ }
     if (this.skates) { this.skateK = clamp(this.skateK + (this.skateOn && !this.sledgeOn ? dt / 0.2 : -dt / 0.16), 0, 1); this.skates.visible = this.skateK > 0.01; for (const q of LR) b['blade' + q].scale.setScalar(Math.max(0.01, sm(0, 1, this.skateK))); }
     if (this.sledge) { this.sledgeK = clamp(this.sledgeK + (n.startsWith('sledge') ? dt / 0.18 : -dt / 0.14), 0, 1); this.sledge.visible = this.sledgeK > 0.01; b.sled.scale.setScalar(Math.max(0.01, sm(0, 1, this.sledgeK))); }
-    if (this.hook) { this.hookK = clamp(this.hookK + (n === 'hook' ? dt / 0.1 : -dt / 0.1), 0, 1); this.hook.visible = this.hookK > 0.01; b.hook.scale.setScalar(Math.max(0.01, this.hookK)); b.spare?.scale.setScalar(Math.max(0.001, 1 - this.hookK)); /* the one from the belt is in their hands now */ }
+    if (this.hook) { this.hookK = clamp(this.hookK + (n === 'hook' ? dt / 0.1 : -dt / 0.1), 0, 1); this.hook.visible = this.hookK > 0.01 && !this.bare; b.hook.scale.setScalar(Math.max(0.01, this.hookK)); b.spare?.scale.setScalar(Math.max(0.001, 1 - this.hookK)); /* the one from the belt is in their hands now */ }
     if (this.kite) { this.kiteK = clamp(this.kiteK + (n === 'kite' ? dt / 0.36 : -dt / 0.16), 0, 1); this.kite.visible = this.kiteK > 0.01; if (this.kite.visible) trimKite(this, this.kiteK); b.folded?.scale.setScalar(Math.max(0.001, 1 - this.kiteK)); /* Isk's, off her back and over her head */ }
     if (this.cloak) {
       this.cloakK = Math.max(0, Math.min(1, this.cloakK + (this.cloakOn ? dt / 0.34 : -dt / 0.22))); const k = this.cloakK, o = 1 - Math.pow(1 - k, 3) * (1 - 2.2 * k * (1 - k)), s = Math.max(0.02, o); this.cloak.visible = k > 0.01;
@@ -538,6 +539,6 @@ function clips(r) {
     const late = ramp01(t, 0.25, 0.8); rest('R', w * late, 'shinR', [0.018, d.kneeY - 0.1 * size, 0.118 * size], [1, -0.25, 0.1], [-0.93, -0.28, 0.05], [0, 0.9, 0.4]); rest('L', w * late, 'shinR', [0.016, d.kneeY - 0.085 * size, 0.158 * size], [1, -0.25, 0.1], [-0.93, -0.24, -0.05], [0, 0.9, 0.4]);
   });
   // the people of the Vitrine, sitting down for good, and riding a slipboard
-  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools);
+  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools); leaving(tools);
 }
 export { Face };

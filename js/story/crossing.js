@@ -3,6 +3,7 @@
 //   const far = crossing(t, { act, region, at, beside, from })     at() where she stands, beside() where Juno waits, from() where Juno comes running from
 //   await far.finch()   -> true if there was nothing left for the older chapter to say        far.objective()  -> the errand once chapter two is done, or null        far.gone()  is Juno away with you?
 // Once chapter four is over, a letter comes in a bottle, from somebody in the north who needs help (js/story/script5.js, `bottle`): the way to the Rime. That boat goes both ways, whenever you like.
+// Once chapter five is over, a postcard comes from a forest in the south (js/story/script6.js, `postcard`): the way to the Everleaf. That boat goes both ways, too.
 // Once chapter three is over she means to take you to First Light. She gets as far as the middle of your name (js/story/script4.js, `plan` and `forgotten`); after that there is no way back until chapter four lets you go.
 import { REGIONS } from '../region.js';
 import { OMENS } from '../data/omens.js';
@@ -23,15 +24,19 @@ export function partnerOf(G) {
 export const tokens4 = (G) => { const name = () => G.state.name || 'Wren'; return { bit: () => name().slice(0, Math.max(1, Math.ceil(name().length / 2))), shout: () => name().toUpperCase(), partner: () => partnerOf(G).name, beast: () => partnerOf(G).small }; };
 
 export function crossing(t, { act, region, at, beside, from }) {
-  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null, FOUR = null, last = null, FIVE = null, last5 = null, bits = null, finds = null;
+  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null, FOUR = null, last = null, FIVE = null, last5 = null, SIX = null, last6 = null, bits = null, finds = null, own6 = null;
   /** Is there anywhere to go after Tapersea yet? */
-  const further = () => flag('wend') && !REGIONS.eye.shut, north = () => flag('hend') && !REGIONS.rime?.shut, next = () => (further() && !flag('hsail')) || (north() && !flag('rsail'));
+  const further = () => flag('wend') && !REGIONS.eye.shut, north = () => flag('hend') && !REGIONS.rime?.shut, south = () => flag('rend') && !REGIONS.everleaf?.shut, next = () => (further() && !flag('hsail')) || (north() && !flag('rsail')) || (south() && !flag('fsail'));
   const load4 = () => (last ||= import('./script4.js').then((m) => {
     FOUR = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; t.book.tokens = { ...tokens4(G), ...t.book.tokens }; t.refresh();
   }).catch((e) => { last = null; console.warn('the words of chapter four', e.message); }));
   const load5 = () => (last5 ||= Promise.all([import('./script5.js'), import('./props4.js'), import('./props5.js')]).then(([m, p4, p5]) => {
     FIVE = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; t.book.tokens = { ...tokens4(G), ...t.book.tokens }; if (G.THREE && G.scene && !flag('rsail')) { bits ||= p4.createBits(G); finds ||= p5.createFinds(G); } t.refresh();
   }).catch((e) => { last5 = null; console.warn('the words of chapter five', e.message); }));
+  const load6 = () => (last6 ||= Promise.all([import('./script6.js'), import('./props6.js')]).then(([m, p6]) => {
+    SIX = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; if (G.THREE && G.scene && !flag('fsail')) { own6 ||= p6.createFinds6(G); import('../humans/index.js').then((h) => h.loadHumans(['clemency', 'ivo'])).catch(() => {}); } t.refresh();
+  }).catch((e) => { last6 = null; console.warn('the words of chapter six', e.message); }));
+  t.add({ id: 'pound', kind: 'npc', human: 'clemency', look: 'B', radius: 0, prompt: null, at: () => act?.marks.pound, face: () => G.player?.pos, visible: () => !!act?.marks.pound });      // Miss Pound without her hat, wherever the captain happens to be
   t.add({ id: 'partner', kind: 'omen', get omen() { return partnerOf(G).id; }, radius: 0, prompt: null, at: () => act.marks.partner, face: () => G.player?.pos, visible: () => !!act?.marks.partner });
   /** Captain Finch has the chart out. Then somebody, a long way off, strikes a match. */
   const four = () => {
@@ -57,6 +62,21 @@ export function crossing(t, { act, region, at, beside, from }) {
       if (go === 'go') { G.ahead?.('rime', true); await hush(); await ui().fade(1, 1.4); act.clear(); music(null); G.audio?.ambience?.('sea+wind'); await say(S.voyage5); await hush(); }
     } finally { bits?.sheet(null); finds?.bottle(null); t.book.onLine = was; t.book.follow = kept; }
     if (go === 'go') { flag('rsail', true); t.sail('rime'); }
+  }
+  /** A postcard with a bite out of it, and nineteen more pages. */
+  async function postcard() {
+    four(); const S = SIX.SCENES, was = t.book.onLine, kept = t.book.follow, held = () => { const m = G.player.pos, y = G.player.yaw || 0, p = { x: m.x + Math.sin(y) * 0.62, y: m.y + 1.3, z: m.z + Math.cos(y) * 0.62 }, d = (G.camera?.aspect || 1.6) < 1 ? 1.35 : 0.92; return [p, { x: p.x - Math.sin(y - 1.15) * d, y: p.y + 0.24, z: p.z - Math.cos(y - 1.15) * d }]; }, card = (id) => { paper = 2; const [p, e] = held(); own6?.paper(id, p, e); t.sfx('papers'); return act.view({ ...p, y: p.y - 0.1 }, e, 0.6); }; let paper = 0; const line = was || act?.onLine; t.book.onLine = (text, who) => { if (paper && !--paper) own6?.paper(null); return line?.(text, who); }; t.book.follow = true; let go = null;
+    const side = (a, r) => { const p = G.player.pos, q = at(), w = Math.atan2(q.x - p.x, q.z - p.z) + a, z = { x: p.x + Math.sin(w) * r, y: p.y, z: p.z + Math.cos(w) * r }; return { ...z, ry: Math.atan2(p.x - z.x, p.z - z.z) }; };
+    Object.assign(t.book.cues, {
+      postcard: () => card('front'), pages19: () => card('pages'),
+      poundcomes() { own6?.paper(null); const q = beside?.() ? side(1.5, 1.7) : side(1.5, 1.7); act.enter('pound', side(2.2, 3.4), [q], { v: 1.2 }); act.look('hero', { ...q, y: q.y + 1.4 }); return act.group(['pound'], at(), ROUND); }, poundasks() { act.mood('pound', 'sad'); return act.group(['pound'], G.player.pos, { low: 0.6 }); },
+      junopacked() { const q = beside?.(); if (!q) return; act.mood('juno', 'joy'); act.enter('juno', from(), [q], { v: 5, clip: 'run' }); return act.group(['juno', 'hero'], at(), ROUND); }, junoup() { act.mood('juno', 'smug'); return act.group(['juno'], G.player.pos, { low: 0.6 }); },
+    });
+    try {
+      if (!flag('metCard')) { await say(S.postcard); flag('metCard', true); } else await say(S.postcardAgain); own6?.paper(null); go = await say(S.postcardAsk);
+      if (go === 'go') { G.ahead?.('everleaf', true); await hush(); await ui().fade(1, 1.4); act.clear(); music(null); G.audio?.ambience?.('sea+wind'); await say(S.voyage6); await hush(); }
+    } finally { own6?.paper(null); t.book.onLine = was; t.book.follow = kept; act.mark('pound', null); }
+    if (go === 'go') { flag('fsail', true); t.sail('everleaf'); }
   }
   async function plan() {
     four(); const S = FOUR.SCENES, was = t.book.onLine, kept = t.book.follow; t.book.onLine ||= act?.onLine; t.book.follow = true; let go = null;
@@ -89,18 +109,20 @@ export function crossing(t, { act, region, at, beside, from }) {
     else if (to && to !== 'later') { await hush(); if (G.ui.travel ? await G.ui.travel(to) : true) t.sail(to); }
   }
   return {
-    load, get words() { return BOOK; }, gone: () => (flag('wsail') && !flag('wend')) || (flag('hsail') && !flag('hend')) || (flag('rsail') && !flag('rend')), waits: () => (flag('metBottle') && !flag('rsail')) || (flag('metLetter') && !flag('wsail')) || (flag('metPlan') && !flag('hsail')), next,
+    load, get words() { return BOOK; }, gone: () => (flag('wsail') && !flag('wend')) || (flag('hsail') && !flag('hend')) || (flag('rsail') && !flag('rend')) || (flag('fsail') && !flag('fend')), waits: () => (flag('metCard') && !flag('fsail')) || (flag('metBottle') && !flag('rsail')) || (flag('metLetter') && !flag('wsail')) || (flag('metPlan') && !flag('hsail')), next,
     async finch() {
       if (!flag('vend')) return false; await load(); if (!BOOK) return false;
       if (!flag('wsail')) { await letter(); return true; }
       if (further()) { await load4(); if (FOUR && !flag('hsail')) { await plan(); return true; } if (flag('hsail') && !flag('hland')) { t.sail('eye'); return true; } }
       if (north()) { await load5(); if (FIVE && !flag('rsail')) { await bottle(); return true; } }
+      if (south()) { await load6(); if (SIX && !flag('fsail')) { await postcard(); return true; } }
       if (t.book.TALK.finch) await t.chat('finch'); if (region === 'tapersea' && flag('wtell') && !flag('wend')) return true;      // fast asleep, like everybody
-      if ((await say(flag('rend') && FIVE ? FIVE.EXTRAS.boat5 : (flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
+      if ((await say(flag('fend') && SIX ? SIX.EXTRAS.boat6 : flag('rend') && FIVE ? FIVE.EXTRAS.boat5 : (flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
       return true;
     },
     objective() {
       if (!flag('vend')) return null; if (!BOOK) { load(); return null; }
+      if (south()) { if (!SIX) { load6(); return null; } return flag('fend') ? t.goal('fhomeEnd', null, {}, SIX) : t.goal(flag('fsail') ? 'fhome' : 'fready', at(), {}, SIX); }
       if (north()) { if (!FIVE) { load5(); return null; } return flag('rend') ? t.goal('rhomeEnd', null, {}, FIVE) : t.goal(flag('rsail') ? 'rhome' : 'rready', at(), {}, FIVE); }
       if (further()) { if (!FOUR) { load4(); return null; } return flag('hend') ? t.goal('hhomeEnd', null, {}, FOUR) : t.goal(flag('hsail') ? 'hhome' : 'hready', at(), {}, FOUR); }
       return flag('wend') ? t.goal('whomeEnd', null, {}, BOOK) : t.goal(flag('wsail') ? 'whome' : 'wletter', at(), {}, BOOK);

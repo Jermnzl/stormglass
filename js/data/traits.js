@@ -66,4 +66,16 @@ export const TRAITS = {
   lanternheart: { name: 'Lantern for a Heart', desc: 'It burns brighter for whoever is missing. It hits an eighth harder for every one of its side that has fallen, three at most.', n: { step: 0.125, max: 3 }, text: '{x} lights another candle for somebody who has fallen.' },
   fastasleep: { name: 'Fast Asleep', desc: 'You cannot put it to sleep, because it is asleep. It cannot be sealed in glass, and other statuses fade after two turns.', n: { fade: 2 }, text: '{x} snores, and does not notice.' },
   windowleftopen: { name: 'Window Left Open', like: 'votivelight', desc: 'Only a hand\'s breadth. She mends a little every turn, and one turn in three a status melts away.', n: { heal: 1 / 20, cure: 1 / 3 }, text: 'Somebody left a window open for {x}. She warms up a little.' },
+
+  // chapter six
+  smallhooks: { name: 'Small Hooks', like: 'bogkeeps', desc: 'It likes you. Whatever touches it goes away with a burr on, and loses pace, twice at most.', n: { max: 2 }, text: '{x} would rather hold on a little longer.' },
+  underthecap: { name: 'Under the Cap', like: 'pilotlight', desc: 'The first time it falls below half its vigour it hides under its own cap, and its guard and ward rise.', n: { at: 0.5, up: { guard: 1, ward: 1 } }, text: '{x} hides under its cap. You can see it glowing in there.' },
+  justatwig: { name: 'Just a Twig', like: 'wrongone', desc: 'Each time it comes out, the first blow hits some other twig, and does half.', n: { cut: 0.5 }, text: 'That was only a twig. {x} is the one next to it.' },
+  fullofholes: { name: 'Full of Holes', desc: 'Something has been eating it, and it was probably itself. Physical moves go half through the holes, and do a fifth less to it.', n: { cut: 0.8 }, text: 'Half of that went through one of the holes in {x}.' },
+  changeoftune: { name: 'Change of Tune', desc: 'Nobody likes the same song twice. An attack that is not the same as its last one hits a sixth harder.', n: { boost: 1 / 6 }, text: '{x} turns the page, and strikes up a new tune.' },
+  rainorshine: { name: 'Rain or Shine', desc: 'Nothing keeps it from its round. It cannot be put to sleep, jolted or sealed in glass.', n: {}, text: '{x} has a letter to deliver, and does not stop for that.' },
+  caughtinamber: { name: 'Caught in Amber', like: 'thickplinth', desc: 'Whatever is in there has been very safe for a very long time. No single blow can take more than two fifths of its vigour.', n: { cap: 0.4 }, text: 'The amber round {x} rings, and holds.' },
+  notjustyet: { name: 'Not Just Yet', desc: 'It is never the first to leave. Once a battle, if it has at least a third of its vigour, no single blow can make it fall.', n: { at: 1 / 3 }, text: '{x} ought to be going. But not just yet.' },
+  neverfull: { name: 'Never Full', desc: 'It has no time to be ill. It cannot be put to sleep or sealed in glass, and other statuses fade after two turns.', n: { fade: 2 }, text: '{x} goes on chewing.' },
+  openhand: { name: 'Open Hand', like: 'alwaystugging', desc: 'She does not hold on to anything. Her pace rises at the end of each turn, twice at most, and any status falls off her after two turns.', n: { max: 2, fade: 2 }, text: 'The wind takes {x} a little further.' },
 };

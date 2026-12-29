@@ -14,7 +14,7 @@ import { buildJar } from './jar.js';
 
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), LR = ['L', 'R'], SIDE = { L: 1, R: -1 }, _q = new THREE.Quaternion(), _a = V(), _b = V(), _e = new THREE.Euler();
 /** Whose hands are never both free, and which one is. */
-const ONE = { pole: 'L', toffee: 'R', jolly: 'R', signhere: 'R', cane: 'L', taper: 'L', drowse: 'L', load: 'R', punt: 'L', worn: 'L', string: 'L', well: 'L', stamp: 'R', still: 'R', heavy: 'R', statue: '' };
+export const ONE = { pole: 'L', toffee: 'R', jolly: 'R', signhere: 'R', cane: 'L', taper: 'L', drowse: 'L', load: 'R', punt: 'L', worn: 'L', string: 'L', well: 'L', stamp: 'R', still: 'R', heavy: 'R', statue: '', lamps: 'L', case: 'L' };
 
 export function winter(k) {
   const { r, st, d, size, belt, POSE, SAY, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, carry, place, breathe, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';

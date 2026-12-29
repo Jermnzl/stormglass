@@ -800,7 +800,8 @@ export const STORY = [
 export const PEOPLE = [
   { id: 'oda', if: 'start', text: 'Bell-maker in Lowbell. Mends your omens for free, and makes chimes.' },
   { id: 'kid', if: 'start', text: 'Eight years old. Found you on the beach.' },
-  { id: 'juno', if: 'metJuno', text: 'Your rival. Looking for her big brother, Cal.' },
+  { id: 'juno', if: 'metJuno !wcal', text: 'Your rival. Looking for her big brother, Cal.' },
+  { id: 'juno', if: 'wcal', text: 'Used to be your rival. She found her big brother, Cal. Now she comes with you, and she’s always packed first.' },
   { id: 'sable', if: 'metSable', text: 'One of the Unsworn. Used to be a famous champion.' },
   { id: 'maro', if: 'metMaro', text: 'Keeper of the lighthouse. Big, kind and very tired.' },
   { id: 'caldis', if: 'metCaldis', text: 'Juno’s brother, “Cal”. A champion who joined the Unsworn.' },

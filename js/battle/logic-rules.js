@@ -26,6 +26,8 @@ export const STAGE_CAP = 5;
 export const INK = 0.72, WALL = 0.2;
 /** After a figure of eight: the share of blows aimed at the user that still land. */
 export const SLIP = 0.8;
+/** By spore light: the share of its misses the user still makes. */
+export const SIGHT = 0.4;
 export const DAMAGE_TAKEN = { story: 0.8, normal: 1, hard: 1.06 };
 /** A wild omen fights for itself, not for an oath: it hits softer and gives sooner. */
 export const WILD = { bite: 0.55, give: 1.15 };
@@ -50,7 +52,7 @@ export { charmN };
 /** A stat as it stands this moment. floorAtZero ignores drops, capAtZero ignores rises (crits use both). */
 export function statNow(side, stat, { floorAtZero = false, capAtZero = false } = {}) {
   const mon = active(side);
-  let n = side.stages[stat] || 0;
+  let n = side.amber ? 0 : side.stages[stat] || 0; // in an amber hour nothing that was raised or lowered counts
   if (floorAtZero) n = Math.max(0, n);
   if (capAtZero) n = Math.min(0, n);
   let v = mon.stats[stat] * stageMul(n);
@@ -75,8 +77,8 @@ export function liveMove(side, moveId, telling = null) {
     effects: dark ? { status: { id: DARK_MARK[aspect], chance: 1 } } : {}, ...eyes(side),
   };
 }
-/** How well the user sees: ink in its eyes, or somebody else's glasses on its nose. */
-const eyes = (side) => ({ aim: side.vol.inked ? INK : 1, miss: charmN(side, 'spareglasses')?.miss ?? 1 });
+/** How well the user sees: ink in its eyes, somebody else's glasses on its nose, or mushrooms to see by. */
+const eyes = (side) => ({ aim: side.vol.inked ? INK : 1, miss: (charmN(side, 'spareglasses')?.miss ?? 1) * (side.vol.sight ? SIGHT : 1) });
 
 /** A great petalled mane that is already facing this aspect. It cannot turn while the petals are lined up for the noon, or closed for a dark telling. */
 export const facing = (def, aspect) => hasTrait(active(def), 'twelvepetals') && def.vol.facing === aspect && !def.vol.charging && def.telling?.mode !== 'dark';
@@ -131,6 +133,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(a, 'threewicks')) x *= 1 - n.soft * (att.vol.dark || 0);
   if (hasTrait(a, 'nobrakes') && !att.vol.begun) x *= 1 + n.boost;
   if (hasTrait(a, 'bellows') && (att.vol.out || 0) % 2) x *= 1 + n.boost;
+  if (tuned(att, mv)) x *= 1 + n.boost;
   if (hasTrait(a, 'lanternheart')) x *= 1 + n.step * Math.min(n.max, att.party.filter((m) => m.hp <= 0).length);
   // defender's trait
   const k = traitN(d);
@@ -141,7 +144,10 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(d, 'onlybones') && eff < 1) x *= k.cut;
   if (hasTrait(d, 'coatoflights') && !phys) x *= k.cut;
   if (hasTrait(d, 'slowsand') && statNow(att, 'pace') > statNow(def, 'pace')) x *= k.cut;
+  if (hasTrait(d, 'fullofholes') && phys) x *= k.cut;
   if (charmN(def, 'teacosy')) x *= ITEMS.teacosy.n.soft;
+  if (charmN(def, 'mossyhat')) x *= 1 - ITEMS.mossyhat.n.step * Math.min(ITEMS.mossyhat.n.max, def.vol.out || 0);
+  if (def.vol.justCame && charmN(def, 'vinehook')) x *= ITEMS.vinehook.n.soft;
   if (crit) x *= CRIT.power;
   if (def.id === 'mine') x *= DAMAGE_TAKEN[state.difficulty] * (state.kind === 'wild' ? WILD.bite : 1);
   else if (state.kind === 'wild') x *= WILD.give;
@@ -151,6 +157,8 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   return { dmg: Math.max(1, x), eff };
 }
 
+/** Another attack than the last one: an oak full of horns likes that. */
+export const tuned = (att, mv) => hasTrait(active(att), 'changeoftune') && !!att.vol.tune && att.vol.tune.id !== (mv.from || mv.id);
 /** It puts lights out: ember and dawn. */
 export const snuffed = (def, mv) => hasTrait(active(def), 'lightsout') && (mv.aspect === 'ember' || mv.aspect === 'dawn');
 
@@ -188,7 +196,7 @@ export function usableSlots(side) {
   return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
 }
 
-const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep'];
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';
@@ -196,5 +204,6 @@ export function statusBlocked(state, side, id) {
   if (STATUS[id].immune.some((a) => aspectsOf(mon).includes(a))) return 'immune';
   if (GREAT.includes(mon.trait) && (id === 'drowse' || id === 'vitrify')) return 'immune';
   if (hasTrait(mon, 'lightsout') && id === 'scorch') return 'immune';
+  if (hasTrait(mon, 'rainorshine') && ['drowse', 'vitrify', 'jolt'].includes(id)) return 'immune';
   return null;
 }

@@ -28,6 +28,12 @@
 //                   dark: k        up to k harder at night, or in weather that hides the sun
 //                   slip: n        for n turns the foe's moves miss the user more often
 //                   party: k       an attack that also mends everybody on the user's side by this share
+// chapter six adds:  snare on an attack: whoever is hit has a burr on it, and cannot be switched out for n turns
+//                   sight: n       for n turns the user misses less than half as often
+//                   dust           with blot: it is moth dust that is in the foe's eyes
+//                   wave: 2        Special Delivery: posted now, there at the end of the second turn after this one
+//                   amber: n       for n turns nothing that was raised or lowered counts, on either side, and no status hurts
+//                   settles        whatever anybody has raised or lowered goes back to normal, and the ground is swept on both sides
 
 const m = (name, aspect, cls, power, acc, uses, desc, more = {}) => ({
   name, aspect, cls, power, acc, uses, priority: 0, target: cls === 's' ? 'self' : 'foe', contact: false, effects: {}, desc, ...more,
@@ -151,6 +157,21 @@ export const MOVES = {
   snowedin: m('Snowed In', 'gale', 's', 0, null, 5, 'Snow up to the shoulders, on both sides. For three turns nobody can be switched out, and while it snows gale and glass moves hit harder.', { target: 'foe', effects: { weather: 'snow', snare: 3, both: true } }),
   turnover: m('Turn Over', 'stone', 'p', 150, null, 5, 'The hill turns over in its sleep. A turn later everything jumps.', { priority: -3, effects: { charge: 1 } }),
   kettleson: m('The Kettle\'s On', 'gale', 'e', 86, 97, 6, 'Somewhere a window opens. Warm light, steam, and a smell of toast. It hurts the foe, and everybody on the user\'s side mends a little.', { effects: { party: 1 / 12 } }),
+  // chapter six
+  hookandhug: m('Hook and Hug', 'fang', 'p', 72, 98, 10, 'A burr flies across and holds on. For three turns the foe cannot be switched out, because somebody is hugging it.', { contact: true, effects: { snare: 3 } }),
+  thornwaltz: m('Thorn Waltz', 'bloom', 'p', 64, 97, 12, 'Once round the foe, coat flying. Ask for the same dance again straight away and it hits harder, three times at most.', { contact: true, effects: { again: { step: 0.28, max: 3 } } }),
+  lamplighters: m('Lamplighters', 'dawn', 'e', 86, 96, 9, 'Mushrooms come up round the foe and light, one after another. The last one goes off.', { effects: { peal: 5 } }),
+  sporelight: m('Spore Light', 'gloom', 's', 0, 92, 8, 'A slow, glittering cloud. The foe is dazed, and the user sees better by it: for four turns it misses less than half as often.', { target: 'foe', effects: { status: { id: 'daze', chance: 1 }, sight: 4 } }),
+  treerings: m('Tree Rings', 'bloom', 'e', 30, 97, 9, 'Rings run out through the ground, a year at a time: one, two, three. Always three hits.', { effects: { hits: [3, 3] } }),
+  stiltstep: m('Stilt Step', 'stone', 'p', 88, null, 9, 'One leg like a ship\'s mast comes down, very carefully. It never misses, but it goes last.', { priority: -1 }),
+  mothdust: m('Moth Dust', 'gale', 'e', 76, 97, 10, 'Gold dust off a wing. For two turns the foe misses more often.', { effects: { blot: 2, dust: true } }),
+  brassband: m('Brass Band', 'echo', 'e', 84, 97, 9, 'A whole marching band goes straight through the foe, and does not stop playing. Raised ward, mirrors and walls do not help.', { effects: { pierce: true } }),
+  deadletter: m('Special Delivery', 'iron', 'p', 132, null, 5, 'Nothing happens. Two turns later it arrives, and whoever is standing there has to sign for it.', { effects: { wave: 2 } }),
+  amberhour: m('Amber Hour', 'stone', 's', 0, null, 5, 'Everything stands still in honey light. For three turns nothing that was raised or lowered counts, on either side, and no status hurts. The user mends a fifth.', { effects: { heal: 0.2, amber: 3 } }),
+  longgoodbye: m('Long Goodbye', 'gloom', 'e', 70, 97, 9, 'Well, I must be off. Did I tell you about my knee? The longer the user has been out there, the harder it lands, five turns at most.', { effects: { pent: { step: 0.11, max: 5 } } }),
+  bigswing: m('Big Swing', 'gale', 'p', 45, 95, 10, 'Comes past on a vine, and once more on the way back. Always two hits.', { contact: true, effects: { hits: [2, 2] } }),
+  neverenough: m('Never Enough', 'bloom', 'p', 150, null, 5, 'It opens its mouth, and goes on opening it. A turn later it takes a bite out of everything.', { priority: -3, effects: { charge: 1 } }),
+  firstleaf: m('First Leaf', 'gale', 'e', 96, null, 6, 'One leaf comes down, and nobody makes a sound. When it touches the ground, everything does. Weather, shards, and all that was raised or lowered are over.', { effects: { clears: true, settles: true } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

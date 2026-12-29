@@ -8,12 +8,12 @@
 import { hz, rnd as R, clamp, pick, go, voice } from './synth.js';
 
 /** The same notes, k times as long. */
-const slow = (n, k) => { let d = 1; return n.split(/\s+/).map((t) => { if (t === '|') return t; const [p, l] = t.split('/'); if (l) d = +l; return `${p}/${d * k}`; }).join(' '); };
+export const slow = (n, k) => { let d = 1; return n.split(/\s+/).map((t) => { if (t === '|') return t; const [p, l] = t.split('/'); if (l) d = +l; return `${p}/${d * k}`; }).join(' '); };
 /** s semitones up. */
 const NAMES = ['c', 'cs', 'd', 'eb', 'e', 'f', 'fs', 'g', 'ab', 'a', 'bb', 'b'], AT = { c: 0, cs: 1, d: 2, ds: 3, eb: 3, e: 4, f: 5, fs: 6, g: 7, gs: 8, ab: 8, a: 9, as: 10, bb: 10, b: 11 };
-const up = (n, s) => n.split(/\s+/).map((t) => { const m = /^(cs|ds|eb|fs|gs|ab|as|bb|[a-g])(\d)(\/.*)?$/.exec(t); if (!m) return t; const q = AT[m[1]] + 12 * m[2] + s; return NAMES[q % 12] + Math.floor(q / 12) + (m[3] || ''); }).join(' ');
+export const up = (n, s) => n.split(/\s+/).map((t) => { const m = /^(cs|ds|eb|fs|gs|ab|as|bb|[a-g])(\d)(\/.*)?$/.exec(t); if (!m) return t; const q = AT[m[1]] + 12 * m[2] + s; return NAMES[q % 12] + Math.floor(q / 12) + (m[3] || ''); }).join(' ');
 /** Only these bars of a tune (from 0), and rests instead of the others. */
-const only = (n, bar, ...mine) => n.split('|').map((b, i) => (mine.includes(i) ? b.trim() : '-/' + bar)).join(' | ');
+export const only = (n, bar, ...mine) => n.split('|').map((b, i) => (mine.includes(i) ? b.trim() : '-/' + bar)).join(' | ');
 
 const HOME = 'f4/2 bb4/1 d5/3 | c5/2 bb4/1 g4/3 | g4/2 c5/1 eb5/2 g5/1 | f5/3 c5/3 | d5/2 f5/1 g5/3 | f5/2 d5/1 bb4/3 | c5/2 d5/1 c5/2 a4/1 | bb4/6', HOMECH = 'Bb Eb Cm F Gm Bb F Bb';
 const HOME2 = 'g5/3 f5/2 d5/1 | eb5/3 g5/3 | f5/2 d5/1 bb4/2 d5/1 | c5/6 | g5/3 f5/2 d5/1 | eb5/2 d5/1 c5/3 | bb4/2 c5/1 d5/2 a4/1 | bb4/6', HOMECH2 = 'Eb Cm Bb F Eb Cm F Bb';
@@ -123,9 +123,9 @@ const tap = (k, d, v, r = 1) => { k.drum(d, 'E', v, r); k.noise(d + 0.012, { dur
 /** What a sheet of ice says when it cracks a long way off: the high notes get here first. */
 const chirp = (k, d, f, s, v) => { k.tone(d, { pts: [[0, f * 5.5], [s * 0.06, f * 2.4], [s * 0.3, f * 1.25], [s, f]], dur: s, vol: v, a: 0.001 }); k.tone(d + 0.004, { pts: [[0, f * 8], [s * 0.08, f * 3], [s * 0.4, f * 1.6]], dur: s * 0.45, vol: v * 0.4, a: 0.001 }); };
 /** A hinge. */
-const hinge = (k, d, f, s, v = 0.09) => k.tone(d, { pts: [[0, f], [s * 0.4, f * 1.42], [s * 0.7, f * 1.24], [s, f * 1.6]], dur: s + 0.05, type: 'sawtooth', lp: 1900, vol: v, a: 0.03, trem: [R(34, 46), 0.9, 'square'] });
+export const hinge = (k, d, f, s, v = 0.09) => k.tone(d, { pts: [[0, f], [s * 0.4, f * 1.42], [s * 0.7, f * 1.24], [s, f * 1.6]], dur: s + 0.05, type: 'sawtooth', lp: 1900, vol: v, a: 0.03, trem: [R(34, 46), 0.9, 'square'] });
 /** Somebody saying something, too quietly for you. */
-const whisper = (e, out, t, n, v, f = 1) => { for (let i = 0; i < n; i++) { const d = t + i * R(0.11, 0.19), a = pick([[620, 1500], [900, 1250], [420, 2100], [1300, 2500], [760, 1050]]); e.noise(out, d, { dur: R(0.07, 0.15), f: a[0] * f, f2: a[1] * f, vol: v * R(0.5, 1), q: 4.5, a: 0.02 }); if (i % 3 === 1) e.noise(out, d + 0.05, { dur: 0.07, type: 'highpass', f: 5200, vol: v * 0.22, a: 0.01 }); } };
+export const whisper = (e, out, t, n, v, f = 1) => { for (let i = 0; i < n; i++) { const d = t + i * R(0.11, 0.19), a = pick([[620, 1500], [900, 1250], [420, 2100], [1300, 2500], [760, 1050]]); e.noise(out, d, { dur: R(0.07, 0.15), f: a[0] * f, f2: a[1] * f, vol: v * R(0.5, 1), q: 4.5, a: 0.02 }); if (i % 3 === 1) e.noise(out, d + 0.05, { dur: 0.07, type: 'highpass', f: 5200, vol: v * 0.22, a: 0.01 }); } };
 /** The lamps along the ice: they climb. */
 const RINGS = [70, 72, 74, 77, 79, 82, 84, 86, 89, 91, 94], ring = (n) => RINGS[Math.min(n, RINGS.length - 1)];
 /** Every window that opens has the next note of HOME in it. */
@@ -257,7 +257,7 @@ export const CRIES5 = {
 
 /* ------------------------------------------------------------------ sounds that last, and the air */
 /** Calls fn(t) again and again; fn answers how long until the next one. */
-const pulse = (k, lead, fn) => { let next = k.e.ctx.currentTime + lead; return (until, now) => { if (next < now - 1) next = now; while (next < until) next += fn(Math.max(next, now)); }; };
+export const pulse = (k, lead, fn) => { let next = k.e.ctx.currentTime + lead; return (until, now) => { if (next < now - 1) next = now; while (next < until) next += fn(Math.max(next, now)); }; };
 export const LOOPS5 = {
   /** On the ice. speed in metres a second (11 is flat out), edge 0..1 how hard you lean on it, brake 0..1. Every stroke is a breath of steel; a deep edge sings, and the stop is a wall of snow. */
   skate(k) {

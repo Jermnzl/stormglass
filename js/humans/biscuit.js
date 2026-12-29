@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Rig, wave, ramp01, bump } from '../creatures/rig.js';
 import { V, sm, lerp, Sculpt, at } from './kit.js';
 import { shade } from './body.js';
-import { PAL } from '../core/toon.js';
+import { PAL, toon, addOutline } from '../core/toon.js';
 import { polish } from '../core/refine.js';
 
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), LR = [['L', 1], ['R', -1]];
@@ -23,7 +23,13 @@ export function build({ quality = 'med', look = 'A' } = {}) {
   joint('tail0', 'hip', 0, 0.272, -0.196); joint('tail1', 'tail0', 0, 0.316, -0.226); joint('tail2', 'tail1', 0, 0.366, -0.234);
   for (const [q, s] of LR) { joint('arm' + q, 'chest', s * J.sh[0], J.sh[1], J.sh[2]); joint('fore' + q, 'arm' + q, s * J.el[0], J.el[1], J.el[2]); joint('foot' + q, 'fore' + q, s * J.wr[0], J.wr[1], J.wr[2]); joint('leg' + q, 'hip', s * J.hp[0], J.hp[1], J.hp[2]); joint('shin' + q, 'leg' + q, s * J.kn[0], J.kn[1], J.kn[2]); joint('hock' + q, 'shin' + q, s * J.hk[0], J.hk[1], J.hk[2]); joint('paw' + q, 'hock' + q, s * J.pw[0], J.pw[1], J.pw[2]); }
   r.anchor('mouth', 'head', 0, 0.0, 0.15); r.anchor('chest', 'chest', 0, 0, 0.12); r.anchor('head', 'head', 0, 0.12, 0); r.anchor('feet', 'body', 0, 0.02, 0);
-  sculpt(r, abs, quality, look === 'B'); clips(r); return r;
+  sculpt(r, abs, quality, look === 'B'); clips(r); let leaf = null;
+  /** A leaf that came down on his nose, and stays there: he is being careful. */
+  r.setLeaf = (is = true, hue = 0xf2a632) => {
+    if (is && !leaf) { const L = [[0, -0.042, 0.004], [0.02, -0.022, 0.012], [0.031, 0.0, 0.015], [0.014, 0.008, 0.007], [0.019, 0.028, 0.012], [0, 0.05, 0.002]], P = [], I = []; L.forEach(([x, z, y], i) => { P.push(-x, y, z, 0, y * 0.25, z, x, y, z); if (i) { const a = i * 3; for (const k of [0, 1]) I.push(a - 3 + k, a + k, a - 2 + k, a - 2 + k, a + k, a + 1 + k); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); leaf = addOutline(new THREE.Mesh(g, toon(hue, { side: THREE.DoubleSide, emissive: hue, emissiveIntensity: 0.25 })), 1.2); leaf.position.set(0, 0.047, 0.128); leaf.rotation.set(0.12, 0.7, 0.05); leaf.scale.setScalar(1.25); r.bones.head.add(leaf); }
+    if (leaf) { leaf.visible = !!is; leaf.material.color.set(hue); }
+  };
+  return r;
 }
 /** The finished dog, ready to put in the world. look B: in the jumper Tansy knitted him. */
 export const makeBiscuit = ({ quality = 'med', lite = false, look = 'A' } = {}) => polish(build({ quality, look }), look === 'B' ? 'biscuit:B' : 'biscuit', quality, lite);

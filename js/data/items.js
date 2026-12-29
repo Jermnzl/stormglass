@@ -23,6 +23,8 @@ export const ITEMS = {
 
   pocketpotato: { name: 'Pocket Potato', kind: 'heal', heal: 340, price: 460, desc: 'Straight out of Tansy\'s oven. First it keeps your hands warm, and then you eat it. Mends 340 vigour.' },
   toffee: { name: 'Company Toffee', kind: 'heal', heal: 180, cure: 'all', price: 260, desc: 'From Miss Pound\'s paper bag. It takes all evening to chew, and nobody can feel sorry for themselves meanwhile. Mends 180 vigour and cures any status.' },
+  honeycake: { name: 'One More Slice', kind: 'heal', heal: 500, price: 640, desc: 'Auntie Burr\'s honey cake. She has cut it before you have finished saying no. Mends 500 vigour.' },
+  amberdrop: { name: 'Amber Drop', kind: 'heal', heal: 320, cure: 'all', price: 480, desc: 'Tree sap and honey, boiled until it stands still. Whatever is wrong stands still too, and then it forgets. Mends 320 vigour and cures any status.' },
   // held charms: the engine reads `n`
   tidecord: { name: 'Tide Cord', kind: 'charm', price: 220, n: { mend: 1 / 20 }, desc: 'A knotted cord, never quite dry. The holder mends a little each turn.' },
   aspectpin: { name: 'Namesake Pin', kind: 'charm', price: 240, n: { main: 1.15 }, desc: 'Stamped with the holder\'s own rune. Moves of its first aspect hit 15% harder.' },
@@ -47,6 +49,10 @@ export const ITEMS = {
   oddskate: { name: 'Odd Skate', kind: 'charm', price: 340, n: { first: 1 }, desc: 'The left one. Nobody has seen the right one since Thursday. Each time the holder comes out, its first move goes before everybody else\'s.' },
   teacosy: { name: 'Tea Cosy', kind: 'charm', price: 340, n: { soft: 0.9 }, desc: 'Knitted by somebody in Muffle, for a very large pot. Everything that hits the holder does a tenth less.' },
   holedpenny: { name: 'Holed Penny', kind: 'charm', price: 340, n: { weak: 1.5 }, desc: 'Look through the hole, and there is always a way. The holder\'s weak hits do half as much again.' },
+  // chapter six's
+  pressedleaf: { name: 'Pressed Leaf', kind: 'charm', price: 360, n: { up: { might: 1, focus: 1 } }, desc: 'Somebody said thank you to it. When the holder falls, whoever comes out next remembers that, and its might and focus rise.' },
+  mossyhat: { name: 'Mossy Hat', kind: 'charm', price: 360, n: { step: 0.04, max: 5 }, desc: 'It has been in the same battle for nine years. For every turn the holder has been out there, whatever hits it does a little less, a fifth less at most.' },
+  vinehook: { name: 'Vine Hook', kind: 'charm', price: 360, n: { soft: 0.6 }, desc: 'Wilda has eleven, and uses them for everything. In the first turn after the holder comes out, whatever hits it does two fifths less.' },
 };
 
 export const CHARM_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'charm');
@@ -55,7 +61,7 @@ export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime', 'vesp
 /** What Mother Oda hands over with the first omen. Battle balance assumes this. */
 export const STARTER_BAG = { chime: 8, salve: 3 };
 
-/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. (Bett's stock is in js/story/index.js.) */
+/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. In Stay, Auntie Burr sells what heals over the tea table, and in Underleaf Mab Toadflax has everything else, second-hand. (Bett's stock is in js/story/index.js.) */
 export const STALLS = {
   crispin: ['brasschime', 'noonchime', 'strongsalve', 'cisternmud', 'wetscarf', 'wakebell', 'honeycomb', 'kitestring', 'leadsinker', 'pocketglass', 'burninglens'],
   noor: ['strongsalve', 'cisternmud', 'wetscarf', 'wakebell'],
@@ -64,6 +70,8 @@ export const STALLS = {
   tansy: ['sleeplesstea', 'pocketpotato', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb'],
   tenpenny: ['vesperchime', 'sleeplesstea', 'pocketpotato', 'toffee', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'burninglens', 'pocketglass'],
   nan: ['cisternmud', 'sleeplesstea', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vesperchime', 'candleend', 'hummingshell', 'waxseal', 'eeltooth'],
+  burr: ['pocketpotato', 'honeycake', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb'],
+  mab: ['vesperchime', 'pocketpotato', 'amberdrop', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone'],
 };
 
 /** What is found, won and given in the later chapters, so that the story and the walks in tests/ hand out the same things. chests: one row a chest, in the order of the land's own list.
@@ -82,6 +90,12 @@ export const FINDS = {
     chests: [{ items: { pocketpotato: 1, sleeplesstea: 1 } }, { items: { nansknot: 1, wetscarf: 2 } }, { salt: 560 }, { items: { vesperchime: 4 } }, { items: { toffee: 3 } }, { salt: 600, items: { honeycomb: 1 } }, { items: { burninglens: 1, pocketpotato: 1 } }, { items: { nansknot: 2, pocketpotato: 1 } }],
     shards: [[4, 'vesperchime', 5], [8, 'pocketpotato', 3], [12, 'teacosy', 1]], stones: ['oddskate', 1], sleigh: ['toffee', 1], juno: ['pocketpotato', 2],
     post: ['pocketpotato', 2], snowman: ['vesperchime', 3], figure: ['gullfeather', 1], run: ['pocketpotato', 3], band: ['hummingshell', 1], firs: ['candleend', 1], moon: ['vesperchime', 5], jars: ['holedpenny', 1], tunn: ['aspectpin', 1], breakfast: ['pocketpotato', 1],
+  },
+  // burr: what she puts in your hand when you arrive, whether you want it or not. The ten from `guests` on are the side quests
+  six: {
+    chests: [{ items: { pocketpotato: 2 } }, { items: { nansknot: 1, amberdrop: 1 } }, { salt: 620 }, { items: { vesperchime: 5 } }, { items: { amberdrop: 2 } }, { salt: 680, items: { honeycomb: 1 } }, { items: { eeltooth: 1, honeycake: 1 } }, { items: { nansknot: 2, honeycake: 1 } }],
+    shards: [[4, 'vesperchime', 5], [8, 'honeycake', 2], [12, 'mossyhat', 1]], stones: ['pressedleaf', 1], burr: ['honeycake', 1], juno: ['amberdrop', 2],
+    guests: ['honeycake', 2], lost: ['amberdrop', 3], bridge: ['vinehook', 1], swing: ['gullfeather', 1], caps: ['vesperchime', 5], marks: ['honeycake', 2], song: ['hummingshell', 1], seed: ['nansknot', 2], nettie: ['aspectpin', 1], leaves: ['lastwick', 1],
   },
 };
 /** What Honest Penny & Co. pay for what you had for breakfast. */

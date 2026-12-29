@@ -43,6 +43,6 @@ export function hooking(k) {
     const kick = 0.09 * wave(r.time), side = clamp(M.zv * 0.12, -0.25, 0.25);
     if (lazy) { leg(b, w, 'L', 0.03 + 0.5 * l - 0.75 * tuck + kick * 0.4, 0.28 + 0.35 * go + 0.7 * tuck, 0.75, -0.055 + side, -0.1); leg(b, w, 'R', 0.12 + 0.5 * l - 0.7 * tuck + kick * 0.4, 0.42 + 0.4 * go + 0.7 * tuck, 0.8, -0.075 - side, -0.1); }
     else { leg(b, w, 'L', -0.1 + 0.5 * l - 0.85 * tuck + kick, 0.42 + 0.3 * go + 0.9 * tuck - kick, 0.6, 0.04 + side); leg(b, w, 'R', 0.12 + 0.6 * l - 0.55 * tuck - kick, 0.55 + 0.55 * go + 0.7 * tuck + kick, 0.75, 0.04 - side); }
-    for (const q of LR) { rest(q, w, 'hook', [0.092, H - DROP, 0.02], [0.85, -0.25, 0.45], [0.04, 1, 0.14], [-1, 0.04, 0], 0.046); r.hold[q].self = true; hand(b, w, q, 0.97); }
+    for (const q of LR) { if (r.bare) rest(q, w, 'hook', [0.046, H - DROP + (q === 'L' ? 0.085 : -0.06), -0.03], [0.85, -0.25, 0.45], [-0.15, 0.18, 1], [-0.2, 1, -0.1], 0.03); /* one above the other round a vine */ else rest(q, w, 'hook', [0.092, H - DROP, 0.02], [0.85, -0.25, 0.45], [0.04, 1, 0.14], [-1, 0.04, 0], 0.046); r.hold[q].self = true; hand(b, w, q, 0.97); }
   });
 }

@@ -67,6 +67,9 @@ function bobble(b, { col, col2 = col, brim, pom, y = 0.66, tilt = -0.12, tall = 
 /** Coat from neck to hem in one shell, its lower part hanging from the same hinges as the skirt under it. */
 const gown = (b, from, to) => { const wd = b.wDress(), hy = b.d.hipY + 0.095; return (p, _t, a) => (p.y > hy ? b.wTorso(p) : wd(p, (from - p.y) / (from - to), a)); };
 
+/** Clemency's: you could cut yourself on it. */
+function bob(b) { const hair = 0x3a2226, hi = 0x8a5560, hd = 0x221214; b.cap({ line: line(0.74, 0.64, 0.42, 0.12), off: 0.05, col: hair, dark: hd, rows: 5, n: 18, ink: false }); const o = { col: hair, hi, dark: hd, th: 0.022 }; for (const [k, a] of [64, 88, 114, 142, 170, 198, 226, 254, 278, 300].entries()) { const s = a < 180 ? 1 : -1, e = Math.min(a, 360 - a) < 95 ? 1 : 0; b.lock([[a, 0.78, 0.05], [a, 0.55, 0.115], [a, 0.3, 0.15], [a - s * 3 * e, 0.1, 0.14], [a - s * 12 * e, 0.0 - 0.03 * e, 0.075]], { ...o, w: 0.05, n: 7, start: 0.8, peak: 0.45, end: 0.55, up: k % 2 ? 0.014 : 0, hi: k % 2 ? hi : 0, hiAt: [0.3, 0.44], ringY: null }); } for (const [k, a] of [-46, -28, -10, 8, 26, 44].entries()) b.lock([[a, 0.8, 0.03], [a, 0.7, 0.095], [a, 0.555 - 0.02 * (Math.abs(a) > 40), 0.09]], { ...o, w: 0.031, n: 5, start: 0.8, end: 0.92, hi: 0, up: k % 2 ? 0.012 : 0 }); }
+
 export const CAST5 = {
   // ---------------------------------------------------------------- Tansy Cobb, stove-wife of Muffle: as wide as she is warm, seven cardigans, one on top of the other, and oven gloves that have not been off since her wedding
   tansy: {
@@ -149,7 +152,7 @@ export const CAST5 = {
     dims: { H: 1.66, hd: 0.27, shX: 0.124, hipX: 0.073, hipY: 0.85, neck: 0.05 }, style: { kind: 'toffee', cmd: 'offer', pep: 0.95, stride: 0.85, armOut: 0.1 },
     face: () => ({ eye: { w: 0.216, h: 0.184, iw: 0.122, ih: 0.164, tilt: 0.014, round: 1.1, cy: 0.36 }, iris: ['#2a1a4a', '#7a5ac0', '#e8dcff'], lash: '#221418', lashW: 0.023, wing: 0.034, lashes: true, brow: { col: '#33201e', th: 0.018, w: 0.175, tilt: 0.004, y: 0.01 }, blush: 'rgba(244,104,100,0.42)', lipInk: '#a02c34', rest: 'happy', mouthW: 0.074 }),
     build(b) {
-      const d = b.d, hair = 0x3a2226, hi = 0x8a5560, hd = 0x221214, white = 0xfaf6ec, plum = 0x5a2f4e, tights = 0x6a4250, lea = 0x7a3b24, h = b.head;
+      const d = b.d, white = 0xfaf6ec, plum = 0x5a2f4e, tights = 0x6a4250, lea = 0x7a3b24, h = b.head;
       b.neck(0.039).headShape(); b.stockings(tights, 0.035, 0.56).boots({ h: 0.24, r: [0.054, 0.05, 0.042], col: 0x4a2a22, sole: 0x24140f, wide: 0.04, len: 0.236, tall: 0.068, toe: 0x5f3a2e }); for (const [q, s] of LR) for (const y of [0.13, 0.165, 0.2]) b.ball(s * (d.hipX * 1.045 + 0.052), y, 0.004, [0.004, 0.006, 0.006], BR, 'shin' + q, { a: 5, b: 3, ink: false });
       b.skirt({ from: b.y(0.3), to: 0.4, r0: [0.106, 0.09], r1: [0.196, 0.188], col: plum, gap: 0, rows: 5, n: 16, fold: 0.008, folds: 8, lining: shade(plum, 0.6) });
       const top = b.part(() => b.torso([[0.22, 0.116, 0.1], [0.37, 0.104, 0.088], [0.55, 0.116, 0.095], [0.73, 0.126, 0.101], [0.88, 0.112, 0.087, -0.004], [0.99, 0.066, 0.061, -0.01], [1.04, 0.049, 0.048, -0.012]], { col: MUST, n: 14 })), skirt = b.part(() => b.skirt({ from: b.y(0.38), to: 0.47, r0: [0.108, 0.092], r1: [0.236, 0.226], col: MUST, trim: MD, split: MD, lining: 0x6a2f2a, gap: 0.05, gap1: 0.34, rows: 7, n: 18, vent: true, border: [0.026, 0.06], fold: 0.012, folds: 7, belly: 0.14 })), all = [top[0], skirt[1]];
@@ -160,7 +163,7 @@ export const CAST5 = {
       // the purse on its long strap: salt in it, always enough
       b.strap([[-0.1, b.y(0.97), -0.08], [-0.108, b.y(1.1), 0.0], [-0.07, b.y(0.86), 0.2], [0.02, b.y(0.6), 0.22], [0.12, b.y(0.38), 0.16], [0.16, b.y(0.24), 0.03]], { over: [top[0], b.s.mark()], w: 0.0075, th: 0.007, n: 14, col: lea, ink: false }); { const p = b.spot([98, b.y(0.12)], all), c = V(p.p.x + 0.034, p.p.y - 0.012, p.p.z), w = 'hips'; b.s.grid(6, 12, (i, j) => { const a = j / 12 * TAU, [y, r] = [[-0.062, 0], [-0.062, 0.5], [-0.045, 0.98], [0.0, 1.06], [0.04, 0.72], [0.046, 0.66]][i]; return V(c.x + Math.cos(a) * 0.034 * r, c.y + y, c.z + Math.sin(a) * 0.062 * r); }, { col: (i, j) => (i === 2 && j % 4 === 0 ? shade(lea, 1.5) : lea), w }); b.s.tube([[c.x, c.y + 0.046, c.z - 0.044], [c.x, c.y + 0.056, c.z], [c.x, c.y + 0.046, c.z + 0.044]], [[0.009, 0.013], [0.009, 0.014], [0.009, 0.013]], { n: 6, col: BR, w, front: V(1, 0, 0) }); for (const s of [-1, 1]) b.ball(c.x, c.y + 0.07, c.z + s * 0.007, 0.0085, 0xffd45a, w, { a: 6, b: 4, ink: false }); }
       // a bob you could cut yourself on
-      b.cap({ line: line(0.74, 0.64, 0.42, 0.12), off: 0.05, col: hair, dark: hd, rows: 5, n: 18, ink: false }); const o = { col: hair, hi, dark: hd, th: 0.022 }; for (const [k, a] of [64, 88, 114, 142, 170, 198, 226, 254, 278, 300].entries()) { const s = a < 180 ? 1 : -1, e = Math.min(a, 360 - a) < 95 ? 1 : 0; b.lock([[a, 0.78, 0.05], [a, 0.55, 0.115], [a, 0.3, 0.15], [a - s * 3 * e, 0.1, 0.14], [a - s * 12 * e, 0.0 - 0.03 * e, 0.075]], { ...o, w: 0.05, n: 7, start: 0.8, peak: 0.45, end: 0.55, up: k % 2 ? 0.014 : 0, hi: k % 2 ? hi : 0, hiAt: [0.3, 0.44], ringY: null }); } for (const [k, a] of [-46, -28, -10, 8, 26, 44].entries()) b.lock([[a, 0.8, 0.03], [a, 0.7, 0.095], [a, 0.555 - 0.02 * (Math.abs(a) > 40), 0.09]], { ...o, w: 0.031, n: 5, start: 0.8, end: 0.92, hi: 0, up: k % 2 ? 0.012 : 0 });
+      bob(b);
       bowler(b, { y: 0.79, tilt: -0.05, roll: -0.06 });
       // the bag of toffees, striped, one of them looking over the top
       { const R = held(b, 'L', 'bag'), P = (x, y, z) => V().copy(R.at(0.052, 0.052, 0.012)).addScaledVector(R.z, y).addScaledVector(R.u, x).addScaledVector(R.p, z), n = 12; b.s.grid(6, n, (i, j) => { const a = j / n * TAU, sq = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.7), [y, r] = [[-0.052, 0], [-0.052, 0.92], [-0.01, 1.05], [0.05, 0.98], [0.072 + (j % 2 ? 0.012 : 0), 1.04], [0.045, 0.9]][i]; return P(sq(Math.sin(a)) * 0.04 * r, y, sq(Math.cos(a)) * 0.028 * r); }, { col: (i, j) => (i > 3 ? 0xd8c8a8 : j % 2 ? 0xd23a4a : 0xfdf8ee), w: 'bag', out: (i, j) => (i > 4 ? null : V().addScaledVector(R.u, Math.sin(j / n * TAU)).addScaledVector(R.p, Math.cos(j / n * TAU))) }); for (const [x, y, z, c] of [[0.012, 0.066, 0.004, 0xb8651e], [-0.014, 0.06, -0.004, 0xd88a34], [0.0, 0.06, 0.012, 0x8a4414]]) { const e = P(x, y, z); b.ball(e.x, e.y, e.z, [0.014, 0.012, 0.012], c, 'bag', { a: 6, b: 4 }); } }
@@ -261,6 +264,7 @@ export const CAST5 = {
   },
 };
 
+export { wind, tail, bowler, penny, folk, bob };
 export const SKIN5 = { tansy: () => 0xf3bd98, odd: () => 0xf9d6bc, sunniva: () => 0xf8d2b4, clemency: () => 0xeec0a0, tunn: () => 0xf2ccb4, thorold: () => 0xeab596, orrin: () => 0xb98a68, buyer: (l) => (l === 'B' ? 0x9a6446 : 0xf0c0a0), rimer: (l) => ({ A: 0xd99c74, B: 0xe0a482, C: 0xf6cfb4, D: 0xe8c0a4 })[l] };
 /** What the others wear in the Rime, and the other looks of the two bodies for the streets. */
 export const WEAR = {

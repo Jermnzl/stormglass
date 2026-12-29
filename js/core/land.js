@@ -8,7 +8,7 @@ import { REGIONS } from '../region.js';
 const DRY = 0.25, STEP = 1.1;
 /** firm: names of points that are certainly part of it (js/region.js). */
 export function createLand(world, firm = REGIONS.isle.firm) {
-  const { caveSdf, caveFloor, CAVE_TOP = -1e9, waterAt } = world.layout || {}, high = waterAt ? (x, z) => Math.max(0, waterAt(x, z, 1)) : () => 0, airy = !!(world.wires || world.winds);
+  const { caveSdf, caveFloor, CAVE_TOP = -1e9, waterAt } = world.layout || {}, high = waterAt ? (x, z) => Math.max(0, waterAt(x, z, 1)) : () => 0, airy = !!(world.wires || world.winds || world.vines);
   const { minX, maxX, minZ, maxZ } = world.bounds, nx = Math.floor(maxX - minX) + 1, nz = Math.floor(maxZ - minZ) + 1, h = new Float32Array(nx * nz), on = new Uint8Array(nx * nz), todo = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = world.heightAt(minX + i, minZ + j);
   // a cliff face is level from side to side, so ask how steep the ground is, not only how high the next cell stands

@@ -262,6 +262,8 @@ export function halo(rig, bone, color, size, opacity = 0.5) {
     haloTex = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); haloTex.minFilter = haloTex.magFilter = THREE.LinearFilter; haloTex.needsUpdate = true;
   }
   const m = new THREE.SpriteMaterial({ map: haloTex, color, opacity, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, fog: false }), sp = new THREE.Sprite(m); sp.scale.setScalar(size); rig.bones[bone].add(sp);
+  // it fades towards the ground: cut off by it, a light had a straight lower edge
+  const foot = { value: 0 }; m.onBeforeCompile = (s) => { s.uniforms.uFoot = foot; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh; uniform float uFoot;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vHigh = dot(viewMatrix[1].xyz, mvPosition.xyz - viewMatrix[3].xyz) - uFoot;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a *= smoothstep(.02, .5, vHigh);'); }; m.customProgramCacheKey = () => 'halo'; sp.onBeforeRender = () => { foot.value = rig.root.matrixWorld.elements[13]; };
   const kill = rig.dispose; rig.dispose = () => { m.dispose(); kill.call(rig); }; return sp;
 }
 /** Natural blinking for eye bones: squashes scale.y now and then, never below a thin line. */

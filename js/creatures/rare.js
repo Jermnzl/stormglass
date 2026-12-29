@@ -11,7 +11,9 @@ export const RARE = {
   sluicetoad: [180, 1.6, 0, 0, 0], sedgeotter: [240, 1.1, .03, 0, 0], wickerwhelm: [240, 1.1, .03, 0, 0], gaslynx: [120, 1, 0, 0, 0], nobodkin: [120, 1.4, .1, 0, 0], somebodkin: [120, 1.4, .1, 0, 0], knockerby: [180, 1, 0, 0, 0], peatwyrm: [120, 1.4, .06, 0, 0],
   petrelic: [240, 1.2, 0, 0, 0], archaeopetrel: [240, 2, 0, 0, 0], hailfellow: [120, 1.6, 0, 0, 0], errata: [180, 1.2, -.04, -.02, -.05], palimpseer: [180, 1.2, 0, 0, 0], mizzle: [120, 1.4, .06, .03, .02], cumulorca: [120, 1.4, .06, .03, .02], strikewood: [120, 1.5, .5, 0, 0], forgetmeknot: [180, 1, .05, 0, 0], plinthwalker: [0, 1, 0, .02, .11], aurorochs: [120, 1.1, .05, 0, 0, 1],
   mufflin: [180, 1.1, 0, 0, 0], wrapscallion: [180, 1.1, 0, 0, 0], tobogglin: [300, 1.2, 0, 0, 0], tuskboggan: [300, 1.2, 0, 0, 0], grimelet: [60, 1.6, 0, 0, 0],
+  clingle: [180, 1.2, .04, 0, 0], briarbeau: [180, 1.1, .02, 0, 0], mushlet: [120, 1.1, 0, 0, 0, 1], chanterelder: [120, 1.1, 0, 0, 0, 1], twigget: [280, 1.3, 0, 0, 0], stiltimber: [280, 1.3, 0, 0, 0], ambergast: [180, 1.1, 0, 0, 0, 1], lingerloth: [120, 1.2, 0, 0, 0],
   snowdrip: [120, 1.2, 0, .02, 0], avalanthus: [120, 1.2, 0, .02, 0], narwhelk: [120, 1.1, 0, 0, 0], narwhorl: [120, 1.1, 0, 0, 0], filigrebe: [120, 1.2, 0, 0, 0, 1], whitherwight: [120, 1, 0, 0, 0, 1], yakkordion: [180, 1.1, 0, 0, 0], beaconifer: [180, 1.2, 0, 0, 0, 1],
+  nibbet: [180, 1.3, 0, 0, 0], motheaten: [120, 1.3, 0, 0, 0, 1], acornet: [180, 1.1, 0, 0, 0], oakestra: [180, 1.1, 0, 0, 0], posthaste: [180, 1.2, 0, 0, 0],
 };
 const PLAIN = [150, 1, 0, 0, 0], made = new WeakMap(), { cbrt, max, min } = Math;
 

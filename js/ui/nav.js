@@ -40,7 +40,7 @@ export function createNav(G, root) {
 
   const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
   addEventListener('keydown', (e) => {
-    const l = top(); if (!l) return;
+    const l = top(); if (!l || /^F\d/.test(e.code)) return;
     e.stopImmediatePropagation();                                  // the world must not hear menu keys
     const typing = (e.target.tagName === 'INPUT' && e.target.type === 'text') || (e.target.tagName === 'TEXTAREA' && !e.target.readOnly);
     setDevice('keyboard');

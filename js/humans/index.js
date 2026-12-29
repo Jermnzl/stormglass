@@ -13,18 +13,22 @@ export const HUMAN_IDS_3 = ['ottoline', 'registrar', 'hollis', 'dorrit', 'jory',
 export const HUMAN_IDS_4 = ['nan', 'peggy', 'isk', 'edric', 'tam'];
 /** Chapter five's (cast5.js: CAST5, SKIN5), and two bodies with several looks for the streets. */
 export const HUMAN_IDS_5 = ['tansy', 'odd', 'tunn', 'sunniva', 'thorold', 'clemency', 'orrin', 'buyer', 'rimer'];
+/** Chapter six's (cast6.js: CAST6, SKIN6). stayer, underer: four looks each (A to D), four quite different people. buyer has C and D there too, juno F, clemency B, blott C. */
+export const HUMAN_IDS_6 = ['ivo', 'bram', 'burr', 'wilda', 'mosswell', 'nettie', 'farthing', 'mab', 'stayer', 'underer'];
 // Those with a file and a rig of their own: id -> its module, whose make({ quality }) returns the rig.
 const OWN = { biscuit: () => import('./biscuit.js') }, own = {};
 /** Can makeHuman make them yet? */
 export const hasHuman = (id) => !!(own[id] || CAST[id]);
 /** The later chapters' people share a file each. It also holds the clothes that people from earlier chapters wear there. */
-const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5']];
+const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5'], [HUMAN_IDS_6, () => import('./cast6.js'), 'CAST6', 'SKIN6']];
 /** Fetch the files of those who have one of their own, and of the later chapters' people. Await it once before makeHuman is asked for them. */
 export const loadHumans = (ids) => { return Promise.all([...TROUPES.filter(([l]) => ids.some((id) => l.includes(id) && !CAST[id])).map(([, get, cast, skin]) => get().then((m) => { Object.assign(CAST, m[cast]); Object.assign(SKIN, m[skin]); for (const [id, looks] of Object.entries(m.WEAR || {})) WEAR[id] = { ...WEAR[id], ...looks }; })), ...ids.filter((id) => OWN[id] && !own[id]).map(async (id) => { const m = await OWN[id](); own[id] = m.make || m.makeBiscuit || m.build || m.default; })]); };
 export const OWN_FILES = Object.keys(OWN);
 export const HUMAN_ANIMS = ['idle', 'walk', 'run', 'jump', 'fall', 'glide', 'talk', 'command', 'cheer', 'defeat', 'ring', 'sit'];
 /** Everybody has these too: see hook.js, manners3.js, manners5.js. */
 export const HUMAN_ANIMS_3 = ['hook', 'yawn', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair', 'kneel', 'turn', 'jar', 'listen', 'shiver', 'warm', 'knock', 'openwindow', 'holddoor', 'skyward'];
+/** And these, from manners6.js, every one of them also as 'sit...' and 'chair...', and hug as 'kneelhug' too. */
+export const HUMAN_ANIMS_6 = ['mend', 'hammer', 'wave', 'hanky', 'openhand', 'hands', 'holdon', 'hug', 'clutch', 'shoulder', 'sip', 'kneelhug'];
 
 /** look: a letter, for whoever has more than one set of clothes. quality: low | med | high */
 export function makeHuman(id, { look = 'A', quality = 'med' } = {}) {

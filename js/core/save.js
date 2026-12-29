@@ -42,7 +42,7 @@ export function mend(s) {
   for (const R of Object.values(REGIONS)) {
     const k = R.store; if (!k || !(k in s || s.region === R.id)) continue; const t = (s[k] = Object.assign(freshHere(), obj(s[k]))); Object.assign(t, { shards: found('shards', 12, t), chests: found('chests', 8, t), stones: found('stones', 5, t) }); place(t);
     const pairs = (q, ok) => { if (q in t) t[q] = Object.fromEntries(Object.entries(obj(t[q]) || {}).filter(([, v]) => ok(v))); }; pairs('mirrors', Number.isFinite); pairs('race', (v) => v > 0 && v < 3600);
-    if ('water' in t) t.water = t.water ? 1 : 0; if ('tales' in t) t.tales = (Array.isArray(t.tales) ? t.tales : []).filter((q) => typeof q === 'string' && q.length < 24); for (const q of ['sung', 'slid']) if (q in t) t[q] = [...new Set((Array.isArray(t[q]) ? t[q] : []).filter((v) => typeof v === 'string' && v.length < 24))];
+    if ('water' in t) t.water = t.water ? 1 : 0; if ('tales' in t) t.tales = (Array.isArray(t.tales) ? t.tales : []).filter((q) => typeof q === 'string' && q.length < 24); for (const q of ['sung', 'slid', 'turned']) if (q in t) t[q] = [...new Set((Array.isArray(t[q]) ? t[q] : []).filter((v) => typeof v === 'string' && v.length < 24))];
   }
   const q = (s.settings = obj(s.settings) || {}), fix = (k, ok) => { if (k in q && !ok(q[k])) delete q[k]; }, within01 = (v) => v >= 0 && v <= 1; fix('quality', (v) => ['low', 'med', 'high'].includes(v)); fix('music', within01); fix('sfx', within01); fix('battleSpeed', (v) => v === 1 || v === 2); fix('textSpeed', (v) => [1, 2, 3].includes(v)); fix('camera', (v) => v >= 0.2 && v <= 3); return s;
 }

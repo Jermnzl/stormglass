@@ -46,7 +46,7 @@ const STARTERS = ['drumlin', 'tollkin', 'stokit'];
 export const RIVAL = { drumlin: 'stokit', tollkin: 'drumlin', stokit: 'drumlin' };       // even both ways on the aspect chart
 export const NAMES = { drumlin: 'Drumlin', tollkin: 'Knellet', stokit: 'Stokit' };
 /** People who are called by more than their first name. */
-const FULL = /^(Gran|Captain|Old|Mother) /;
+const FULL = /^(Gran|Captain|Old|Mother|Auntie|Miss|Mrs?\.) /;
 
 export function createTeller(G, book) {
   const { CAST, SCENES, EXTRAS, TALK, CHESTS, TOASTS } = book;

@@ -80,14 +80,14 @@ export function createChart(kit) {
     const R = region(), st = here(G), f = G.state.flags || {}, W = G.world?.points || {}, L = land(), M = walked(), c = log(), out = [], target = G.story?.objective?.().target, folk = G.story?.entities || [], hush = R.hush(f);
     for (const [k, kind] of [['chests', 'chest'], ['stones', 'stone'], ['shards', 'shard']]) (W[k] || []).forEach((p, i) => {
       const F = R.finds[kind], blank = F.blank?.(i, f), found = blank || (st[k] || []).includes(i); if (!found && folk.some((e) => e.kind === kind && e.index === i && !e.visible())) return;   // not there just now
-      if (found || (L.inCave(p) ? c.cave : M.at(p.x, p.z) > 0.5)) out.push({ x: p.x, z: p.z, kind: found ? F.kind : F.kind + 'less', found, name: blank || (found ? F.found(i) : F.not) });
+      if (found || (L.inCave(p) ? c.cave : M.at(p.x, p.z) > 0.5)) out.push({ x: p.x, y: p.y, z: p.z, kind: found ? F.kind : F.kind + 'less', found, name: blank || (found ? F.found(i) : F.not) });
     });
     for (const e of folk) {
       if (e.kind !== 'npc' || !e.visible() || !e.pos) continue; const m = e.marker?.(); if (m === 'story' && target) continue;
-      const who = e.human; if (hush.includes(who) || (!m && M.at(e.pos.x, e.pos.z) < 0.5)) continue; out.push({ x: e.pos.x, z: e.pos.z, kind: m || 'person', who, name: CAST[who]?.name || '' });
+      const who = e.human; if (hush.includes(who) || (!m && M.at(e.pos.x, e.pos.z) < 0.5)) continue; out.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, kind: m || 'person', who, name: CAST[who]?.name || '' });
     }
-    { const m = mender(G), i = m ? out.findIndex((q) => q.who === m.who) : -1; if (m && !m.mark && !(target && Math.hypot(target.x - m.pos.x, target.z - m.pos.z) < 3)) { if (i >= 0) out.splice(i, 1); out.push({ x: m.pos.x, z: m.pos.z, kind: 'heal', who: m.who, name: `${CAST[m.who].name.split(' ')[0]} mends omens here, for free` }); } }
-    if (target) out.push({ x: target.x, z: target.z, kind: 'story', goal: true, name: 'Your errand' }); return out;
+    { const m = mender(G), i = m ? out.findIndex((q) => q.who === m.who) : -1; if (m && !m.mark && !(target && Math.hypot(target.x - m.pos.x, target.z - m.pos.z) < 3)) { if (i >= 0) out.splice(i, 1); out.push({ x: m.pos.x, y: m.pos.y, z: m.pos.z, kind: 'heal', who: m.who, name: `${CAST[m.who].name.split(' ')[0]} mends omens here, for free` }); } }
+    if (target) out.push({ x: target.x, y: target.y, z: target.z, kind: 'story', goal: true, name: 'Your errand' }); return out;
   }
 
   /* ---------------------------------------------------------------- the corner chart */
@@ -95,21 +95,25 @@ export function createChart(kit) {
   const ring = (r, k) => 'M' + Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + k, q = r + ((i * 7) % 5) * 0.24 - (i % 7 === 2 ? 0.8 : 0); return `${(60 + Math.sin(a) * q).toFixed(1)} ${(60 - Math.cos(a) * q).toFixed(1)}`; }).join('L') + 'Z';
   const bezel = `<svg viewBox="0 0 120 120" aria-hidden="true"><path fill-rule="evenodd" fill="${INK}" d="${ring(59, 0)}${ring(50, 0.1)}"/><path fill-rule="evenodd" fill="${BRASS}" d="${ring(56.6, 0)}${ring(52.300, 0.1)}"/><path fill="none" stroke="#f3cf86" stroke-width="1.300" d="M8 47A53.500 53.500 0 0 1 47 7.500"/><g stroke="${INK}" stroke-width="1.800">${Array.from({ length: 16 }, (_, i) => `<path d="M60 3V${i % 4 ? 5.6 : 8.6}" transform="rotate(${i * 22.5} 60 60)"/>`).join('')}</g></svg>`;
   const disc = h('canvas', { width: PX, height: PX }), north = h('b.north', 'N'), corner = h('button.chart', { tabindex: '-1', 'aria-label': 'Open the map' }, disc, h('div.bezel', { svg: bezel }), north);
-  let coin = null, inked = 0, turn = 0, wide = BIG ? 62 : 46;
+  let coins = [], level = 0, since = 0, inked = 0, turn = 0, wide = BIG ? 62 : 46;
   /** Up is the way the camera looks, so up on the chart is up on the stick. Held still, north up, for anyone who has asked for less motion. */
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), facing = () => (G.cam && !quiet.matches ? G.cam.yaw : 0);
   /** Every frame: only turns the finished picture. */
   function spin() { const a = facing(); if (Math.abs(a - turn) < 0.002) return; turn = a; disc.style.transform = `rotate(${(a - inked).toFixed(4)}rad)`; north.style.transform = `rotate(${a.toFixed(4)}rad) translateY(var(--rim)) rotate(${(-a).toFixed(4)}rad)`; }
-  const mint = () => { const L = land(), R = region(), now = R.state?.(G), key = now ? [now.high, now.lit, now.told, now.wires?.length].join() : ''; if (coin?.land !== L || coin.key !== key) { const q = R.coin, V = sight({ k: S, cx: q.cx, cz: q.cz, w: q.w * S, h: q.h * S, a: 0 }); if (coin) coin.c.width = coin.c.height = 1; coin = { land: L, key, V, c: R.coinSheet(V, L, now) }; } return coin; };
+  const mint = (s = level) => { const L = land(), R = region(), now = R.state?.(G), key = now ? [now.high, now.lit, now.told, now.wires?.length].join() : ''; if (coins.some((c) => c && c.land !== L)) { for (const c of coins) if (c) c.c.width = c.c.height = 1; coins = []; level = s = 0; } let coin = coins[s]; if (coin?.key !== key) { const q = R.coin, V = sight({ k: S, cx: q.cx, cz: q.cz, w: q.w * S, h: q.h * S, a: 0 }); if (coin) coin.c.width = coin.c.height = 1; coins[s] = coin = { land: L, key, V, c: R.coinSheet(V, L, R.storeys ? { ...now, storey: s } : now) }; } return coin; };
+  /** Which sheet the corner shows. A leap on a vine, or off a cap, is no reason to turn it over: you have to have been up or down there for a moment. */
+  function climb(y) { const R = region(); if (!R.storeys) { level = 0; return; } const s = R.storeyAt(y); if (s === level) { since = 0; return; } const t = performance.now(); since ||= t; if (t - since > 700 || Math.abs(s - level) > 1) { level = s; since = 0; } }
   /** Where the ground hangs in the air, a flat chart is only half of it: beside your errand, an arrow for well above you, or well below. */
-  const f0 = (m) => m.kind === 'story' && m.y != null && region().aloft; function step(g, m, pos, x, y) { if (!f0(m) || Math.abs(m.y - pos.y) < 5) return; const s = m.y > pos.y ? -1 : 1; g.beginPath(); for (const o of [0, 11]) { g.moveTo(x - 10, y + (o - 5) * s); g.lineTo(x, y + (o + 5) * s); g.lineTo(x + 10, y + (o - 5) * s); } g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['#f4fffb', 11], [INK, 5.500]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } }
+  const PINS = ['story', 'ask', 'errand', 'heal'], f0 = (m) => (m.kind === 'story' || (region().storeys && PINS.includes(m.kind))) && m.y != null && region().aloft; function step(g, m, pos, x, y) { if (f0(m) && Math.abs(m.y - pos.y) >= 5) arrows(g, x, y, m.y > pos.y); }
+  /** Two arrows, one over the other: up there, or down there. */
+  function arrows(g, x, y, up, q = 1) { const s = up ? -q : q; g.beginPath(); for (const o of [0, 11]) { g.moveTo(x - 10 * q, y + (o - 5) * s); g.lineTo(x, y + (o + 5) * s); g.lineTo(x + 10 * q, y + (o - 5) * s); } g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['#f4fffb', 11], [INK, 5.500]]) { g.strokeStyle = c; g.lineWidth = w * q; g.stroke(); } }
   function drawCorner(pos, yaw, list) {
-    const L = land(), g = disc.getContext('2d'), a = facing(), under = G.world?.inCave && L.cave.length > 0, far0 = G.player?.board?.on || G.player?.kite?.on ? (BIG ? 92 : 74) : BIG ? 62 : 46; wide += Math.abs(far0 - wide) < 0.5 ? far0 - wide : (far0 - wide) * 0.16; const reach = under ? 27 : wide, q = R / reach, cs = Math.cos(a), sn = Math.sin(a); mint();   // reach: metres from you to its rim
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PX, PX); g.save(); g.beginPath(); g.arc(C, C, R + 4, 0, 7); g.clip(); g.fillStyle = under ? '#2b4152' : region().beyond?.(pos) || '#d9efea'; g.fillRect(0, 0, PX, PX); g.translate(C, C); g.rotate(a);
+    const L = land(), g = disc.getContext('2d'), a = facing(), under = G.world?.inCave && L.cave.length > 0, far0 = G.player?.board?.on || G.player?.kite?.on ? (BIG ? 92 : 74) : BIG ? 62 : 46; wide += Math.abs(far0 - wide) < 0.5 ? far0 - wide : (far0 - wide) * 0.16; const reach = under ? 27 : wide, q = R / reach, cs = Math.cos(a), sn = Math.sin(a); climb(pos.y); const coin = mint();   // reach: metres from you to its rim
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PX, PX); g.save(); g.beginPath(); g.arc(C, C, R + 4, 0, 7); g.clip(); g.fillStyle = under ? '#2b4152' : region().beyond?.(pos, level) || '#d9efea'; g.fillRect(0, 0, PX, PX); g.translate(C, C); g.rotate(a);
     if (under) { const at = (p) => p.map(([x, z]) => [(x - pos.x) * q, (z - pos.z) * q]); g.beginPath(); for (const c of L.cave) trace(g, at(c.p), true); g.fillStyle = '#9fc4c0'; g.fill(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
     else { const [x, y] = coin.V.at(pos.x, pos.z), r = reach + 3; g.imageSmoothingQuality = 'high'; g.drawImage(coin.c, x - r * S, y - r * S, r * 2 * S, r * 2 * S, -r * q, -r * q, r * 2 * q, r * 2 * q); }
     g.restore();
-    const far = []; for (const m of list) {
+    const far = []; for (const m of list) { if (region().storeys && !PINS.includes(m.kind) && m.y != null && Math.abs(m.y - pos.y) > 8) continue;      // what stands on another storey is not beside you
       const dx = (m.x - pos.x) * q, dz = (m.z - pos.z) * q, x = dx * cs - dz * sn, y = dx * sn + dz * cs, d = Math.hypot(x, y), pin = ['story', 'ask', 'errand'].includes(m.kind) || m.urgent;
       const out = d > R - 12, tall = pin || m.kind === 'heal'; if (out || (tall && Math.hypot(x, y - 32) > R - 10)) { if (pin || (tall && !out)) far.push([m, Math.atan2(y, x)]); continue; } /* a pennant whose head would be under the brass hangs on the rim instead */ mark(g, m, C + x, C + y, pin || m.kind === 'heal' ? 2.6 : 2); step(g, m, pos, C + x + 21, C + y - 26);
     }
@@ -119,10 +123,10 @@ export function createChart(kit) {
     mark(g, { kind: 'you', tilt: Math.PI - yaw + a }, C, C, 2.4); inked = a; turn = NaN; spin();
   }
   // the slow part, got over with one job a frame as soon as there is a land, while the loading bar is still up; and again when the boat puts you ashore somewhere else
-  let jobs = [], seen = null; const work = () => [land, () => region().washes(land(), 0, region().state?.(G)), mint, () => view.w < view.h && region().washes(land(), -Math.PI / 2, region().state?.(G))];
+  let jobs = [], seen = null; const work = () => [land, () => region().washes(land(), 0, region().state?.(G)), () => mint(), ...(region().storeys ? [1, 2].map((s) => () => mint(s)) : []), () => view.w < view.h && region().washes(land(), -Math.PI / 2, region().state?.(G))];
   const note = () => { if (G.world && G.world !== seen) { seen = G.world; last = mask = null; jobs = work(); } };
   every(() => { note(); if (jobs.length) try { jobs.shift()(); } catch (e) { console.warn('chart:', e.message); jobs = []; } return true; });
   /** All of it now, a job at a time with a breath between, for whoever is holding a loading page up. */
   async function ready() { note(); while (jobs.length) { try { jobs.shift()(); } catch (e) { console.warn('chart:', e.message); jobs = []; } await new Promise((ok) => setTimeout(ok, 0)); } }
-  return { corner, region, land, log, walked, marks, visit, spin, mark, drawCorner, ready, coin: () => mint().c };
+  return { corner, region, land, log, walked, marks, visit, spin, mark, arrows, drawCorner, ready, coin: () => mint().c };
 }

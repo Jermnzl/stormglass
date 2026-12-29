@@ -32,14 +32,14 @@ const PAINT = `
   gl += gloss * (Fr * vec3(.20, .36, .55) + step(.72, id) * step(id, .85) * band * q * vec3(1.3, 1.1, .7) * (.3 + L));
   vec3 outc = (q * (amb + warm) + vec3(.085, .034, .004) * L * step(id, .25)) * sh + gl;`;
 
-/** more: extra GLSL after the paint (it may change outc and alpha). fur: the parts breathe, see js/rime/fur.js. */
-export function coldMaterial(U, { key = 'c', more = '', vertex = '', uniforms = {}, ...opts } = {}) {
+/** paint: other GLSL than the ice's that ends in `outc` (js/everleaf/oak.js). more: extra GLSL after the paint (it may change outc and alpha). fur: the parts breathe, see js/rime/fur.js. */
+export function coldMaterial(U, { key = 'c', paint = PAINT, more = '', vertex = '', uniforms = {}, ...opts } = {}) {
   const m = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, ...opts });
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = U.uNoise; s.uniforms.uTime = U.uTime; s.uniforms.uPlayer = U.uPlayer; Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aLit; varying float vLit; varying vec3 vP, vNw; uniform float uTime; ${Object.keys(uniforms).map((k) => `uniform float ${k};`).join(' ')}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP = position; vNw = normal; vLit = aLit; ${vertex}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vLit; varying vec3 vP, vNw; uniform sampler2D uNoise; uniform float uTime; uniform vec3 uPlayer; ${Object.keys(uniforms).map((k) => `uniform float ${k};`).join(' ')}\n${HUE_GLSL}`)
-      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('#include <color_fragment>', `#include <color_fragment>\n${PAINT}\n${more}`)
+      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('#include <color_fragment>', `#include <color_fragment>\n${paint}\n${more}`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = outc;');
   };
   m.customProgramCacheKey = () => 'cold-' + key; return m;

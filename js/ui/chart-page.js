@@ -13,7 +13,7 @@ const ICONS = {
   me: '<path fill-rule="evenodd" d="M10.900.8h2.300l.2 3.100a8.300 8.300 0 0 1 6.800 6.900l3-.1v2.400l-3 .1a8.300 8.300 0 0 1-6.900 6.900l.1 3h-2.400l-.1-3a8.300 8.300 0 0 1-6.900-6.900l-3 .1v-2.400l3-.1A8.300 8.300 0 0 1 10.900 4zM12 6.600A5.400 5.400 0 1 0 12 17.500 5.400 5.400 0 0 0 12 6.600zM12 8l3 7-3-1.500L9 15z"/>',
   all: '<path d="M2 2.200 9 2v2.900l-3 .1 3.700 3.700-2 2L4 7l-.1 3H1.800zM22 2.100l.1 7.800h-2.200L19.800 7l-3.600 3.700-2-2L17.900 5l-3-.1V2zM2 21.900l-.2-7.800H4L4.200 17l3.600-3.700 2 2L6.100 19l3 .1V22zM22 21.800l-7.100.2v-2.900l3-.1-3.700-3.700 2-2L20 17l.1-3h2.100z"/>',
 };
-let kept = null;                                                     // the whole land as last inked
+const kept = [];                                                     // the whole land as last inked, a sheet for each storey
 /** What somebody is called on a chart: Juno, Old Brack, Captain Finch. */
 const firstName = (who) => CAST[who].name.replace(/^(?!Gran |Old |Captain )(\S+) .*/, '$1');
 const pic = (id) => `<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${ICONS[id]}</svg>`;
@@ -22,14 +22,27 @@ const pic = (id) => `<svg class="ic" viewBox="0 0 24 24" fill="currentColor" ari
 export function chartPage(kit, maps, ctx) {
   const { G } = kit, R = maps.region(), LABELS = R.labels, st = found(G), f = G.state.flags || {}, W = G.world?.points || {}, errand = G.story?.objective?.() || {}, all = maps.marks(), goal = all.find((m) => m.goal);
   const cv = h('canvas', { role: 'img', 'aria-label': describe() }), pulse = h('i.beat', { hidden: true }), say = h('p.sr', { role: 'status' });
-  const view = h('div.chartview.cut', { tabindex: '0', role: 'group', 'aria-label': 'The chart. Arrow keys move it once you are close in, plus and minus bring it nearer and further.' }, cv, pulse, say);
+  const view = h('div.chartview.cut', { tabindex: '0', role: 'group', 'aria-label': 'The chart. Arrow keys move it once you are close in, plus and minus bring it nearer and further.' + (R.storeys ? ' Page up and page down turn to another sheet.' : '') }, cv, pulse, say);
   const button = (id, name, act) => { const b = h('button.iconbtn.cut', { 'aria-label': name, title: name, svg: pic(id) }); quick(b, () => { kit.sfx('ui_move'); act(); }); return b; };
   const bIn = button('in', 'Closer', () => zoom(1.7)), bOut = button('out', 'Further out', () => zoom(1 / 1.7)), bMe = button('me', 'Find me', () => findMe()), tools = h('div.charttools', bIn, bOut, bMe);
+
+  /* ---------------------------------------------------------------- the storeys */
+  const key = (kind, s = 2, y = 40, m = {}) => { const c = make(44, 44), g = c.getContext('2d'); maps.mark(g, { kind, ...m }, 22, y, s); c.className = 'keypic'; c.setAttribute('aria-hidden', 'true'); return c; };
+  // A land that lies in storeys (chart-everleaf.js) is a sheet for each, and beside them a tree in three pieces to climb about in: the piece you look at is lit, and a small arrow, or the pennant of your errand, stands in the piece where that is.
+  const S = R.storeys, PINS = ['story', 'ask', 'errand', 'heal'], sheetOf = (p) => (S ? R.storeyAt(p?.y) : 0), away = (m) => sheetOf(m) - level; let level = 0;
+  const TREE = [ // the crown, the branches, the floor: 46 by 46 each, and together one tree
+    '<path d="M23 46V34" stroke="#7a5c42" stroke-width="9"/><path d="M9 38C2 33 6 24 13 25 11 13 21 7 27 12 35 7 42 15 38 23 45 25 44 36 36 37 28 42 17 42 9 38Z" class="lv"/><path d="M14 32C18 35 22 34 25 32M27 24C30 26 34 25 36 22" class="vein"/>',
+    '<path d="M23-1V47" stroke="#7a5c42" stroke-width="9"/><path d="M4 33H42V37H4ZM6 33V27M40 33V27M6 28H17M29 28H40" stroke="#16202b" stroke-width="2" fill="#d9ad72"/><path d="M29 21H39V10L34 5 29 10Z" fill="#d8604a" stroke="#16202b" stroke-width="1.800"/><circle cx="34" cy="14" r="2.300" fill="#ffd98a"/><path d="M19 9C9 3 4 9 8 14 13 17 17 14 19 9Z" class="lv"/>',
+    '<path d="M18.500-1C18.500 18 17 28 5 39 13 38 17 36 20 33L22 41 26 33C29 37 34 39 41 39 30 28 27.500 18 27.500-1Z" fill="#7a5c42" stroke="#16202b" stroke-width="1.800"/><path d="M34 42V35H38V42ZM29.500 35.500C30 29 42 29 42.500 35.500Z" fill="#d85a45" stroke="#16202b" stroke-width="1.500"/><path d="M3 43H43" stroke="#16202b" stroke-width="2"/>'];
+  const rungs = !S ? [] : S.map((s, i) => h('button.iconbtn.cut.rung' + (R.state(G).gold ? '.gold' : ''), { role: 'radio', 'aria-label': `${s.name}${i === sheetOf(G.player?.pos) ? ', where you are' : ''}${goal && i === sheetOf(goal) ? ', where your errand is' : ''}`, title: s.name, onclick: () => { kit.sfx('ui_move'); climb(i); }, svg: `<svg viewBox="0 0 46 46" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${TREE[2 - i]}</svg>` }, i === sheetOf(G.player?.pos) && key('you', 1.150, 25), goal && i === sheetOf(goal) && key('story', 1.300, 32)));
+  const trunk = S && h('div.storeys', { role: 'radiogroup', 'aria-label': 'Which part of the tree' }, [...rungs].reverse()), title = h('h2', R.name, S && h('small'));
+  /** Turn to another sheet. The view stays where it is. */
+  function climb(i, quiet) { i = clamp(i, 0, S.length - 1); level = i; rungs.forEach((b, q) => b.setAttribute('aria-checked', String(q === i))); clear(title.lastChild, S[i].name.toLowerCase()); if (quiet) return; if (pick && away(pick)) pick = null; clear(say, S[i].name); if (v) { wide = null; ink(); names(); } }
 
   /* ---------------------------------------------------------------- the view */
   let v = null, home = null, w = 0, H = 0, dpr = 1, fineness = 1, wide = null, fine = null, dirty = true, still = 0, glide = null, shown = [], pick = null, started = false;
   const me = () => G.player?.pos || st.pos || W.spawn || { x: 0, z: 0 }, yaw = () => G.player?.yaw ?? st.pos?.yaw ?? 0, most = () => Math.max(home.k * 2, DEEPEST);
-  const options = () => { const M = maps.walked(); return { ok: (x, z) => M.at(x, z) > 0.5, walked: M.canvas, rose: R.rose(!!home.a), roseSize: clamp(Math.min(w, H) * 0.075, 21, 44), ...R.options(G, maps.log()) }; };
+  const options = () => { const M = maps.walked(); return { ok: (x, z) => M.at(x, z) > 0.5, walked: M.canvas, rose: R.rose(!!home.a), roseSize: clamp(Math.min(w, H) * 0.075, 21, 44), ...R.options(G, maps.log(), level) }; };
   /** The whole land on the page, whichever way round shows more of it. */
   function fit() {
     w = view.clientWidth - 6; H = view.clientHeight - 6; if (w < 40 || H < 40) return false; dpr = Math.min(3, devicePixelRatio || 1); fineness = Math.min(2.25, dpr);   // letters as sharp as the screen allows; the inked sheets a little under that, to spare a phone's memory
@@ -44,7 +57,7 @@ export function chartPage(kit, maps, ctx) {
   }
   const close = () => v.k > home.k * 1.02, meOn = (V) => { const [x, y] = V.at(me().x, me().z); return [clamp(x, 18, w - 18), clamp(y, 18, H - 18)]; };   // you never leave the page, only its edge
   function ink() {
-    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot', 'fen', 'high', 'wires'].map((q) => (Array.isArray(o[q]) ? o[q].length : !!o[q]))].join('|'); if (kept?.key !== key || kept.land !== maps.land()) { if (kept) kept.c.width = kept.c.height = 1; kept = { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; } wide = kept; }   // open the page twice in the same place and it is ready the second time
+    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot', 'fen', 'high', 'wires'].map((q) => (Array.isArray(o[q]) ? o[q].length : !!o[q]))].join('|'); for (const [i, q] of kept.entries()) if (q && (i >= (S?.length || 1) || q.land !== maps.land() || (i === level && q.key !== key))) { q.c.width = q.c.height = 1; kept[i] = null; } wide = kept[level] ||= { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; }   // open the page twice in the same place and it is ready the second time
     if (fine) fine.c.width = fine.c.height = 1; fine = close() ? { V: sight(v), c: R.chartSheet(sight(v), fineness, maps.land(), options()) } : null;
     shown = letter(sight(v)); dirty = true; still = -1;
   }
@@ -55,8 +68,8 @@ export function chartPage(kit, maps, ctx) {
   function zoom(q, X = w / 2, Y = H / 2) { const from = glide?.b || v, [x, z] = sight({ ...v, ...from }).back(X, Y), k = clamp(from.k * q, home.k, most()); go({ k, cx: x - (x - from.cx) * (from.k / k), cz: z - (z - from.cz) * (from.k / k) }); }
   const lookAt = (p, k = Math.max(v.k, home.k * 2.4)) => go({ k: Math.min(k, most()), cx: p.x, cz: p.z });
   const onMe = (q = v) => { const p = hold({ ...q, cx: me().x, cz: me().z }); return q.k > home.k * 1.5 && Math.hypot(p.cx - q.cx, p.cz - q.cz) * q.k < 6; };
-  const findMe = () => { pick = null; if (onMe()) go({ ...home }); else lookAt(me()); };
-  function names(q = v) { const here = onMe(q), n = here ? R.whole : 'Find me'; if (bMe.title !== n) { bMe.setAttribute('aria-label', n); bMe.title = n; bMe.innerHTML = pic(here ? 'all' : 'me'); } bIn.disabled = q.k > most() * 0.99; bOut.disabled = q.k < home.k * 1.01; }
+  const findMe = () => { pick = null; const s = sheetOf(me()); if (s !== level) { climb(s); lookAt(me()); return; } if (onMe()) go({ ...home }); else lookAt(me()); };
+  function names(q = v) { const here = onMe(q) && !away(me()), n = here ? R.whole : 'Find me'; if (bMe.title !== n) { bMe.setAttribute('aria-label', n); bMe.title = n; bMe.innerHTML = pic(here ? 'all' : 'me'); } bIn.disabled = q.k > most() * 0.99; bOut.disabled = q.k < home.k * 1.01; }
 
   /* ---------------------------------------------------------------- lettering */
   const STYLE = { place: [22, 21, NAMES, INK, 5.5, '700'], zone: [18, 18, PLAIN, '#33502f', 4.5, 'italic 500'], water: [18, 18, PLAIN, SEA, 4, 'italic 500'], small: [16, 17, PLAIN, INK, 4.5, '800'], told: [16, 18, PLAIN, INK, 5, '800'] };
@@ -64,8 +77,8 @@ export function chartPage(kit, maps, ctx) {
   /** Letter the chart for where it has come to rest. Names go down most important first, each in the best of its places that is on the page and clear of everything already there: over water before land, off the landmarks, or not at all. */
   function letter(V) {
     const g = cv.getContext('2d'), out = [], z = v.k / home.k, M = maps.walked(), c = maps.log(), keep = [], side = home.a ? 'e' : 'n', t = tools.getBoundingClientRect(), r0 = view.getBoundingClientRect(); g.setTransform(1, 0, 0, 1, 0, 0);
-    if (t.width && t.right > r0.left && t.left < r0.right && t.bottom > r0.top && t.top < r0.bottom) { const a = rect(tools), b = rect(view); keep.push([a.left - b.left - 7, a.top - b.top - 7, a.left - b.left + a.width + 1, a.top - b.top + a.height + 1]); }
-    { const [x, y] = meOn(V); keep.push([x - 14, y - 14, x + 14, y + 14]); } for (const m of all) { const [x, y] = V.at(m.x, m.z), big = ['story', 'ask', 'errand', 'heal'].includes(m.kind); if (big) keep.push([x - 11, y - 32, x + 11, y + 4]); else if (m.kind === 'person' && z > 1.6) keep.push([x - 9, y - 17, x + 9, y + 2]); }
+    if (t.width && t.right > r0.left && t.left < r0.right && t.bottom > r0.top && t.top < r0.bottom) { const a = rect(tools), b = rect(view); keep.push([a.left - b.left - 7, a.top - b.top - 7, a.left - b.left + a.width + 1, a.top - b.top + a.height + 1]); } if (trunk) { const a = rect(trunk), b = rect(view); keep.push([a.left - b.left - 5, a.top - b.top - 7, a.left - b.left + a.width + 7, a.top - b.top + a.height + 3]); }
+    { const [x, y] = meOn(V); keep.push([x - 14, y - 14, x + 14, y + 14]); } for (const m of all) { const [x, y] = V.at(m.x, m.z), big = PINS.includes(m.kind); if (!big && away(m)) continue; if (big) keep.push([x - 11, y - 32, x + 11, y + 4]); else if (m.kind === 'person' && z > 1.6) keep.push([x - 9, y - 17, x + 9, y + 2]); }
     { const o = options(), [x, y] = V.at(...o.rose), r = o.roseSize * (1 + (z - 1) * 0.35) + 4; keep.push([x - r, y - r, x + r, y + r]); }
     const soft = R.soft(V);
     const lay = (L, kind, spots, ink, must) => {
@@ -82,11 +95,11 @@ export function chartPage(kit, maps, ctx) {
     const round = (x, z, up = 14, dn = 12) => (a, b) => { const [X, Y] = V.at(x, z); return [[X, Y + dn + b / 2], [X, Y - up - b / 2], [X + a / 2 + 14, Y], [X - a / 2 - 14, Y], [X + a / 2 + 6, Y + dn + b / 2], [X - a / 2 - 6, Y + dn + b / 2], [X + a / 2 + 6, Y - up - b / 2], [X - a / 2 - 6, Y - up - b / 2]]; };
     if (pick) lay({ text: pick.name }, 'told', round(pick.x, pick.z, 26, 8), null, true);
     for (const L of LABELS) {
-      if ((L.near && z < L.near) || (L.when && !L.when(f, c))) continue; const known = L.far && !['place'].includes(L.kind) ? true : M.at(...L.at) > 0.5 || (L.hidden && c.cave); if (!known && !L.far && !L.when) continue;
+      if ((L.near && z < L.near) || (L.on && !L.on.includes(level)) || (L.when && !L.when(f, c))) continue; const known = R.reached && !R.reached(f, level) && L.kind !== 'water' ? false : L.far && !['place'].includes(L.kind) ? true : M.at(...L.at) > 0.5 || (L.hidden && c.cave); if (!known && !L.far && !L.when) continue;
       const [ax, ay] = V.at(...L.at), about = ax > -20 && ay > -20 && ax < w + 20 && ay < H + 20, set = (L[side] || []).map(([x, y]) => V.at(x, y)).filter(([x, y]) => x > 0 && y > 0 && x < w && y < H); if (!about && !set.length) continue;
       const near = round(...L.at, L.kind === 'place' ? 22 : 16, L.kind === 'zone' ? 8 : 16); lay(L, L.kind, (a, b) => (z < 1.5 ? [...set, ...(about ? near(a, b) : [])] : [...(about ? near(a, b) : []), ...set]), known ? null : PENCIL);
     }
-    if (z > 2) for (const m of all) if (m.who && m !== pick) lay({ text: firstName(m.who) }, 'small', round(m.x, m.z, m.kind === 'person' ? 17 : 34, 3));
+    if (z > 2) for (const m of all) if (m.who && m !== pick && !away(m)) lay({ text: firstName(m.who) }, 'small', round(m.x, m.z, m.kind === 'person' ? 17 : 34, 3));
     // soundings, wherever the water has room for one
     g.font = `italic 500 15px ${PLAIN}`; let n = 0, was = 0; for (const q of maps.land().depths) { if (n > 26 + z * 5) break; if (q.ghost && was > 9 + z * 4) continue; const [X, Y] = V.at(q.x, q.z), b = [X - 11, Y - 9, X + 11, Y + 9]; if (X < 18 || Y < 18 || X > w - 18 || Y > H - 18 || keep.some((o) => meets(b, o, 8)) || (q.room ?? maps.land().at(maps.land().f.shore, q.x, q.z)) * v.k < (q.ghost ? 15 : 26)) continue; keep.push(q.ghost ? [X - 42, Y - 34, X + 42, Y + 34] : [X - 34, Y - 30, X + 34, Y + 30]); out.push({ lines: [String(q.n)], x: q.x, z: q.z, size: 15, lead: 15, font: g.font, colour: q.ghost ? '#2f7f8b' : '#3c8089', halo: 0, kind: 'deep', faint: q.ghost ? 0.5 : 1 }); if (q.ghost) was++; else n++; }
     return out;
@@ -100,14 +113,14 @@ export function chartPage(kit, maps, ctx) {
     for (const L of shown) if (L.kind === 'deep') letters(g, V, L);
     const s = clamp(0.95 * (v.k / 1.9) ** 0.3, 0.92, 1.35), order = { person: 1, heal: 2, ask: 3, errand: 3, story: 4 }, off = [];
     for (const m of [...all].sort((a, b) => (order[a.kind] || (a.found ? 0 : -1)) - (order[b.kind] || (b.found ? 0 : -1)) || a.z - b.z)) {
-      const [X, Y] = V.at(m.x, m.z), pin = ['story', 'ask', 'errand', 'heal'].includes(m.kind); if (X < 12 || Y < 12 || X > w - 12 || Y > H - 6) { if (pin) off.push([m, X, Y]); continue; }
-      maps.mark(g, m.kind === 'person' && z < 1.6 ? { ...m, kind: 'folk' } : m, X, Y, pin ? 1.5 : s);
+      const [X, Y] = V.at(m.x, m.z), pin = PINS.includes(m.kind), other = away(m); if (other && !pin) continue; if (X < 12 || Y < 12 || X > w - 12 || Y > H - 6) { if (pin) off.push([m, X, Y]); continue; }
+      maps.mark(g, m.kind === 'person' && z < 1.6 ? { ...m, kind: 'folk' } : m, X, Y, pin ? 1.5 : s); if (other) maps.arrows(g, X + 14, Y - 15, other > 0, 0.5);
     }
     for (const L of shown) if (L.kind !== 'deep') letters(g, V, L);
-    maps.mark(g, { kind: 'you', tilt: Math.PI - yaw() + v.a }, ...meOn(V), 1.12);
+    { const other = away(me()), at = meOn(V); if (other) g.globalAlpha = 0.6; maps.mark(g, { kind: 'you', tilt: Math.PI - yaw() + v.a }, ...at, 1.12); g.globalAlpha = 1; if (other) maps.arrows(g, at[0] + 17, at[1], other > 0, 0.5); }
     for (const [m, X, Y] of off.sort((a) => (a[0].kind === 'story' ? 1 : -1))) { const x = clamp(X, 9, w - 9), y = clamp(Y, 9, H - 9), q = Math.hypot(X - w / 2, Y - H / 2); if (q < 1) continue; maps.mark(g, { kind: m.kind, tilt: Math.atan2(Y - H / 2, X - w / 2) - Math.PI / 2 }, clamp(x, 15, w - 15), clamp(y, 15, H - 15), 1.35); }
     edge(g, V);
-    const at = goal && V.at(goal.x, goal.z); pulse.hidden = !at || at[0] < 14 || at[1] < 14 || at[0] > w - 14 || at[1] > H - 14; if (at) pulse.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`;
+    const at = goal && V.at(goal.x, goal.z); pulse.hidden = !at || !!away(goal) || at[0] < 14 || at[1] < 14 || at[0] > w - 14 || at[1] > H - 14; if (at) pulse.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`;
   }
   function letters(g, V, L) {
     if (L.faint) g.globalAlpha = L.faint;
@@ -140,12 +153,12 @@ export function chartPage(kit, maps, ctx) {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); if (!v) return; const p = here(e), q = Math.exp(-clamp(e.deltaY * (e.deltaMode ? 24 : 1), -160, 160) * 0.0022), V = sight(v), [x, z] = V.back(...p), k = clamp(v.k * q, home.k, most()), [x2, z2] = sight({ ...v, k }).back(...p); glide = null; v = hold({ ...v, k, cx: v.cx + x - x2, cz: v.cz + z - z2 }); moved(); names(); }, { passive: false });
   /** A tap names the nearest mark, or clears the last one named; two quick ones on open ground look closer. */
   function tap([X, Y], t) {
-    const V = sight(v), near = all.filter((m) => m.name).map((m) => { const [x, y] = V.at(m.x, m.z); return [Math.hypot(x - X, y - (m.kind === 'ask' || m.kind === 'errand' ? 14 : 6) - Y), m]; }).sort((a, b) => a[0] - b[0])[0];
-    if (t - tapped < 350 && !(near?.[0] < 24)) { tapped = 0; zoom(v.k > most() * 0.9 ? 0.01 : 2.2, X, Y); return; } tapped = t; const was = pick; pick = near?.[0] < 24 && near[1] !== was ? near[1] : null; if (pick || was) { kit.sfx('ui_tick'); clear(say, pick?.name || ''); shown = letter(V); dirty = true; }
+    const V = sight(v), near = all.filter((m) => m.name && (PINS.includes(m.kind) || !away(m))).map((m) => { const [x, y] = V.at(m.x, m.z); return [Math.hypot(x - X, y - (m.kind === 'ask' || m.kind === 'errand' ? 14 : 6) - Y), m]; }).sort((a, b) => a[0] - b[0])[0];
+    if (t - tapped < 350 && !(near?.[0] < 24)) { tapped = 0; zoom(v.k > most() * 0.9 ? 0.01 : 2.2, X, Y); return; } tapped = t; const was = pick; pick = near?.[0] < 24 && near[1].x !== was?.x ? near[1] : null; if (pick || was) { kit.sfx('ui_tick'); if (pick && away(pick)) pick = { ...pick, name: `${pick.name}, ${S[sheetOf(pick)].in}` }; clear(say, pick?.name || ''); shown = letter(V); dirty = true; }
   }
   /** Arrow keys and the D-pad: move the sheet while there is more of it that way, then let the focus go on to the buttons. */
   function push(dx, dy) { if (document.activeElement !== view || !v || !close()) return false; const from = glide?.b || { ...v }, q = Math.min(w, H) * 0.3 / from.k, s = sight(home), to = hold({ k: from.k, cx: from.cx + (dx * s.c + dy * s.s) * q, cz: from.cz + (dy * s.c - dx * s.s) * q }); if (Math.hypot(to.cx - from.cx, to.cz - from.cz) * from.k < 3) return false; go(to); return true; }
-  const KEYS = { Equal: () => zoom(1.7), NumpadAdd: () => zoom(1.7), Minus: () => zoom(1 / 1.7), NumpadSubtract: () => zoom(1 / 1.7), Digit0: () => go({ ...home }), Numpad0: () => go({ ...home }), Home: () => go({ ...home }), KeyC: findMe }, DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+  const KEYS = { Equal: () => zoom(1.7), NumpadAdd: () => zoom(1.7), Minus: () => zoom(1 / 1.7), NumpadSubtract: () => zoom(1 / 1.7), Digit0: () => go({ ...home }), Numpad0: () => go({ ...home }), Home: () => go({ ...home }), KeyC: findMe, ...(S && { PageUp: () => climb(level + 1), PageDown: () => climb(level - 1) }) }, DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
   ctx.live?.({ dir: push, key(e) { if (!v || e.ctrlKey || e.metaKey) return false; if (KEYS[e.code]) { KEYS[e.code](); return true; } if (DIR[e.code]) return push(...DIR[e.code]); if (['Enter', 'Space'].includes(e.code) && document.activeElement === view) { if (!e.repeat) findMe(); return true; } return false; } });
   view.addEventListener('click', (e) => { if (e.target === view) findMe(); });        // the pad's A button on the chart itself
 
@@ -160,11 +173,10 @@ export function chartPage(kit, maps, ctx) {
   });
 
   /* ---------------------------------------------------------------- the legend */
-  const key = (kind, s = 2, y = 40, m = {}) => { const c = make(44, 44), g = c.getContext('2d'); maps.mark(g, { kind, ...m }, 22, y, s); c.className = 'keypic'; c.setAttribute('aria-hidden', 'true'); return c; };
   const count = (kind, n, of, name) => h('li', key(kind, 2.9, 36), h('span', h('b', `${n} of ${of}`), ` ${name}`)), line = (kind, name, s, y) => h('li.sign-' + kind, key(kind, s, y), h('span', name));
   const signs = (R.signs?.(G) || []).map((q) => line(...q)), wants = all.some((m) => m.kind === 'ask'), owed = all.some((m) => m.kind === 'errand'), F = R.finds, tally = (k, list) => count(F[k].kind, list?.length || 0, F[k].of, F[k].many), side = h('div.legend', h('ul.tally', tally('stone', st.stones), tally('shard', st.shards), tally('chest', st.chests)),
     h('ul.signs', R.signsFirst && signs, line('you', 'You', 2, 23), goal && line('story', 'Errand', 2.1, 41), all.some((m) => m.kind === 'heal') && line('heal', 'Healer', 2.1, 41), wants && line('ask', 'Someone to ask', 2.1, 41), owed && line('errand', 'A kindness owed', 2.1, 41), all.some((m) => m.kind === 'person') && line('folk', 'Townsfolk', 3.1, 37), line('chestless', 'Not found yet', 2.9, 36), R.options(G, maps.log()).wind && line('wind', 'Wind to ride', 3, 36), !R.signsFirst && signs));
   function describe() { return R.about + (maps.walked().canvas ? ' Ground you have not walked is only in pencil.' : ''); }
-  const task = !errand.text ? null : goal ? h('button.errand.cut', { 'aria-label': `Your errand: ${errand.text}. Show it on the chart.`, onclick: () => { if (v) { kit.sfx('ui_move'); lookAt(goal); } } }, errand.text) : h('p.errand.cut', errand.text);
-  return [h('header.chartat', h('h2', R.name), task), h('div.charting', view, side, tools)];
+  const task = !errand.text ? null : goal ? h('button.errand.cut', { 'aria-label': `Your errand: ${errand.text}. Show it on the chart.`, onclick: () => { if (v) { kit.sfx('ui_move'); if (away(goal)) climb(sheetOf(goal)); lookAt(goal); } } }, errand.text) : h('p.errand.cut', errand.text);
+  if (S) climb(sheetOf(me()), true); return [h('header.chartat', title, task), h('div.charting', view, side, tools, trunk)];
 }

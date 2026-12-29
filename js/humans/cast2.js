@@ -11,7 +11,7 @@ const line = (f, t, e, n) => (a) => { a = Math.abs(a) / D; return a < 40 ? lerp(
 
 // ---------------------------------------------------------------- small things only this cast wears
 /** A bone in the palm of hand q for something held there, and the hand's own directions in the bind pose: u along the fingers, p out of the palm, z toward the thumb. */
-export function held(b, q, name) { const s = q === 'L' ? 1 : -1, a = b.d.arm * D, h = b.r.abs['hand' + q], u = b.dir[q], p = V(-s * Math.cos(a), -Math.sin(a), 0), z = V(0, 0, 1), k = b.d.hand, at0 = (du, dp, dz) => V().copy(h).addScaledVector(u, du * k).addScaledVector(p, dp * k).addScaledVector(z, dz * k), o = at0(0.07, 0.02, 0); b.r.joint(name, 'hand' + q, o.x, o.y, o.z); return { u, p, z, at: at0 }; }
+export function held(b, q, name) { const s = q === 'L' ? 1 : -1, a = b.d.arm * D, h = b.r.abs['hand' + q], u = b.dir[q], p = V(-s * Math.cos(a), -Math.sin(a), 0), z = V(0, 0, 1), k = b.d.hand, at0 = (du, dp, dz) => V().copy(h).addScaledVector(u, du * k).addScaledVector(p, dp * k).addScaledVector(z, dz * k), o = at0(0.07, 0.02, 0); b.r.joint(name, 'hand' + q, o.x, o.y, o.z); (b.r.things ||= {})[q] = name; return { u, p, z, at: at0 }; }
 /** Knitted sock from just under the knee to the shoe. cols(i): colour of each ring. */
 export function sock(b, q, { top, r = [0.05, 0.05, 0.042, 0.037], n = 6, rings = 5, col }) {
   const d = b.d, s = q === 'L' ? 1 : -1, W = b.wLeg(q), R = table([[0, r[0]], [0.3, r[1]], [0.7, r[2]], [1, r[3]]]), P = [], S = [];

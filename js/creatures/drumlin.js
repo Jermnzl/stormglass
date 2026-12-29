@@ -358,7 +358,7 @@ export class Kit {
   /** Eyes, lids, brows and mouth follow the clip that is playing. */
   face(t, r) {
     const a = r.cur.name, k = clamp(r.cur.t / (r.durs[a] || 1)), b = r.bones, fight = a === 'attack' || a === 'energy';
-    let m = 'eye'; if (a === 'happy' && k < 0.92) m = 'joy'; else if (a === 'sleep') m = r.cur.w > 0.5 ? 'shut' : 'eye'; else if (a === 'hurt' && k < 0.8) m = 'pain'; else if (a === 'faint') m = k < 0.35 ? 'pain' : 'shut'; else if (a === 'appear') m = k < 0.45 ? 'shut' : 'eye';
+    let m = 'eye'; if (a === 'happy' && k < 0.92) m = 'joy'; else if (a === 'sleep') m = r.cur.w > 0.5 ? 'shut' : 'eye'; else if (a === 'hurt' && k < 0.8) m = 'pain'; else if (a === 'faint') m = k < 0.35 ? 'pain' : 'shut'; else if (a === 'appear') m = k < 0.45 ? 'shut' : 'eye'; if (r.asleep) m = 'shut'; /* a story may say so: rig.asleep */
     const angry = fight ? ramp01(k, 0, 0.12) * (1 - ramp01(k, 0.84, 0.99)) : 0;
     for (const s of this.eyeSets) {
       const ph = (t + s.seed) % 4.3, bl = ph < 0.13 ? 1 - Math.sin((ph / 0.13) * Math.PI) * 0.92 : ph > 0.26 && ph < 0.37 && ((t / 4.3) | 0) % 3 === 0 ? 0.15 : 1;

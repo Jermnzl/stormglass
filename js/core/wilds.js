@@ -7,7 +7,8 @@ const NATURE = { drumlin: 'bold', gorrumble: 'bold', gullrag: 'bold', fulgrub: '
   tarryshell: 'calm', kitelet: 'shy', kitewyrm: 'calm', harkhare: 'shy', moltumble: 'calm', jackalamp: 'bold', mirrikin: 'curious', tesserwing: 'shy', shroudsail: 'bold', murmaw: 'curious',
   blotwink: 'curious', douterel: 'shy', gaslynx: 'shy', nobodkin: 'curious', knockerby: 'calm', sedgeotter: 'shy', sluicetoad: 'calm', peatwyrm: 'bold', wickerwhelm: 'calm', shrinewing: 'shy',
   harkenjack: 'shy', crucibeetle: 'calm', wayjackal: 'curious', petrelic: 'bold', archaeopetrel: 'bold', hailfellow: 'bold', errata: 'shy', palimpseer: 'calm', mizzle: 'curious', cumulorca: 'calm', strikewood: 'calm', forgetmeknot: 'curious', plinthwalker: 'calm', aurorochs: 'shy',
-  mufflin: 'curious', wrapscallion: 'curious', snowdrip: 'shy', avalanthus: 'calm', tobogglin: 'bold', tuskboggan: 'bold', narwhelk: 'curious', narwhorl: 'calm', filigrebe: 'shy', whitherwight: 'curious', yakkordion: 'calm', grimelet: 'shy', beaconifer: 'calm' };
+  mufflin: 'curious', wrapscallion: 'curious', snowdrip: 'shy', avalanthus: 'calm', tobogglin: 'bold', tuskboggan: 'bold', narwhelk: 'curious', narwhorl: 'calm', filigrebe: 'shy', whitherwight: 'curious', yakkordion: 'calm', grimelet: 'shy', beaconifer: 'calm',
+  clingle: 'bold', briarbeau: 'curious', mushlet: 'shy', chanterelder: 'calm', twigget: 'calm', stiltimber: 'calm', nibbet: 'curious', motheaten: 'shy', acornet: 'shy', oakestra: 'calm', posthaste: 'calm', ambergast: 'calm', lingerloth: 'calm' };
 const tmp = new THREE.Vector3(), BODY = 0.35, WIND = 0.8;      // seconds a bold one stands and glares, with the warning over its head (js/ui/hud.js), before it comes for you
 export const TILT = { gullrag: 0, nettlewick: 0, cairnling: 0.35, drumlin: 0.5, tollkin: 0.8, stokit: 0.5, kitelet: 0, kitewyrm: 0, tesserwing: 0, shroudsail: 0, mirrikin: 0.3, murmaw: 0.3, harkhare: 0.6, douterel: 0.2, nobodkin: 0, knockerby: 0.2, shrinewing: 0, cairnwright: 0.35, petrelic: 0, archaeopetrel: 0, errata: 0.3, mizzle: 0, cumulorca: 0, hailfellow: 0.2, forgetmeknot: 0.3, plinthwalker: 0.2, whitherwight: 0, beaconifer: 0, filigrebe: 0.2, snowdrip: 0.3 };      // how far a body leans with the hill: things on wing or on two legs less than things on four
 export function createWilds(G, makeMon, pool) {
@@ -41,7 +42,7 @@ export function createWilds(G, makeMon, pool) {
     const rush = rushing(p), ahead = rush ? Math.atan2(p.vel.z, p.vel.x) : 0;      // at that pace, only what appears well ahead will still be there when you pass
     for (let i = 0; i < 8; i++) {
       const a = rush ? ahead + (Math.random() - 0.5) * 2.2 : Math.random() * 6.283, d = rush ? 24 + Math.random() * 14 : 14 + Math.random() * 16, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, h = G.world.heightAt(x, z), zone = zoneAt(x, z, h);
-      if (!zone?.spawns?.length || h < 0.25 || Math.abs(h - p.y) > 9 || G.slides?.bare(x, h, z)) continue;
+      if (!zone?.spawns?.length || h < 0.25 || Math.abs(h - p.y) > 9 || G.slides?.bare(x, h, z) || G.rings?.bare(x, h, z)) continue;
       const g = G.world.resolve(tmp.set(x, h + 0.1, z), BODY, -1), y = g.ground; if (g.water || g.steep || Math.hypot(tmp.x - x, tmp.z - z) > 0.05) continue;      // not inside a boulder, not on a cliff face
       let s = pick(zone); for (let k = 0; s && k < 5 && !pool.count(s.omen); k++) s = pick(zone); if (!s) return;      // somebody whose body is ready, if there is one: making a new one stops the game for a moment
       const level = (regionOf(G.state) === 'isle' ? isleLevel : wildLevel)(s, Math.max(0, ...G.state.party.map((m) => m.level))), mon = makeMon(s.omen, level); if (Math.random() < api.odds) mon.rare = true; const model = pool.take(lookOf(mon));
@@ -81,7 +82,7 @@ export function createWilds(G, makeMon, pool) {
         if (sp) {
           // the same step a walker would take: round whatever is solid, up kerbs and decks, never off a ledge or into the sea
           const g = G.world.resolve(tmp.set(q.x + Math.sin(w.dir) * sp * dt, q.y, q.z + Math.cos(w.dir) * sp * dt), BODY, -1), made = Math.hypot(tmp.x - q.x, tmp.z - q.z);
-          const go = g.ground > 0.2 && !g.water && !g.steep && Math.abs(g.ground - q.y) < 0.6 && zoneAt(tmp.x, tmp.z, g.ground) && !G.slides?.bare(tmp.x, g.ground, tmp.z); if (go) q.set(tmp.x, g.ground, tmp.z);
+          const go = g.ground > 0.2 && !g.water && !g.steep && Math.abs(g.ground - q.y) < 0.6 && zoneAt(tmp.x, tmp.z, g.ground) && !G.slides?.bare(tmp.x, g.ground, tmp.z) && !G.rings?.bare(tmp.x, g.ground, tmp.z); if (go) q.set(tmp.x, g.ground, tmp.z);
           turn(w, dt);
           if (!go || made < sp * dt * 0.35) { w.shut = 0.6; w.dir += 1.5 + Math.random(); w.t = 1.2; }      // no way on: stand and think again, never run on the spot
         }

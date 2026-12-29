@@ -8,7 +8,7 @@
 
 #ui {
   --ink: #16202b; --slate: #24384a; --sea: #0f5a6b; --foam: #dff3ee; --foam2: #c3e0da; --sand: #c9a878;
-  --red: #c8402f; --red-ink: #a82f20; --aqua: #7ff0dc; --brass: #d8a03c; --night: #1b2938;
+  --red: #c8402f; --pick: #e2331f; --red-ink: #a82f20; --aqua: #7ff0dc; --brass: #d8a03c; --night: #1b2938;
   --display: 'Grenze Gotisch', 'Luminari', 'Palatino Linotype', 'Book Antiqua', serif;
   --body: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', 'Noto Sans', sans-serif;
   --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
@@ -39,15 +39,15 @@
 
 /* ---- buttons ---- */
 .btn { min-height: 46px; min-width: 46px; padding: 8px 18px 9px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-weight: 800; line-height: 1.1; --shape: var(--strip); }
-.btn.go { --fill: var(--red); color: #fff; font-size: 19px; }
+.btn.go { --fill: var(--red); --pick: var(--brass); color: #fff; font-size: 19px; }
 .btn.dark { --fill: var(--slate); color: var(--foam); }
 .btn.quiet { --edge: transparent; --fill: transparent; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .btn[disabled], .row[disabled], .mv[disabled] { opacity: .5; cursor: default; }
 .btn:active:not([disabled]), .row:active:not([disabled]), .mv:active:not([disabled]), .choice:active { transform: translateY(2px); }
 :where(#ui) :focus { outline: none; }
-:where(#ui) :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
-.cut.btn:focus-visible, .cut.row:focus-visible, .cut.mv:focus-visible, .cut.choice:focus-visible, .cut.lug:focus-visible, .cut.tab:focus-visible, .cut.opt:focus-visible, .cut.iconbtn:focus-visible, .telling .cut:focus-visible { outline: none; --edge: var(--brass); --w: 5px; }
-[data-device='gamepad'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus, [data-device='keyboard'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus { --edge: var(--brass); --w: 5px; }
+:where(#ui) :focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+.cut.btn:focus-visible, .cut.row:focus-visible, .cut.mv:focus-visible, .cut.choice:focus-visible, .cut.lug:focus-visible, .cut.tab:focus-visible, .cut.opt:focus-visible, .cut.iconbtn:focus-visible, .telling .cut:focus-visible { outline: none; --edge: var(--pick); --w: 5px; }
+[data-device='gamepad'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus, [data-device='keyboard'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus { --edge: var(--pick); --w: 5px; }
 @media (hover: hover) { .cut.btn:hover:not([disabled]), .cut.row:hover:not([disabled]), .cut.choice:hover { --w: 5px; } }
 
 /* ---- pictures and marks ---- */
@@ -202,7 +202,7 @@
 .figure .pic { width: min(100%, 210px); align-self: center; }
 .figure .tag { min-height: 44px; min-width: 112px; padding: 9px 20px 10px 14px; display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 800; font-size: 19px; line-height: 1.1; --shape: var(--strip); }
 .figure .tag i { width: 13px; height: 13px; flex: none; transform: rotate(45deg); border: 3px solid var(--ink); } .figure[aria-checked=true] .tag { --fill: var(--slate); color: var(--foam); } .figure[aria-checked=true] .tag i { border-color: var(--foam); background: var(--red); }
-.figure:focus-visible, [data-device='gamepad'] #ui .figure:focus, [data-device='keyboard'] #ui .figure:focus { outline: none; } .figure:focus-visible .tag, [data-device='gamepad'] #ui .figure:focus .tag, [data-device='keyboard'] #ui .figure:focus .tag { --edge: var(--brass); --w: 5px; }
+.figure:focus-visible, [data-device='gamepad'] #ui .figure:focus, [data-device='keyboard'] #ui .figure:focus { outline: none; } .figure:focus-visible .tag, [data-device='gamepad'] #ui .figure:focus .tag, [data-device='keyboard'] #ui .figure:focus .tag { --edge: var(--pick); --w: 5px; }
 .terms { padding: 13px 18px 15px 42px; display: grid; gap: 8px; }
 .join .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .join .three .opt { padding: 8px 4px 9px; font-size: 18px; } .join .hint { font-size: 17px; line-height: 1.28; min-height: 2.56em; }
 .join .foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; } .join .foot .go { min-height: 54px; font-size: 22px; } .join .foot .quiet { padding-inline: 14px; }
@@ -327,11 +327,11 @@
 .chart .north { inset: 50% auto auto 50%; width: 19px; height: 19px; margin: -9.500px; display: grid; place-items: center; background: var(--ink); color: var(--foam); font-weight: 800; font-size: 15px; line-height: 1; clip-path: polygon(50% 0, 88% 14%, 100% 54%, 82% 92%, 46% 100%, 12% 88%, 0 46%, 16% 10%); transform: translateY(var(--rim)); will-change: transform; }
 .page > .chartat { align-items: center; flex-wrap: nowrap; }
 .page > .chartat .errand { color: var(--ink); } .errand { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 26px 8px 17px; font-weight: 800; font-size: 18px; line-height: 1.12; --shape: var(--tag); --fill: linear-gradient(90deg, var(--red) 8px, #fff 8px); }
-.errand:focus-visible, [data-device='gamepad'] #ui .errand:focus, [data-device='keyboard'] #ui .errand:focus { outline: none; --edge: var(--brass); --w: 5px; }
+.errand:focus-visible, [data-device='gamepad'] #ui .errand:focus, [data-device='keyboard'] #ui .errand:focus { outline: none; --edge: var(--pick); --w: 5px; }
 .charting { position: relative; min-height: 0; margin-left: -26px; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 208px; gap: 10px 16px; }
 .chartview { grid-area: 1 / 1 / -1 / 2; min-width: 0; min-height: 0; --shape: polygon(0 4px, calc(100% - 3px) 0, 100% calc(100% - 5px), calc(100% - 7px) 100%, 5px calc(100% - 2px)); --fill: #e4f3ef; }
 .chartview canvas { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); clip-path: var(--shape); touch-action: none; cursor: grab; } .chartview.held canvas { cursor: grabbing; }
-.chartview:focus-visible, [data-device='gamepad'] #ui .chartview:focus, [data-device='keyboard'] #ui .chartview:focus { outline: none; --edge: var(--brass); }
+.chartview:focus-visible, [data-device='gamepad'] #ui .chartview:focus, [data-device='keyboard'] #ui .chartview:focus { outline: none; --edge: var(--pick); }
 .chartview:focus-visible::before { inset: -3px; }
 .beat { position: absolute; left: 3px; top: 3px; pointer-events: none; } .beat::before { content: ''; position: absolute; width: 46px; height: 46px; margin: -23px; border: 3px solid var(--red); border-radius: 50%; animation: beat 2s ease-out infinite; }
 @keyframes beat { from { transform: scale(.2); opacity: 1; } 70%, to { transform: scale(1); opacity: 0; } }

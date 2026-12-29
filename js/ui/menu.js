@@ -6,6 +6,7 @@ import { MOVES } from '../data/moves.js';
 import { TRAITS } from '../data/traits.js';
 import { TEMPERS } from '../data/tempers.js';
 import { STATUS } from '../data/conditions.js';
+import { ASPECT_IDS } from '../data/aspects.js';
 import { OMENS, MAX_LEVEL, STATS, displayName, lookOf, xpProgress, swapMove } from '../data/omens.js';
 import { CAST } from './lore.js';
 import { nameOf } from './place.js';
@@ -109,14 +110,17 @@ export function createMenu(kit) {
     const it = ITEMS[id], party = S().party, k = await pick(`${it.name}: who should hold it?`, party.map((m) => monRow(m, null, m.charm && h('span.n', ITEMS[m.charm].name))), it.desc); if (k == null) return null;
     const m = party[k]; if (m.charm) S().bag[m.charm] = (S().bag[m.charm] || 0) + 1; m.charm = id; spend(id); kit.sfx('heal'); G.ui?.toast(`${displayName(m)} tucks it away.`, { icon: id }); return m;
   }
+  /** The ways to put the resting ones in order; whoever came last goes first where it makes no difference. */
+  const SORTS = { level: (a, b) => b.level - a.level, element: (a, b) => ASPECT_IDS.indexOf(OMENS[a.id].aspects[0]) - ASPECT_IDS.indexOf(OMENS[b.id].aspects[0]) || b.level - a.level, name: (a, b) => displayName(a).localeCompare(displayName(b)), newest: () => 0 };
   const PAGES = {
     party(ctx) {
       const party = S().party || [];
       if (!party.length) return [head('Party'), h('div.body', h('p.empty', 'Nobody is sworn to you yet. Oda Quill has a box in her yard that would like a word.'))];
       const box = S().box || []; if (state.rest != null && !box[state.rest]) state.rest = null;
-      const sel = Math.min(state.party ?? 0, party.length - 1), split = h('div.split' + (state.deep ? '.deep' : ''));
+      const by = state.sort || 'level', page = ctx.page, sel = Math.min(state.party ?? 0, party.length - 1), split = h('div.split' + (state.deep ? '.deep' : ''));
       const choose = (i, rest = null) => { if (rest == null) state.party = i; state.rest = rest; if (narrow()) state.deep = true; ctx.redraw(); };
-      split.append(h('div.list.stack', party.map((m, i) => monRow(m, { 'aria-current': String(!narrow() && state.rest == null && i === sel), onclick: () => choose(i) })), box.length ? [h('h3.grp', `Resting with ${nurse()}`), box.map((m, i) => monRow(m, { 'data-rest': i, 'aria-current': String(!narrow() && state.rest === i), onclick: () => choose(sel, i) }))] : null), h('div.detail', omenDetail(state.rest != null ? box[state.rest] : party[sel], ctx)));
+      split.append(h('div.list.stack', party.map((m, i) => monRow(m, { 'aria-current': String(!narrow() && state.rest == null && i === sel), onclick: () => choose(i) })), box.length ? [h('div.ln', h('h3.grp', `Resting with ${nurse()}`), box.length > 3 && h('button.btn.cut.quiet.sort', { onclick: () => { const k = Object.keys(SORTS); state.sort = k[(k.indexOf(by) + 1) % k.length]; ctx.redraw(); page.querySelector('.sort')?.focus({ preventScroll: true }); } }, `Sort: ${by}`)),
+        h('div.resting', box.map((m, i) => [m, i]).sort(([a, i], [b, j]) => SORTS[by](a, b) || j - i).map(([m, i]) => h('button.row.cut', { 'data-rest': i, 'aria-current': String(!narrow() && state.rest === i), onclick: () => choose(sel, i) }, pics.omen(lookOf(m)), h('span.grow', h('span.nm', displayName(m)), h('span.pl', star(m), `Lv ${m.level}`, m.hp > 0 ? (m.status || m.hp < m.stats.vigor) && h('i.hurt', 'hurt') : statusMark(m))))))] : null), h('div.detail', omenDetail(state.rest != null ? box[state.rest] : party[sel], ctx)));
       if (state.deep) ctx.setSub(() => { state.deep = false; ctx.redraw(); });
       return [head(!state.deep && 'Party', state.deep ? h('button.btn.cut', { onclick: () => { state.deep = false; ctx.redraw(); } }, h('span', { svg: icon('back') }), 'Party') : h('p', `${party.length} of 6 sworn`)), split];
     },

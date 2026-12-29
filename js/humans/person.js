@@ -443,14 +443,14 @@ function clips(r) {
   r.clip('run', (b, t, k, w) => {
     const rate = (r.cur.name === 'run' && r.cur.speed) || 1, tr = Math.min(0.87 * size, (r.pace || 5.6 * size) * (r.durs.run / rate) * DOWN), g = Math.min(1.1, tr / 0.8), e = 0.45 + 0.55 * g, ank = d.ankY + 0.003, big = 1 - heavy * 0.35;
     const s = C((k - 0.9) * PI2) * e, c = S((k - 0.03) * PI2) * e, beat = C((k * 2 - 0.3) * PI2) * e; // s: left knee forward, c: weight on the left foot, beat: each landing
-    const lean = 0.125 * e, hip = d.hipY + (-0.042 - 0.05 * r.thud + 0.036 * e * C((k * 2 - 0.73) * PI2)) * size, front = 0.35 * tr, rear = -0.65 * tr, back = -tr / DOWN * (1 - DOWN); // lowest over the planted foot, highest in the air
+    const lean = 0.125 * e, hip = d.hipY + (-0.042 - 0.05 * r.thud + 0.036 * e * C((k * 2 - 0.73) * PI2)) * size, front = 0.35 * tr, rear = -0.65 * tr, back = -tr / DOWN * (1 - DOWN); qh.setFromEuler(E.set(lean, -0.16 * s, 0.045 * c)); // lowest over the planted foot, highest in the air
     for (const [q, o] of [['L', 0], ['R', 0.5]]) {
       const f = (k + o) % 1, tip = track(TOE, TILT, f, 0, 0), stand = (p) => ank * C(p) + (p > 0 ? 0.15 * S(p) : -0.045 * S(p)); let z, y;
       const over = (p) => (p > 0 ? 0.13 * (1 - C(p)) + ank * S(p) : 0);      // the ball of the foot stays where it is, and the ankle goes over it
       if (f < DOWN) { z = front - tr * f / DOWN + over(tip) - over(0.06); y = stand(tip); }
       else { const u = (f - DOWN) / (1 - DOWN), h = size * e * big, off = rear + over(0.72) - over(0.06); z = track(AIR, [off, off - 0.05 * h, off + 0.06 * h, -0.2 * h, -0.04 * h, 0.15 * h, 0.31 * h, front + 0.08 * h, front], u, back, back); y = track(AIR, [stand(0.72), ank + 0.2 * h, ank + 0.31 * h, ank + 0.34 * h, ank + 0.29 * h, ank + 0.21 * h, ank + 0.16 * h, ank + 0.09 * h, stand(0.06)], u, 0.9, -0.35); }
-      // The hips turn and tip with every step, and the legs hang from them: they are turned back by as much, or the foot behind lands on the other side of the middle, and from behind you see one leg. So each foot keeps to a line of its own, and swings through a little outside it.
-      solve(b, w, q, z, y, hip, lean, tip, 0.075 + 0.06 * bump(f, 0.3, 0.6, 0.95) * e - SIDE[q] * 0.045 * c, SIDE[q] * 0.16 * s);
+      // Each foot has a line of its own, close to the middle: it lands there, stays there and swings through a hand's breadth outside it, with the knee ahead of it, whatever the hips are doing. A shin that swings sideways is what looks wrong from behind.
+      J.set(SIDE[q] * d.hipX, -0.03, 0).applyQuaternion(qh); J.x += 0.014 * c; J.y += hip + 0.03; place(b, w, q, J, F.set(SIDE[q] * (0.055 + 0.03 * bump(f, 0.26, 0.55, 0.92)) * size, y, z), SIDE[q] * 0.05, tip);
       // arms: opposite the leg on their own side. Behind, the elbow goes back rather than out and stays under the shoulder, with the fist clear of the hip, so there is daylight at the waist; in front the fist drives up to the chest, where the quarter view sees it.
       const sw = C((f - 0.9) * PI2), late = C((f - 0.97) * PI2), bk = soft(sw), fw = soft(-sw);
       arm(b, w, q, (0.06 + 0.74 * bk - 0.62 * fw) * e, Math.max(0.22, clear() + 0.05) + 0.12 * bk + 0.03 * fw + 0.25 * r.thud, 1.5 + 0.5 * bk + (0.4 - 0.15 * heavy) * fw - 0.12 * late, 0.02 * bk - 0.1 * fw, -0.16 * fw); hand(b, w, q, 0.7, 0.62, 0, 0.1 - 0.12 * late);

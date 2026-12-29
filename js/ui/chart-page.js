@@ -99,7 +99,7 @@ export function chartPage(kit, maps, ctx) {
       const [ax, ay] = V.at(...L.at), about = ax > -20 && ay > -20 && ax < w + 20 && ay < H + 20, set = (L[side] || []).map(([x, y]) => V.at(x, y)).filter(([x, y]) => x > 0 && y > 0 && x < w && y < H); if (!about && !set.length) continue;
       const near = round(...L.at, L.kind === 'place' ? 22 : 16, L.kind === 'zone' ? 8 : 16); lay(L, L.kind, (a, b) => (z < 1.5 ? [...set, ...(about ? near(a, b) : [])] : [...(about ? near(a, b) : []), ...set]), known ? null : PENCIL);
     }
-    if (z > 2) for (const m of all) if (m.who && m !== pick && !away(m)) lay({ text: firstName(m.who) }, 'small', round(m.x, m.z, m.kind === 'person' ? 17 : 34, 3));
+    if (z > 2) for (const m of all) if (CAST[m.who] && m !== pick && !away(m)) lay({ text: firstName(m.who) }, 'small', round(m.x, m.z, m.kind === 'person' ? 17 : 34, 3));
     // soundings, wherever the water has room for one
     g.font = `italic 500 15px ${PLAIN}`; let n = 0, was = 0; for (const q of maps.land().depths) { if (n > 26 + z * 5) break; if (q.ghost && was > 9 + z * 4) continue; const [X, Y] = V.at(q.x, q.z), b = [X - 11, Y - 9, X + 11, Y + 9]; if (X < 18 || Y < 18 || X > w - 18 || Y > H - 18 || keep.some((o) => meets(b, o, 8)) || (q.room ?? maps.land().at(maps.land().f.shore, q.x, q.z)) * v.k < (q.ghost ? 15 : 26)) continue; keep.push(q.ghost ? [X - 42, Y - 34, X + 42, Y + 34] : [X - 34, Y - 30, X + 34, Y + 30]); out.push({ lines: [String(q.n)], x: q.x, z: q.z, size: 15, lead: 15, font: g.font, colour: q.ghost ? '#2f7f8b' : '#3c8089', halo: 0, kind: 'deep', faint: q.ghost ? 0.5 : 1 }); if (q.ghost) was++; else n++; }
     return out;

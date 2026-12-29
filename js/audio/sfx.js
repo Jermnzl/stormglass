@@ -6,6 +6,7 @@ import { SFX3, GAIN3, ALIAS3 } from './tapersea.js';
 import { SFX4, GAIN4, ALIAS4 } from './eye.js';
 import { SFX5, GAIN5, ALIAS5 } from './rime.js';
 import { SFX6, GAIN6, ALIAS6 } from './everleaf.js';
+import { SFX7, GAIN7, ALIAS7 } from './downwater.js';
 import { rnd as R } from './synth.js';
 /** The rungs hoops and gates climb: E, and the notes of the tune you are riding to. */
 const LADDER = [71, 73, 76, 78, 80, 83, 85, 88, 90, 92];
@@ -227,14 +228,14 @@ export const SFX = {
   /** The lion breathes the noon in; there is a moment of evening; then he gives it back. */
   noonswallow: (k) => { k.tone(0, { pts: [[0, 784], [0.7, 760], [1.15, 90]], dur: 1.2, vol: 0.2, a: 0.02, hold: 0.8 }); k.noise(0, { dur: 1.15, f: 4200, f2: 900, f3: 110, vol: 0.4, q: 1.1, a: 0.7 }); k.tone(0.2, { f: 98, f2: 41, dur: 1, type: 'sawtooth', lp: 500, vol: 0.2, a: 0.5 }); const t = 1.36; k.drum(t, 'K', 1, 0.6); k.drum(t, 'C', 0.6); k.noise(t, { dur: 1.7, type: 'lowpass', f: 3400, f2: 200, vol: 0.7, a: 0.01, trem: [19, 0.35] }); for (const [f, v] of [[196, 0.16], [392, 0.12], [784, 0.14], [1568, 0.06]]) k.tone(t, { f, f2: f * 0.985, dur: 1.6, type: 'sawtooth', lp: 5200, lp2: 700, vol: v, a: 0.012 }); [60, 67, 72, 79].forEach((m) => k.bell(t, m, 0.4)); k.shatter(t + 0.05, 14, 1, 0.07); },
 };
-Object.assign(SFX, SFX3, SFX4, SFX5, SFX6);
+Object.assign(SFX, SFX3, SFX4, SFX5, SFX6, SFX7);
 /** Loudness trim so quiet noise-based sounds sit above the sea and the music. */
 const GAIN = { text: 2.6, tap: 1.5, back: 1.5, open: 1.5, salt: 1.6, step_sand: 6, step_wood: 2.8, step_grass: 6.5, step_stone: 4, step_water: 4.5, ui_move: 1.4, ui_ok: 1.3, ui_tick: 1.6, save: 1.4, close: 1.5, jump: 3, land: 1.5, glide: 1.7, miss: 4.5, xp: 1.6, hit: 1.8, crit: 1.4, weak: 1.8, strong: 1.4, splash: 1.7, status: 1.5, thunder: 1.2, evolve: 0.85, cast_storm: 2.6, cast_gale: 2.2, cast_ember: 1.9, cast_tide: 1.6, cast_bloom: 1.7, hit_fang: 0.9, hit_gale: 1.7, step_glass: 3.8, step_brass: 1.6, vine_on: 2.5, vine_off: 2.6, chime_throw: 1.4, chime_land: 1.6, thump: 1.4, crashing: 1.6, kick: 0.75, clink: 1.5, setdown: 0.8, clap: 1.6, match: 1.8, gift: 1.8, status_off: 1.4, board_bail: 0.8, hoops_done: 0.7, race_finish: 0.85, race_best: 0.88, lamp_wave: 0.85, tide_in: 0.65, whine: 1.6, pant: 1.7, ...GAIN3, ...GAIN4, ...GAIN5, ...GAIN6 };
 export const gain = (id) => GAIN[id] ?? (/^(cast|hit)_/.test(id) ? 1.3 : 1);
 /** Names other teams may use loosely. */
 export const ALIAS = { ui_tap: 'tap', ui_back: 'back', ui_open: 'open', ui_text: 'text', step: 'step_sand', chime: 'chime_ring', ring: 'chime_ring', 'telling-bright': 'telling_bright', 'telling-dark': 'telling_dark', levelup: 'level', heartbeat: 'land', battle: 'encounter',
   board_hop: 'hop', board_jump: 'hop', board_crash: 'board_bail', board_bump: 'board_bail', bail: 'board_bail', tumble: 'board_bail', board_start: 'board_on', board_stop: 'board_off', hoop_done: 'hoops_done', race_start: 'race_go', race_count: 'race_tick', race_end: 'race_finish', race_win: 'race_finish', race_record: 'race_best', race_lost: 'race_late', race_fail: 'race_late', race_over: 'race_late',
-  mirror_turn: 'mirror', beam_on: 'beam', beam_hit: 'beam', beam_open: 'beam_lock', eye: 'beam_lock', eye_open: 'beam_lock', crate_open: 'crate', dust_storm: 'dust', storm_dust: 'dust', caravan: 'caravan_far', caravan_in: 'caravan_near', caravan_bells: 'caravan_far', lampout: 'lamp_fail', lamp_out: 'lamp_fail', lampcatch: 'lamp_catch', lamp_story: 'lamp_catch', step_metal: 'step_brass', page: 'paper', note: 'paper', write: 'ink', tide: 'tide_in', wind_bell: 'windbell', noon: 'noonswallow', ui_close: 'close', legend_strike: 'legendstrike', ...ALIAS3, ...ALIAS4, ...ALIAS5, ...ALIAS6 };
+  mirror_turn: 'mirror', beam_on: 'beam', beam_hit: 'beam', beam_open: 'beam_lock', eye: 'beam_lock', eye_open: 'beam_lock', crate_open: 'crate', dust_storm: 'dust', storm_dust: 'dust', caravan: 'caravan_far', caravan_in: 'caravan_near', caravan_bells: 'caravan_far', lampout: 'lamp_fail', lamp_out: 'lamp_fail', lampcatch: 'lamp_catch', lamp_story: 'lamp_catch', step_metal: 'step_brass', page: 'paper', note: 'paper', write: 'ink', tide: 'tide_in', wind_bell: 'windbell', noon: 'noonswallow', ui_close: 'close', legend_strike: 'legendstrike', ...ALIAS3, ...ALIAS4, ...ALIAS5, ...ALIAS6, ...ALIAS7 };
 /** Published id for a request: exact, alias, or the nearest family member; undefined when we have nothing. */
 export const resolveId = (id) => (SFX[id] ? id : ALIAS[id] || (/^step_/.test(id) ? 'step_sand' : /^cast_/.test(id) ? 'cast_gale' : /^hit_/.test(id) ? 'hit' : undefined));
 export const SFX_IDS = Object.keys(SFX);

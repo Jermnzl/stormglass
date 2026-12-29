@@ -20,7 +20,7 @@ export function createLand(world, firm = REGIONS.isle.firm) {
 
   const v = new THREE.Vector3(), firmly = (x, z) => { const k = world.ice?.(x, z); return k !== 'white' && k !== 'grey' && has(x, z); };
   /** On the island proper, with your feet on its earth or on the paving and boards laid over it. */
-  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ if (airy && y > high(x, z) + 0.4) return true; if (y !== undefined && world.within?.({ x, y, z })) return true;      /* a room under a hill: the ground there is far overhead */ return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
+  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ if (world.deep && y !== undefined) return true; /* the bottom of the sea: wherever you can fall there are bubbles */ if (airy && y > high(x, z) + 0.4) return true; if (y !== undefined && world.within?.({ x, y, z })) return true;      /* a room under a hill: the ground there is far overhead */ return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
   return {
     has,
     /** Is there a dry way from here to the island proper, on foot, by hopping or by dropping down onto it? Feels its way out in short steps. */

@@ -46,6 +46,9 @@ function supportWorth(state, me, foe, mv, incoming) {
   if (fx.sew) v = foe.vol.sewn ? 0 : v * 0.7 + 7 * it.moves.filter((s) => MOVES[s.id].cls === 's').length;
   if (fx.wall && !me.vol.wall) v += Math.min(0.5, incoming / mon.stats.vigor) * 60;
   if (fx.slip && !me.vol.slip) v += 8;
+  if (fx.bubble) v += me.vol.wrapped || me.vol.bubble ? 0 : foe.vol.charging ? 90 : 6 + Math.min(0.5, incoming / mon.stats.vigor) * 50;
+  if (fx.warm && !me.warm) v += hp < 0.85 ? 24 : 8;
+  if (fx.lend && living(me).length) v += 9 * Object.values(me.stages).reduce((n, x) => n + Math.max(0, x), 0) * (hp < 0.6 ? 1.3 : 0.6);
   if (fx.sight && !me.vol.sight) v += 6;
   if (fx.amber && !state.amber) { const sum = (s) => Object.values(s.stages).reduce((n, x) => n + x, 0), sore = (m) => (STATUS[m.status]?.tick ? 10 : 0); v += Math.max(-20, 11 * (sum(foe) - sum(me)) + sore(mon) - sore(it)); }
   if (fx.shield) v += me.vol.shielded ? 0 : foe.vol.charging ? 90 : 9;
@@ -86,6 +89,11 @@ function moveScore(state, me, foe, slot, keen, incoming, telling = null) {
   if (fx.plainly && !kills) v += 9 * Object.values(foe.stages).reduce((n, x) => n + Math.max(0, x), 0);
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 10;
   if (fx.blot && !kills && !foe.vol.inked) v += 9;
+  if (foe.vol.bubble) v += 8; // somebody has to burst it
+  if (fx.shut && !kills && foe.vol.last) v += 6;
+  if (fx.lead && !kills && statNow(me, 'pace') < statNow(foe, 'pace')) v += 7;
+  if (fx.cling && !me.vol.clung && !kills && incoming.land >= mon.hp) v += 30;
+  if (fx.pat) v += Math.min(1 - mon.hp / mon.stats.vigor, fx.pat) * 40;
   if (fx.party) v += Math.min(1 - mon.hp / mon.stats.vigor, 0.2) * 40;
   if (fx.drain) v += Math.min(1 - mon.hp / mon.stats.vigor, 0.2) * 40;
   if (keen) {

@@ -95,6 +95,7 @@ export function createTeller(G, book) {
   const say = async (nodes, more) => {
     let last = null;
     for (const n of nodes) {
+      if (n.fine) { await nearlySaid(n); continue; }
       const node = Array.isArray(n) ? { who: n[0], text: n[1], if: n[2] } : n;
       if (!has(node.if)) continue;
       if (node.who?.[0] === '@') { await cue(node.who.slice(1)); continue; }
@@ -111,6 +112,10 @@ export function createTeller(G, book) {
       if (c.then) last = (await say(c.then, more)) || last;
     }
     return last;
+  };
+  /** { ask, fine: [four things you nearly say], help? }: whatever you choose comes out as “No, no. I’m fine.” With help, the one of that number comes out as “Help.”, and you are asked until you have said it. */
+  const FINE = '“No, no. I’m fine.”', nearlySaid = async ({ ask, fine, help = null }) => {
+    for (;;) { rested(); await hush(); G.bus.emit('story:line', { who: null }); await book.onLine?.(ask, null); const u = ui(), i = u.sayFine ? await u.sayFine({ ask, nearly: fine, ...(help !== null && { help }) }) : await u.dialogue.say({ who: null, name: '', text: ask, choices: fine.map((_, k) => (k === help ? '“Help.”' : FINE)) }); if (help === null || i === help) return; }
   };
   /** A stage direction written among the lines, ['@name']: book.cues says what it does. Without an entry there, the camera goes to whoever is called that. */
   const cue = async (name) => {

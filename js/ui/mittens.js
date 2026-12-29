@@ -1,0 +1,17 @@
+// The five lost mittens of the Downwater, for the Ledger and for what you tell her in the Deep Garden (say-leaf.js): knitted, darned, each in another wool, each with a line knitted round the cuff. Somebody very large has been looking for them.
+// The picture on the back of each is what its line says: many hands, one that is free, one who waits, a word that is not big, and two that hold on.
+const INK = '#16202b', n1 = (v) => v.toFixed(1);
+const HAND = 'M26 92C24 78 18 68 17 54 16 32 26 13 45 13 62 13 71 26 71 44L72 58C76 50 82 43 89 45 97 48 94 58 90 66 85 77 78 84 70 92Z', CUFF = 'M22 90C38 95 58 95 74 90L76 111C58 116 38 116 21 111Z';
+const h = (x, y, s) => `M${n1(x - 3 * s)} ${n1(y + 4 * s)}V${n1(y - 2 * s)}C${n1(x - 3 * s)} ${n1(y - 5.5 * s)} ${n1(x + 3 * s)} ${n1(y - 5.5 * s)} ${n1(x + 3 * s)} ${n1(y - 2 * s)}L${n1(x + 5.5 * s)} ${n1(y - 3 * s)}L${n1(x + 3.2 * s)} ${n1(y + 4 * s)}Z`;      // a small hand, a mitten itself
+const KINDS = [
+  { wool: '#d8604a', band: '#f7e6c4', pic: [[[...Array(8)].map((_, i) => h(44 + Math.sin(i * 0.785) * 17, 49 + Math.cos(i * 0.785) * 18, 1)).join(''), '#f7e6c4', 1.2]] },
+  { wool: '#3f8f8a', band: '#ffd884', pic: [['M44 72C34 72 30 66 30 58L27 45C26 41 31 40 32 44L35 52 34 33C34 29 39 29 39 33L41 49 42 29C42 25 47 25 47 29L47 49 51 32C52 28 56 29 55 33L53 53 57 47C60 44 63 47 61 50L55 64C53 70 50 72 44 72Z', '#ffd884', 1.6]] },
+  { wool: '#e2a63c', band: '#7a4a6a', pic: [['M44 27A22 22 0 1 0 45 71 22 22 0 1 0 44 27Z', '#fff4d8', 1.8], ['M44 34V50L55 57', null, 3.2], ['M44 30.500V32.500M44 65.500V67.500M25.500 49H27.500M60.500 49H62.500', null, 2.2]] },
+  { wool: '#6a7fc0', band: '#f3ead2', pic: [['M26 36C26 30 30 28 36 28H54C60 28 63 31 63 37V52C63 58 60 60 54 60H44L35 70 36 60C30 60 26 58 26 52Z', '#fffaf0', 1.8], ['M44 36V48M44 53.500V54', null, 4.2, '#d8604a']] },
+  { wool: '#8f5a9a', band: '#a9d8b0', pic: [['M24 60C30 52 38 46 46 46L64 47C68 48 67 53 63 53L52 53 40 62 30 71Z', '#a9d8b0', 1.7], ['M66 34C60 34 55 36 50 39L33 40C28 41 28 47 33 47L43 47 56 44 67 47Z', '#ffd884', 1.7]] },
+];
+/** Rows of stitches, small vs. */
+const knit = (() => { let d = ''; for (let y = 20; y < 92; y += 7) for (let x = 14; x < 96; x += 7) d += `M${x} ${y}L${x + 3} ${y + 4} ${x + 6} ${y}`; return d; })();
+/** MITTENS[i](found) -> an svg string, of the size of a pressed leaf. */
+export const MITTENS = KINDS.map((k, i) => (got) => `<svg class="slab" viewBox="0 0 112 122" aria-hidden="true"><g transform="translate(4 2)" stroke-linecap="round" stroke-linejoin="round">${got ? `<clipPath id="mitt${i}"><path d="${HAND}"/></clipPath><path d="${HAND}" fill="${k.wool}" stroke="${INK}" stroke-width="5"/><path d="${HAND}" fill="${k.wool}"/><g clip-path="url(#mitt${i})"><path d="${knit}" fill="none" stroke="${INK}" stroke-opacity=".2" stroke-width="1.800"/><path d="M10 82H100" stroke="${k.band}" stroke-width="6"/><path d="M62 10C76 30 74 60 70 94H100V10Z" fill="${INK}" fill-opacity=".13"/></g>${k.pic.map(([d, c, w, s = INK]) => `<path d="${d}" fill="${c || 'none'}" stroke="${s}" stroke-width="${w}"/>`).join('')}<path d="${CUFF}" fill="${k.band}" stroke="${INK}" stroke-width="3.200"/><path d="M29 95V109M36 96.500V111M43 97V112M50 97V112M57 96.500V111M64 95.500V110M70 94V109" stroke="${INK}" stroke-opacity=".5" stroke-width="1.700"/>`
+  : `<path d="${HAND}${CUFF}" fill="#e3ebe6" stroke="#9fb2b0" stroke-width="2.600" stroke-dasharray="6 6"/>`}</g></svg>`);

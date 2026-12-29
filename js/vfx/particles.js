@@ -28,7 +28,7 @@ const pick = (v, d, rnd) => (v === undefined ? d : typeof v === 'number' ? v : v
 
 export class Particles {
   constructor(max, shared, rnd) {
-    this.max = max; this.rnd = rnd; this.scale = 1; this.cursor = 0; this.lo = Infinity; this.hi = -1; this.time = shared.uT; this.lastEnd = -1;
+    this.max = max; this.rnd = rnd; this.scale = 1; this.cursor = 0; this.lo = Infinity; this.hi = -1; this.time = shared.uT; this.lastEnd = -1; this.soaked = new WeakMap(); this.wet = false; /* under water: see soak() */
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.data = new Float32Array(max * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     ['aP', 'aV', 'aC', 'aD', 'aS', 'aR', 'aQ'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
@@ -40,7 +40,7 @@ export class Particles {
    * add 0..1 additive | ink 0..1, below 0 no bright heart either | g gravity | drag | str velocity stretch | rot, rv | flut (petal flip) | bite (smoke dissolve) | delay | to [x,y,z] fly to a point over life | orbit {r0,r1,w,h,vy}
    */
   emit(n, x, y, z, o, k = 1) {
-    n *= this.scale; n = Math.floor(n) + (this.rnd() < n % 1 ? 1 : 0); const R = this.rnd, A = this.data;
+    if (this.wet && !o.own && !o.to && !o.orbit) o = this.soak(o); n *= this.scale; n = Math.floor(n) + (this.rnd() < n % 1 ? 1 : 0); const R = this.rnd, A = this.data;
     for (let i = 0; i < n; i++) {
       const id = this.cursor; this.cursor = (id + 1) % this.max; if (id < this.lo) this.lo = id; if (id > this.hi) this.hi = id; if (id >= this.high) { this.high = id + 1; this.mesh.geometry.instanceCount = this.high; }
       const p = id * STRIDE, life = pick(o.life, .6, R), delay = pick(o.delay, 0, R); let vx = 0, vy = 0, vz = 0, px = x, py = y, pz = z;
@@ -57,6 +57,11 @@ export class Particles {
       A[p + 20] = o.rot === undefined ? R() * 6.283 : pick(o.rot, 0, R); A[p + 21] = pick(o.rv, 0, R) * (R() < .5 ? -1 : 1); A[p + 22] = (o.g || 0) * k; A[p + 23] = o.orbit ? pick(o.orbit.r1, 1, R) * k : o.drag || 0;
       A[p + 24] = o.str || 0; A[p + 25] = o.orbit ? pick(o.orbit.w, 2, R) : 0; A[p + 26] = delay; A[p + 27] = (o.flut ? 1 : 0) + (o.bite ? 2 : 0); const end = this.time.value + life + delay; if (end > this.lastEnd) this.lastEnd = end;
     }
+  }
+  /** The same recipe under water: it slows down, hangs there longer, and drops and part of the dust are bubbles. `own` on a recipe: it knows that already. */
+  soak(o) {
+    let w = this.soaked.get(o); if (w) return w; const s = Array.isArray(o.s) ? o.s : [o.s || 0], more = (q, f) => (q === undefined ? undefined : typeof q === 'number' ? q * f : [q[0] * f, q[1] * f]), dusty = s.includes(7) && o.bite;
+    w = { ...o, s: [...s.map((q) => (q === 4 ? 13 : q)), ...s.map((q) => (q === 4 ? 13 : q)), ...(dusty ? s.map(() => 13) : [])], g: (o.g || 0) * .3, drag: (o.drag || 0) + .8, life: more(o.life ?? .6, 1.35) }; this.soaked.set(o, w); return w;
   }
   flush() {
     this.mesh.visible = this.time.value < this.lastEnd;

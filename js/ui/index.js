@@ -7,7 +7,7 @@
 //   toast(text,{icon})   fade(to,secs)   card({title,sub})   pickOmen(ids) -> id
 //   credits([{ title, names }, 'a line']) -> resolves on a black screen, once the last page has been seen   see credits.js
 //   breakfast('sell') -> true if you signed the form, breakfast('back') -> true: what you had for breakfast, sold and got back   see breakfast.js (the story pays, and sets its flags)
-//   sayLeaf({ ask, spent }) -> the number of the pressed leaf you say, 0 to 4   see say-leaf.js
+//   sayLeaf({ ask, spent }) -> the number of the pressed leaf you say, 0 to 4   see say-leaf.js      sayFine({ ask, nearly, help }) -> the number of the answer, 0 to 3   see say-fine.js      notebook({ read | write, title, note }) -> read or sent?   see notebook.js
 //   travel() -> id of the place chosen, or null   travel('isle') -> true to sail   sail({from,to,title,sub}) -> { progress(k,line), done() }   see voyage.js        survey() -> resolves when the chart of the land that stands is ready
 //   hud.race(run|null)   see run.js       hud.prompt('Turn the mirror') beside a mirror shows which way the glass stands       menu.retell()  the Lull's page comes back, retell('tapersea') the Nightcoat's, retell('eye') your own       menu.turnTo(leaf) before menu.open('ledger')
 //   busy: true while any panel that needs the player's attention is open (main.js: G.input.enabled = !G.ui.busy)
@@ -76,6 +76,8 @@ export function createUI(G, { mount = document.body } = {}) {
 
   /** On the twig: the five pressed leaves, one of which you say out loud -> its number. See say-leaf.js. */
   const sayLeaf = async (o) => (await import('./say-leaf.js')).sayLeaf(kit, o);
+  /** In the Downwater: the choice in which every answer is "No, no. I'm fine.", and Pip's notebook. */
+  const sayFine = async (o) => (await import('./say-fine.js')).sayFine(kit, o), notebook = async (o) => (await import('./notebook.js')).notebook(kit, o);
 
   /** A plain question. Resolves to the index of the answer; the back button takes the first, so put the safe one there. */
   function ask(title, text, answers) {
@@ -115,5 +117,5 @@ export function createUI(G, { mount = document.body } = {}) {
   /** The slow part of a new land's chart, for whoever holds the loading page up meanwhile. */
   const survey = () => hud.maps.ready();
   if (G.input) G.input.onPad = (on) => { nav.setDevice(on ? 'gamepad' : 'keyboard'); toast(on ? 'Controller connected' : 'Controller unplugged', { icon: 'menu' }); if (on) hints.pad(); };
-  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, breakfast, sayLeaf, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
+  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, breakfast, sayLeaf, sayFine, notebook, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
 }

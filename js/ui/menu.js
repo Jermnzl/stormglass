@@ -28,7 +28,7 @@ export const useItem = (mon, id) => {                         // what an item do
   if (mon.hp <= 0) return null;
   if (it.kind === 'heal') { const cures = it.cure && mon.status; if (mon.hp >= max && !cures) return null; mon.hp = Math.min(max, mon.hp + it.heal); if (cures) mon.status = null; return `${n} feels better.`; }
   if (it.kind === 'cure') { if (!it.cure.includes(mon.status)) return null; mon.status = null; return `${n} is itself again.`; }
-  if (it.kind === 'uses') { if (mon.moves.every((m) => m.uses >= MOVES[m.id].uses)) return null; for (const m of mon.moves) m.uses = Math.min(MOVES[m.id].uses, m.uses + Math.ceil(MOVES[m.id].uses / 2)); return `${n} is ready to go again.`; }
+  if (it.kind === 'uses') { if (mon.moves.every((m) => m.uses >= MOVES[m.id].uses)) return null; for (const m of mon.moves) m.uses = Math.min(MOVES[m.id].uses, m.uses + Math.ceil(MOVES[m.id].uses / (it.full ? 1 : 2))); return `${n} is ready to go again.`; }
   return null;
 };
 

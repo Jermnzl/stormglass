@@ -183,7 +183,7 @@ export function createStory(G) {
       if (flag('end') && (await talk('maroRematch')) === 'fight') await duel('maro2', null, 'maroRematchWin', 'maroRematchLoss');
     },
     async sable() { await beats.sable(); },
-    async caldis() { await beats.caldis(); },
+    async caldis() { if (jetty.cal()) return t.chat('caldis'); await beats.caldis(); },
     async kid() { if (flag('forgot') && !flag('askedKid')) return askLull('kid', 'Kid'); await chat('kid'); },
     async fisher() {
       if (flag('forgot') && !flag('askedFisher')) return askLull('fisher', 'Fisher');
@@ -246,7 +246,7 @@ export function createStory(G) {
   npc('juno', () => jetty.juno() || (flag('arrived') && !flag('end') ? off(P().arena, -1.3, 2.6) : npcAt('juno', 'townGate')), { visible: () => awake() && (!flag('vsail') || flag('vend')) && !jetty.away(), marker: () => (flag('oath') && !flag('juno1') ? 'story' : null) });       // she sails with you, and comes home when it is over
   npc('sable', () => npcAt('sable', 'shrine', 0, 1.6), { visible: () => flag('cloak') && !flag('sable') && !gone, exit: 'leap', way: 1.55, marker: () => 'story' });
   npc('maro', () => v3(P().arenaFoe) || npcAt('maro', 'arena'), { visible: () => flag('sable') && (!flag('arrived') || flag('end')), marker: () => (!flag('forgot') ? 'story' : null) });
-  npc('caldis', () => v3(P().arenaFoe) || off(P().arena, 0, 6), { visible: upTop, exit: 'fly', marker: () => 'story' });
+  npc('caldis', () => jetty.cal() || v3(P().arenaFoe) || off(P().arena, 0, 6), { visible: () => upTop() || !!jetty.cal(), exit: 'fly', marker: () => (upTop() ? 'story' : null) });
   add({ id: 'halcyr', kind: 'omen', omen: 'halcyr', enter: 'sky', exit: 'fly', radius: 0, prompt: null, at: () => off(P().arenaFoe || P().arena, 0, -4.2), face: () => P().arena, visible: upTop });
 
   add({ id: 'locker', kind: 'locker', prompt: 'Knock on the locker', at: () => v3(P().locker), done: () => flag('oath'), marker: () => null, act: things.locker, visible: awake });

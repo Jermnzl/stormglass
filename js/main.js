@@ -22,6 +22,7 @@ import { createSluices } from './core/sluices.js';
 import { createSingers } from './core/singers.js';
 import { createSlides } from './core/slides.js';
 import { createRings } from './core/rings.js';
+import { createHolds } from './core/holds.js';
 import { floorAt } from './core/ground.js';
 import { forgetOthers } from './core/refine.js';
 import { sailPage } from './core/sail.js';
@@ -46,7 +47,7 @@ const G = globalThis.G = {
   quality: phone ? 'med' : 'high', time: 0, busy: false, world: null, ui: null, audio: null, vfx: null,
   /** Where you are: its row in js/region.js. */
   get region() { return REGIONS[regionOf(this.state)]; },
-  /** What you have found, opened and charted where you are, and where you stood: the state itself on the isle, state.two, three, four, five or six elsewhere. */
+  /** What you have found, opened and charted where you are, and where you stood: the state itself on the isle, state.two, three, four, five, six or seven elsewhere. */
   get here() { return hereOf(this.state); },
 };
 
@@ -96,7 +97,7 @@ async function boot() {
   await raise(heard ? regionOf(save) : likely, (k, msg) => bar(0.6 + k * 0.15, msg));
   G.vfx = createVfx(G); const battles = createBattleScene(G), pool = createPool(G, (id, o) => makeOmen(id, { ...o, lite: true })), wilds = createWilds(G, (id, lv) => data.makeMon(id, lv), pool); G.wilds = wilds; G.battles = battles; G.ground = createGround(G);
   // the bodies built behind the loading screen are the ones that walk on first. Only the hero has two looks: the other one is made to order
-  const bodies = (G.bodies = createPool(G, makeOmen, 2, 18)), people = createPool(G, (id, o) => makeHuman(id, { ...o, look: REGIONS[built].looks[id] }), 1), body = (id) => bodies.take(id), person = (id, o = {}) => (o.look && o.look !== (REGIONS[built].looks[id] || 'A') ? makeHuman(id, o) : people.take(id)), grow = createGrow(G, { bodies, loadOmens });
+  const bodies = (G.bodies = createPool(G, makeOmen, 2, 18)), people = createPool(G, (id, o) => { const h = makeHuman(id, { ...o, look: REGIONS[built].looks[id] }); if (built === 'downwater' && id !== 'hero') h.setHelm?.(true); /* made now, not at the first step outside */ return h; }, 1), body = (id) => bodies.take(id), person = (id, o = {}) => (o.look && o.look !== (REGIONS[built].looks[id] || 'A') ? makeHuman(id, o) : people.take(id)), grow = createGrow(G, { bodies, loadOmens });
 
   let player, cam, story, props, silence = null, inBattle = false, fighting = false, zone = '', autosave = 0, talker = null, calm = 0; await loading;
   const adopt = () => { if (save) { G.state.settings = { ...G.state.settings, ...save.settings }; G.state.difficulty = save.difficulty || 'normal'; } };   // the title's Settings page shows the journey's own
@@ -107,8 +108,9 @@ async function boot() {
   const warm = createWarm(G, { who: () => { const c = cast(built); bodies.keep(c.bodies, c.bodies.length + 4); return { omens: c.bodies, humans: c.people.filter(hasHuman) }; }, pool, bodies, people });
   /** Make everybody ready, and draw the whole place once where nobody sees it. */
   /** The storm kite is made while the page is up, too, not at the first leap over nothing. */
-  const rig = (h) => { if (built === 'rime') { for (const k of ['setSkates', 'setSledge']) { h?.[k]?.(true); h?.update(0.1); h?.[k]?.(false); } h?.update(0.4); return; } if (!h?.setKite) return; h.setKite(true); h.update(0.1); h.setKite(false); h.update(0.4); };
-  const furnish = async (say) => { if (built === 'eye' || built === 'rime') rig(player?.human); G.world.setTime(7.5); G.world.update(0.01, G.camera, G.world.points.arena); G.camera.updateMatrixWorld(); say(0, REGIONS[built].hail[3]); await warm({ show: true, onProgress: say }); };
+  const rig = (h) => { if (built === 'downwater') { h?.setHelm?.(true); h?.update(0.1); h?.setHelm?.(false); return; } if (built === 'rime') { for (const k of ['setSkates', 'setSledge']) { h?.[k]?.(true); h?.update(0.1); h?.[k]?.(false); } h?.update(0.4); return; } if (!h?.setKite) return; h.setKite(true); h.update(0.1); h.setKite(false); h.update(0.4); };
+  const GEARED = ['eye', 'rime', 'downwater'];
+  const furnish = async (say) => { if (GEARED.includes(built)) rig(player?.human); G.world.setTime(7.5); G.world.update(0.01, G.camera, G.world.points.arena); G.camera.updateMatrixWorld(); say(0, REGIONS[built].hail[3]); await warm({ show: true, onProgress: say }); };
   if (regionOf(save) !== built) { raze(); await raise(regionOf(save), (k, msg) => bar(0.7 + k * 0.08, msg)); }     // the cloud took its time to say so
   await furnish((k, msg) => bar(0.8 + k * 0.16, msg)); G.warm = warm;
   const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
@@ -184,6 +186,8 @@ async function boot() {
   const slides = (G.slides = createSlides(G));
   /** The turning floors of the Ringwood: js/core/rings.js. */
   const rings = (G.rings = createRings(G));
+  /** The rooms of the Grand Dutiful, with water in them or without: js/core/holds.js. */
+  const holds = (G.holds = createHolds(G));
   G.bus.on('story:scene', ({ on }) => { G.busy = on; if (on) { race.quit(); player.alight('talk'); mark(); } if (!on) { calm = 0.4; mirrors.dim = false; player.scripted = false; talker?.play('idle'); talker = null; } });
   G.bus.on('story:line', ({ who }) => {
     const n = who && props?.get(who), a = n?.actor, sits = !!n?.e.seated; if (talker && talker !== a) talker.play('idle'); talker = (!sits && a) || null; if (!sits) a?.play('talk');      // whoever is sitting down for good talks from there
@@ -222,7 +226,7 @@ async function boot() {
   };
   async function wildBattle(w) {
     G.busy = true; mark(); fighting = true; const foe = foes.makeWild(w.id, w.mon.level); foe.party = [w.mon]; wilds.drop(w);
-    const r = await battle({ mine: bagOf(), foe, kind: 'wild', difficulty: G.state.difficulty, weather: { squall: G.region.storm, fog: 'fog', glassfall: 'glassfall', glare: 'glare' }[G.state.weather] || null }, G.world.battleSpot(player.pos.x, player.pos.z), null, 'battle');
+    const r = await battle({ mine: bagOf(), foe, kind: 'wild', difficulty: G.state.difficulty, weather: { squall: G.region.storm, fog: 'fog', glassfall: 'glassfall', glare: 'glare' }[G.state.weather] || null }, G.world.battleSpot(player.pos.x, player.pos.z, true), null, 'battle');
     if (r === 'loss') await washedUp();
     wilds.clear(r !== 'loss'); G.busy = fighting = false; calm = 0.4; autosave = 0.5;
   }
@@ -262,7 +266,7 @@ async function boot() {
       say(0, 0.05)(1, REGIONS[to].hail[0]); await fetchRegion(to, say(0.05, 0.3));       // while the old land still stands: if the files do not come, nothing has happened
       afloat = true; talker = null; wilds.clear(); props?.dispose((body, someone, made) => (someone ? people : bodies).give(body, made)); story?.dispose?.(); silence?.(); story = props = silence = G.story = G.props = null; G.vfx.clear();
       const c = cast(to), same = (id) => REGIONS[built].looks[id] === REGIONS[to].looks[id]; pool.keep([...roamers(await REGIONS[to].zones(), c.bodies, G.quality).keys()]); bodies.keep(c.bodies); people.keep(c.people.filter(same)); forgetOthers([...c.bodies, ...c.people, 'hero']); forgetPeople([...c.people, 'hero']);
-      mirrors.drop(); sluices.drop(); singers.drop(); slides.forget(); rings.forget(); raze(); G.world = G.land = null; G.ground.forget(); renderer.renderLists.dispose(); await after(30);
+      mirrors.drop(); sluices.drop(); singers.drop(); slides.forget(); rings.forget(); holds.forget(); raze(); G.world = G.land = null; G.ground.forget(); renderer.renderLists.dispose(); await after(30);
       await raise(to, say(0.32, 0.5)); await furnish(say(0.5, 1));
     } finally { afloat = false; lastT = performance.now(); await page.done(); }
   }
@@ -304,7 +308,7 @@ async function boot() {
     else { G.state = takeUp({ ...fresh(), settings: G.state.settings, name: (choice.name || 'Wren').slice(0, 16), look: choice.look || 'A', difficulty: choice.difficulty || 'normal' }); }
     if (choice.state) Object.assign(G.state, choice.state); begun = true;      // state: for tests, a journey already some way along
     G.ui.title.shut(); G.setQuality(G.state.settings.quality); applyVolumes(); if (regionOf(G.state) !== built) await swap(regionOf(G.state)); else await yonder(reachOf(G.state)).catch(() => {});   // a new journey starts on the isle, wherever the last one was
-    const hero = person('hero', { look: G.state.look, quality: G.quality }); if (!hero.cloak) { hero.setCloak?.(true); hero.play('ring'); hero.update(0.1); hero.setCloak?.(false); hero.play('idle'); hero.update(0.4); } if (built === 'eye' || built === 'rime') rig(hero);   // cloak and bell are sewn now, while it is dark, not at the first jump
+    const hero = person('hero', { look: G.state.look, quality: G.quality }); if (!hero.cloak) { hero.setCloak?.(true); hero.play('ring'); hero.update(0.1); hero.setCloak?.(false); hero.play('idle'); hero.update(0.4); } if (GEARED.includes(built)) rig(hero);   // cloak and bell are sewn now, while it is dark, not at the first jump
     player = G.player = createPlayer(G, hero); G.scene.add(player.human.root); cam = G.cam = createFollowCam(G);
     if (G.state.party.length && G.state.party.every((m) => m.hp <= 0)) G.healParty();
     const p0 = G.here.pos; settleIn(p0 && [p0.x, p0.y, p0.z].every(Number.isFinite) ? p0 : abroad(G.state) ? ashore() : { ...G.world.points.spawn, yaw: 0 });
@@ -322,13 +326,13 @@ async function boot() {
       G.state.playSecs += dt;      // battles are play as well
       if (!inBattle) {
         if (!frozen) { G.state.time = (G.state.time + dt / 55) % 24; G.world.setTime(G.state.time); }
-        player.update(dt, cam); cam.update(dt, player); if (!frozen) race.update(dt, player.pos); mirrors.update(dt, player.pos); sluices.update(dt); singers.update(dt, player.pos); slides.update(dt); rings.update(dt); G.vfx.applyShake?.(G.camera); props.update(dt, player.pos); grow.update(dt);
-        const w = wilds.update(dt, player, !frozen && !race.on && !slides.on && !rings.on); if (!frozen) calm -= dt;
+        player.update(dt, cam); cam.update(dt, player); if (!frozen) race.update(dt, player.pos); mirrors.update(dt, player.pos); sluices.update(dt); singers.update(dt, player.pos); slides.update(dt); rings.update(dt); holds.update(dt); G.vfx.applyShake?.(G.camera); props.update(dt, player.pos); grow.update(dt);
+        const w = wilds.update(dt, player, !frozen && !race.on && !slides.on && !rings.on && !holds.on); if (!frozen) calm -= dt;
         if (w && !frozen) wildBattle(w);                                  // one thing at a time: a story trigger waits for the next frame
         else if (!frozen && calm <= 0 && player.grounded && !player.stranded && !race.on && player.board.speed < 2 && grow.ready()) { player.alight('grow'); grow.run(); }   // due since a battle that was lost
         else if (!frozen) {
-          if (!race.on) story.update(dt, player.pos); const near = race.on ? null : story.nearest(player.pos), m = race.on ? null : mirrors.near(player.pos), away = (q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z), glass = m && (!near || away(m) < away(near.pos)) ? m : null, wh = race.on || glass || sluices.moving ? null : sluices.near(player.pos), wheel = wh && (!near || away(wh) < away(near.pos)) ? wh : null, st = race.on || glass || wheel ? null : singers.near(player.pos), song = st && (!near || away(st.stone) < away(near.pos)) ? st : null, rope = race.on || near || glass || wheel || song ? null : slides.near(player.pos), post = race.on || near || rope ? null : rings.near(player.pos); G.ui.hud.prompt(post ? 'Push the capstan' : rope ? 'Ring the bell, and start again' : glass ? 'Turn the mirror' : wheel ? 'Turn the wheel' : song ? 'Touch the stone' : near?.prompt || (race.on ? null : player.wire.near && !player.wire.on ? 'Hook on' : null));
-          if (G.busy) { /* walked into a scene */ } else if (calm > 0) { if (G.input.hit('interact')) calm = 0.4; /* still hammering the button that closed the last thing: do not let it open the next */ } else if (glass && G.input.hit('interact')) { player.face(glass); mirrors.turn(glass); } else if (wheel && G.input.hit('interact')) { player.face(wheel); sluices.turn(wheel); } else if (song && G.input.hit('interact')) { player.face(song.stone); singers.touch(song); } else if (rope && G.input.hit('interact')) { player.face(rope.bell); slides.ring(rope); } else if (post && G.input.hit('interact')) { player.face(post); rings.push(post, player.pos, player.yaw); } else if (near && G.input.hit('interact')) { player.face(near.pos); story.interact(near); } else if (player.wire.near && !player.wire.on && G.input.hit('interact')) player.grab();
+          if (!race.on) story.update(dt, player.pos); const near = race.on ? null : story.nearest(player.pos), m = race.on ? null : mirrors.near(player.pos), away = (q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z), glass = m && (!near || away(m) < away(near.pos)) ? m : null, wh = race.on || glass || sluices.moving ? null : sluices.near(player.pos), wheel = wh && (!near || away(wh) < away(near.pos)) ? wh : null, st = race.on || glass || wheel ? null : singers.near(player.pos), song = st && (!near || away(st.stone) < away(near.pos)) ? st : null, rope = race.on || near || glass || wheel || song ? null : slides.near(player.pos), post = race.on || near || rope ? null : rings.near(player.pos), valve = race.on || near ? null : holds.near(player.pos); G.ui.hud.prompt(valve ? 'Turn this wheel' : post ? 'Push the capstan' : rope ? 'Ring the bell, and start again' : glass ? 'Turn the mirror' : wheel ? 'Turn the wheel' : song ? 'Touch the stone' : near?.prompt || (race.on ? null : player.wire.near && !player.wire.on ? 'Hook on' : null));
+          if (G.busy) { /* walked into a scene */ } else if (calm > 0) { if (G.input.hit('interact')) calm = 0.4; /* still hammering the button that closed the last thing: do not let it open the next */ } else if (glass && G.input.hit('interact')) { player.face(glass); mirrors.turn(glass); } else if (wheel && G.input.hit('interact')) { player.face(wheel); sluices.turn(wheel); } else if (song && G.input.hit('interact')) { player.face(song.stone); singers.touch(song); } else if (rope && G.input.hit('interact')) { player.face(rope.bell); slides.ring(rope); } else if (valve && G.input.hit('interact')) { player.face(valve); holds.turn(valve); } else if (post && G.input.hit('interact')) { player.face(post); rings.push(post, player.pos, player.yaw); } else if (near && G.input.hit('interact')) { player.face(near.pos); story.interact(near); } else if (player.wire.near && !player.wire.on && G.input.hit('interact')) player.grab();
           else if (G.input.hit('menu')) openMenu(); else if (G.input.hit('map')) openMenu('map');
           const z = (G.world.zones || []).find((q) => q.contains(player.pos.x, player.pos.z, player.pos.y)); if (z && z.id !== zone) { zone = z.id; story.onEnter(zone); tune(songNow()); }
           if ((hudT -= dt) <= 0) { hudT = 0.12; const o = story.objective(); G.ui.hud.minimap(player.pos, player.yaw, { objective: race.on ? race.goal : o.target, entities: race.on ? [] : story.entities, wilds: wilds.list.map((q) => q.model.root.position) }); }

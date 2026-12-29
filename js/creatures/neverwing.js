@@ -25,7 +25,7 @@ export function leaf(K, bone, { p, n, up = [0, -1, 0], s, c, full = false, cut =
   const top = V(...p), hi = mix(c, 0xffe9a8, 0.22), lo = col(c); K.put(bone, a.clone().applyMatrix4(m), null, { ink: false, ...o, soft: (x, y, z) => (Math.hypot(x - top.x, y - top.y, z - top.z) < s * 0.16 ? hi : lo) }); K.put(bone, b.clone().applyMatrix4(m), mix(c, 0x1c1020, 0.78).getHex(), { ink: false, ...o });
   if (both) K.put(bone, a.clone().applyMatrix4(m.clone().multiply(M(0, 0, -0.1, 0, Math.PI))), c, { ink: false, ...o });
 }
-export const twoSided = (K) => { K.lit.material.side = THREE.DoubleSide; };
+export const twoSided = (K) => { for (const m of K.lits) m.material.side = THREE.DoubleSide; };
 /** Art on a dome: rings of points r (0 middle .. 1 rim) round (cx, cy); along = ring, across = way round. */
 const dial = (dome, R, seg, { cx = 0, cy = 0, k = 1, lift = 0 } = {}) => {
   const p = [], a = [], w = [], ix = []; R.forEach((r) => { for (let i = 0; i <= seg; i++) { const t = i / seg * TAU; p.push(...dome(cx + Math.cos(t) * r * k, cy + Math.sin(t) * r * k, lift)); a.push(r); w.push(i / seg); } });
@@ -33,11 +33,11 @@ const dial = (dome, R, seg, { cx = 0, cy = 0, k = 1, lift = 0 } = {}) => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('along', new THREE.Float32BufferAttribute(a, 1)); g.setAttribute('across', new THREE.Float32BufferAttribute(w, 1)); g.setIndex(ix); g.computeVertexNormals(); return g;
 };
 /** A pair of big round eyes with something in them: a dark rim, a streaked iris with the light lying at the bottom of it, a real lid to shut. The moods are the Kit's (its face() blinks, winces, smiles).
- *  bone: what carries them, or fn(side). E(side): where the eye sits (its middle, looking along +z), root space. cols: rim, deep, mid, glow. size: how much of the white the iris leaves. shine(lay, dome, side): what it is looking at. fine: how closely it is drawn (0.7 will do for anybody small). */
-export function gaze(K, { bone: on = 'head', E, rx, ry, rz = rx * 0.5, cols, white = 0xfffaf0, look = () => [0, 0], size = 1, pupil = 0.44, lash = 0x2a1218, n = 4, lid = 0.05, skin = 0xffd9a0, key = '', wander = 0.05, brow, shine, fine = 1 }) {
+ *  bone: what carries them, or fn(side). E(side): where the eye sits (its middle, looking along +z), root space. cols: rim, deep, mid, glow. size: how much of the white the iris leaves. shine(lay, dome, side): what it is looking at. fine: how closely it is drawn (0.7 will do for anybody small). sides: [1] for somebody with only one. */
+export function gaze(K, { bone: on = 'head', E, rx, ry, rz = rx * 0.5, cols, white = 0xfffaf0, look = () => [0, 0], size = 1, pupil = 0.44, lash = 0x2a1218, n = 4, lid = 0.05, skin = 0xffd9a0, key = '', wander = 0.05, brow, shine, fine = 1, sides = [1, -1] }) {
   const set = { names: [], brow: !!brow, fierce: false, open: true, stare: '', gaze: wander * rx, seed: K.eyeSets.length * 0.37 }, [rim, deep, mid, bright] = cols; K.eyeSets.push(set); lid *= rx / 0.4;
   const dome = (X, Y, k = 0) => [X * rx, Y * ry, rz * Math.sqrt(Math.max(0.02, 1 - X * X - Y * Y)) + k * rx], N = (x) => K.n(x * fine);
-  for (const s of [1, -1]) {
+  for (const s of sides) {
     const S = key + (s > 0 ? 'L' : 'R'), bone = typeof on === 'function' ? on(s) : on, at = E(s), L = look(s), flat = (b, g, c, o) => K.put(b + S, g, c, { at, layer: 'flat', ...o }); set.names.push(S); for (const b of ['eye', 'shut', 'joy', 'pain']) K.boneAt(b + S, bone, at); K.boneAt('iris' + S, 'eye' + S, at);
     flat('eye', ball(rx * 1.09, ry * 1.08, rz * 0.42, N(18), N(8)), lash); K.put(bone, ball(rx * 0.99, ry * 0.98, rz * 0.8, N(14), N(8)), skin, { at, ink: false });
     flat('eye', dial(dome, [0, 0.6, 0.86, 1], N(22), { lift: 0.03 }), null, { soft: (x, y) => (size > 0.95 ? col(rim) : mix(0xd9c4b4, white, 1.3 - y / ry)) });

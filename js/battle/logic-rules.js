@@ -65,9 +65,10 @@ export function statNow(side, stat, { floorAtZero = false, capAtZero = false } =
   return Math.max(1, v);
 }
 
-/** What a move really is right now: a pending Legend Strike takes over any damaging move. */
-export function liveMove(side, moveId, telling = null) {
-  const base = MOVES[moveId], mon = active(side);
+/** What a move really is right now: a pending Legend Strike takes over any damaging move. foe: whoever it is aimed at, for a move that chooses its aspect by that. */
+export function liveMove(side, moveId, telling = null, foe = null) {
+  const mon = active(side); let base = MOVES[moveId];
+  if (base.effects.parts && foe) base = { ...base, aspect: aspectsOf(mon).reduce((a, x) => (effOn(foe, x) > effOn(foe, a) ? x : a)) };
   const mode = telling || (side.telling?.strike ? side.telling.mode : null);
   if (!mode || base.cls === 's' || base.effects.charge) return { ...base, id: moveId, legend: null, ...eyes(side) };
   const aspect = aspectsOf(mon)[0], dark = mode === 'dark';
@@ -90,10 +91,10 @@ export function effOn(def, aspect, dark = def.telling?.mode === 'dark') {
 
 /** A mirror trait's first blow lands on the reflection. */
 export const fooled = (def) => hasTrait(active(def), 'wrongone') && !def.vol.seen;
-export const walled = (def, mv) => !!def.vol.wall && !mv.effects.pierce;
+export const walled = (def, mv) => !!def.vol.wall && !def.vol.bubble && !mv.effects.pierce;
 export const sealed = (def) => !!charmN(def, 'waxseal') && !def.once[`${active(def).uid}:waxseal`];
-/** The share of a move's first blow that arrives: a reflection, a wall or a wax seal may take the rest. */
-export const firstBlow = (def, mv) => (fooled(def) ? traitN(active(def)).cut : 1) * (walled(def, mv) ? WALL : 1) * (sealed(def) ? ITEMS.waxseal.n.cut : 1);
+/** The share of a move's first blow that arrives: a reflection, a wall or a wax seal may take the rest, and a bubble takes all of it. */
+export const firstBlow = (def, mv) => def.vol.bubble ? 0 : (fooled(def) ? traitN(active(def)).cut : 1) * (walled(def, mv) ? WALL : 1) * (sealed(def) ? ITEMS.waxseal.n.cut : 1);
 /** How a peal shares its power out: all of it small, and then the great bell. */
 export const peal = (n) => Array.from({ length: n }, (_, i) => (i < n - 1 ? 1 : n + 1) / (2 * n));
 
@@ -120,6 +121,8 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (fx.pent) x *= 1 + fx.pent.step * Math.min(fx.pent.max, att.vol.out || 0);
   if (fx.again && att.vol.tune?.id === mv.id) x *= 1 + fx.again.step * Math.min(fx.again.max, att.vol.tune.n);
   if (fx.dark && (state.night || DIM.includes(state.weather?.id))) x *= 1 + fx.dark;
+  if (fx.weight) x *= 1 + fx.weight * Math.min(1, Math.max(0, statNow(def, 'pace') / statNow(att, 'pace') - 1));
+  if (fx.mourn) x *= 1 + fx.mourn * att.party.filter((m) => m.hp <= 0).length;
   if (fx.rush) x *= 1 + fx.rush * Math.min(1, Math.max(0, statNow(att, 'pace') / statNow(def, 'pace') - 1));
   // attacker's trait
   const n = traitN(a), hpFrac = d.hp / d.stats.vigor;
@@ -134,6 +137,8 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(a, 'nobrakes') && !att.vol.begun) x *= 1 + n.boost;
   if (hasTrait(a, 'bellows') && (att.vol.out || 0) % 2) x *= 1 + n.boost;
   if (tuned(att, mv)) x *= 1 + n.boost;
+  if (late(att, def)) x *= 1 + n.boost;
+  { const c = charmN(att, 'barnacle'); if (c && a.hp < a.stats.vigor * c.at) x *= c.boost; }
   if (hasTrait(a, 'lanternheart')) x *= 1 + n.step * Math.min(n.max, att.party.filter((m) => m.hp <= 0).length);
   // defender's trait
   const k = traitN(d);
@@ -159,6 +164,8 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
 
 /** Another attack than the last one: an oak full of horns likes that. */
 export const tuned = (att, mv) => hasTrait(active(att), 'changeoftune') && !!att.vol.tune && att.vol.tune.id !== (mv.from || mv.id);
+/** Somebody extremely polite, against somebody quicker. */
+export const late = (att, def) => hasTrait(active(att), 'afteryou') && statNow(att, 'pace') < statNow(def, 'pace');
 /** It puts lights out: ember and dawn. */
 export const snuffed = (def, mv) => hasTrait(active(def), 'lightsout') && (mv.aspect === 'ember' || mv.aspect === 'dawn');
 
@@ -176,7 +183,7 @@ export function critStep(att, mv) {
 
 /** Expected damage of a move, misses, hits and crits averaged in. */
 export function estimate(state, att, def, moveId, telling = null) {
-  const mv = liveMove(att, moveId, telling);
+  const mv = liveMove(att, moveId, telling, def);
   const acc = accuracy(state, mv, mv.target === 'foe' ? def : null);
   if (mv.cls === 's') return { avg: 0, land: 0, eff: 1, acc, mv };
   const { dmg, eff } = hitDamage(state, att, def, mv, { telling });
@@ -196,7 +203,7 @@ export function usableSlots(side) {
   return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
 }
 
-const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull'];
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull', 'threeshort'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';

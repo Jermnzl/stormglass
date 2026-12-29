@@ -13,7 +13,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SIZE = { glarion: [4.4, 1.7], aeonstead: [2.5, 1.2], reflectre: [1.9, 0.6], kitelet: [0.7, 0.35], harkhare: [1.1, 0.4], brack: [1.74, 0.4], tully: [1.45, 0.3], posy: [1.6, 0.3], rhona: [1.86, 0.34] };
 
 export function createActing(t, places, make) {
-  const { G, P, v3, off, sfx, shot, hold, two, frame, flag } = t, marks = {}, poses = {}, goals = {}, moods = new Set(), eyes = new Set(); let fresh = new Set(), before = null, to = null, aimed = '';
+  const { G, P, v3, off, sfx, shot, hold, two, frame, flag } = t, marks = {}, poses = {}, goals = {}, moods = new Set(), eyes = new Set(); let fresh = new Set(), given = new Set(), before = null, to = null, aimed = '';
   const live = (id) => G.props?.get?.(id), rig = (id) => (id === 'hero' ? G.player?.human : live(id)?.actor), each = (ids, f) => (Array.isArray(ids) ? ids : [ids]).forEach(f);
   const pt = (x, z, up = 0) => ({ x, y: (G.world?.heightAt?.(x, z) ?? 0) + up, z }), up = (p, y) => (p ? { x: p.x, y: p.y + y, z: p.z } : null);
   /** Where somebody is, feet on the floor, or will be once they have got there. */
@@ -28,7 +28,7 @@ export function createActing(t, places, make) {
     return { ...p, x: me.x + Math.sin(from) * far, z: me.z + Math.cos(from) * far };
   }
   const mark = (id, p) => { if (p) marks[id] = id === 'partner' ? room(p) : p; else delete marks[id]; t.moved(); };
-  const mood = (id, m) => { rig(id)?.setExpression?.(m || null); if (m) moods.add(id); else moods.delete(id); };
+  const mood = (id, m) => { rig(id)?.setExpression?.(m || null); if (m) { moods.add(id); given.add(id); } else moods.delete(id); };
   const play = (id, clip) => rig(id)?.play?.(clip);
   const pose = (id, what) => { const [clip, held] = (what || '').split(':'), a = rig(id); if (a) a.held = held || null; if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || places.rest?.(id) || 'idle'); };
   const look = (ids, p) => each(ids, (id) => {
@@ -71,7 +71,7 @@ export function createActing(t, places, make) {
   /** Whoever speaks, seen from where they are looking: past you if they talk to you, from beside the one they answer if they do not. */
   const close = (id, secs = 0.9) => {
     const key = id + '>' + (to || 'hero'); if (t.held(id) && (!aimed || aimed === key)) return true; const p = where(id); if (!p) return false;
-    const h = G.player?.pos; if (to && where(to)) group([id], where(to), { secs, low: 0.55, near: 1.3, free: true }); else if (h && Math.hypot(h.x - p.x, h.z - p.z) > 3.6) group([id], h, { secs, low: 0.55, near: 1.3, free: true }); else { again = null; two(p, secs); } aimed = key; return true;
+    const h = G.player?.pos; if (to && where(to)) group([id], where(to), { secs, low: 0.55, near: 1.3, free: true }); else if (h && Math.hypot(h.x - p.x, h.z - p.z) > 3.6) group([id], h, { secs, low: 0.55, near: 1.3, free: true }); else if (h && places.low?.(id)) group([id], h, { secs, low: 0.95, near: 1.35, free: true }); /* somebody who sits: the picture of two would only have the hat */ else { again = null; two(p, secs); } aimed = key; return true;
   };
   /** Is somebody's back, yours or anybody else's, between the lens and whoever is speaking, or so near that only a coat without a head can be seen? */
   const behind = ({ from: l, look: to }, ids) => ['hero', ...Object.keys(marks)].some((id) => {
@@ -182,9 +182,9 @@ export function createActing(t, places, make) {
     LINES: lines, marks, poses, mark, pose, mood, play, look, walk, enter, clear, view, group, close, later, where, pt, stage, up, live, rig,
     at: (id, p) => marks[id] || p,
     async onLine(text, w) {
-      if (w) mood(w, null); const was = [...eyes].filter((id) => !places.cues || !fresh.has(id)); fresh = new Set();      // a look lasts as long as the line it goes with; where places.cues is set, one that a stage direction gave lasts through the line that follows it
+      if (w && !(places.cues && given.has(w))) mood(w, null); /* unless the stage direction just before it gave them this face for it */ const was = [...eyes].filter((id) => !places.cues || !fresh.has(id)); fresh = new Set();      // a look lasts as long as the line it goes with; where places.cues is set, one that a stage direction gave lasts through the line that follows it
       for (const id in poses) { const a = rig(id); if (a && a.cur?.name !== poses[id] && !live(id)?.drive) a.play(poses[id]); }
-      const m = lines.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; for (const id of was) if (!fresh.has(id)) look(id, null); fresh = new Set();
+      const m = lines.find(([re]) => re.test(text)), kept = m ? !!(await m[1](w)) : false; given = new Set(); for (const id of was) if (!fresh.has(id)) look(id, null); fresh = new Set();
       if (kept || !w || w === 'hero') return kept; return close(w);
     },
   };

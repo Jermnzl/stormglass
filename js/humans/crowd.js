@@ -2,7 +2,7 @@
 // They stand, sit, wave, walk and breathe like anybody else; nobody can be talked to (that is what an actor of js/core/props.js is for).
 //
 //   await loadHumans([...HUMAN_IDS_2, ...HUMAN_IDS_6])
-//   const c = createCrowd([{ id, look, x, y, z, ry, clip, size }...], { quality })     clip: any clip of theirs ('idle'); size: 0.94 to 1.06 or so, or everybody is exactly as tall
+//   const c = createCrowd([{ id, look, x, y, z, ry, clip, size, helm }...], { quality })     clip: any clip of theirs ('idle'); size: 0.94 to 1.06 or so, or everybody is exactly as tall; helm: true under water
 //   scene.add(c.group); c.update(dt, camera)      once a picture
 //   c.folk[i]                    the entry you gave: change x, y, z, ry, on (false: not there) whenever you like      c.play(clip, (entry) => true)      what they do from now on      c.dispose()
 // GUESTS, SHOPPERS: bodies that go together, sixteen of each, no two alike: GUESTS[i % 16] is [id, look].
@@ -14,21 +14,25 @@ import { afar } from '../core/refine.js';
 export const GUESTS = [['stayer', 'A'], ['stayer', 'B'], ['stayer', 'C'], ['stayer', 'D'], ['wayfarer', 'A'], ['drover', 'B'], ['pupil', 'B'], ['stayer', 'B'], ['drover', 'A'], ['wayfarer', 'C'], ['stayer', 'A'], ['pupil', 'C'], ['wayfarer', 'B'], ['stayer', 'D'], ['drover', 'C'], ['stayer', 'C']];
 export const SHOPPERS = [['underer', 'A'], ['underer', 'B'], ['underer', 'C'], ['underer', 'D'], ['drover', 'C'], ['wayfarer', 'B'], ['underer', 'D'], ['stayer', 'B'], ['underer', 'A'], ['drover', 'A'], ['wayfarer', 'C'], ['underer', 'C'], ['pupil', 'A'], ['underer', 'B'], ['stayer', 'A'], ['drover', 'B']];
 
+/** And for the bottom of the sea: Plumb and Sunk Cost (helm: true for whoever stands outside a bell or a deck). */
+export const PLUMBERS = [['plumber', 'A'], ['plumber', 'B'], ['plumber', 'C'], ['plumber', 'D'], ['drover', 'A'], ['wayfarer', 'C'], ['plumber', 'B'], ['pupil', 'B'], ['plumber', 'A'], ['drover', 'C'], ['plumber', 'D'], ['wayfarer', 'A'], ['plumber', 'C'], ['stayer', 'A'], ['drover', 'B'], ['plumber', 'B']];
+export const COSTERS = [['coster', 'A'], ['coster', 'B'], ['coster', 'C'], ['coster', 'D'], ['wayfarer', 'B'], ['stayer', 'B'], ['coster', 'C'], ['drover', 'B'], ['coster', 'A'], ['stayer', 'D'], ['coster', 'B'], ['underer', 'D'], ['coster', 'D'], ['wayfarer', 'C'], ['coster', 'C'], ['pupil', 'C']];
+
 const V3 = () => new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = V3(), Z = V3(), eye = V3(), ahead = V3();
 export function createCrowd(folk, { quality = 'med' } = {}) {
   const group = new THREE.Group(), troops = new Map(), n = folk.length, at = folk.map(() => new THREE.Matrix4()), far = new Float32Array(n), high = quality === 'high', NEAR = high ? 11 : 6, FAR = high ? 40 : 12; group.name = 'crowd';
   /** All who look the same and do the same. Three versions: with ink and a face, without ink, and a coat with a head on it. */
-  function troop(id, look, clip, size) {
-    const r = makeHuman(id, { look, quality: 'low' }), list = []; r.play(clip); for (let i = 0; i < 40 + (troops.size * 17) % 60; i++) r.update(0.05); r.root.updateMatrixWorld(true);
-    r.root.traverse((o) => { if (!o.isMesh || !o.visible) return; const ink = o.material.side === THREE.BackSide, body = o.isSkinnedMesh && !ink && o.castShadow; for (const k of ink ? [0] : body ? [0, 1, 2] : [0, 1]) {
+  function troop(id, look, clip, size, helm) {
+    const r = makeHuman(id, { look, quality: 'low' }), list = []; if (helm) r.setHelm(true); r.play(clip); for (let i = 0; i < 40 + (troops.size * 17) % 60; i++) r.update(0.05); r.root.updateMatrixWorld(true);
+    r.root.traverse((o) => { if (!o.isMesh || !o.visible) return; const ink = o.material.side === THREE.BackSide, body = o.isSkinnedMesh && !ink && (o.castShadow || o.userData.helm /* nobody takes it off because you are far away */); for (const k of ink ? [0] : body ? [0, 1, 2] : [0, 1]) {
       const m = new THREE.InstancedMesh(k === 2 ? afar(o.geometry, 0.1) : k && body ? afar(o.geometry, high ? 0.045 : 0.06) : o.geometry, o.material, size); m.frustumCulled = false; m.renderOrder = o.renderOrder; m.count = 0; m.k = k; m.of = o; m.own = m.geometry !== o.geometry;
       if (o.isSkinnedMesh) Object.assign(m, { isSkinnedMesh: true, bindMode: 'attached', skeleton: o.skeleton, bindMatrix: o.bindMatrix, bindMatrixInverse: new THREE.Matrix4() }); group.add(m); list.push(m); } });
     return { id, look, r, clip, list, who: [], late: 0 };
   }
   const drop = (g) => { for (const m of g.list) { if (m.own) m.geometry.dispose(); m.dispose(); m.removeFromParent(); } g.r.dispose(); };
   function sort() {
-    for (const g of troops.values()) g.who.length = 0; const want = new Map(); folk.forEach((f, i) => { const key = `${f.id}:${f.look || 'A'}:${f.clip || 'idle'}`; (want.get(key) || want.set(key, []).get(key)).push(i); });
-    for (const [key, who] of want) { let g = troops.get(key); if (g && g.list[0].instanceMatrix.count < who.length) { drop(g); troops.delete(key); g = null; } if (!g) { const f = folk[who[0]]; troops.set(key, (g = troop(f.id, f.look || 'A', f.clip || 'idle', who.length))); } g.who = who; }
+    for (const g of troops.values()) g.who.length = 0; const want = new Map(); folk.forEach((f, i) => { const key = `${f.id}:${f.look || 'A'}:${f.clip || 'idle'}${f.helm ? ':helm' : ''}`; (want.get(key) || want.set(key, []).get(key)).push(i); });
+    for (const [key, who] of want) { let g = troops.get(key); if (g && g.list[0].instanceMatrix.count < who.length) { drop(g); troops.delete(key); g = null; } if (!g) { const f = folk[who[0]]; troops.set(key, (g = troop(f.id, f.look || 'A', f.clip || 'idle', who.length, f.helm))); } g.who = who; }
     for (const [key, g] of troops) if (!g.who.length) { drop(g); troops.delete(key); }
   }
   sort();

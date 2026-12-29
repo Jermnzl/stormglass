@@ -46,7 +46,7 @@ function mend(w, group) {
   return f.build(like.material).flatMap((c) => [c.mesh, c.hull]).filter(Boolean).map((o) => { group.add(o); o.updateMatrixWorld(true); return o; });
 }
 /** What changes from one region to the next. at: where they stand, and the way across which they may step aside; high: a height to look down for the ground from; room: how far back the lens may go;
- *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; stones(world, group): stones of our own; where there are any, feet are set on the rock as it is drawn; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more; sound(flags): what is heard instead; rain(flags): it comes down instead of past; menu(marks): this place's own say in where things stand on the page; asleep(flags): the two of them are, until a new journey is signed */
+ *  tower and tip: what they look at, and how high it goes; heart: where the lightning lands; own: storm light of our own over the island's; stones(world, group): stones of our own; where there are any, feet are set on the rock as it is drawn; firm: how high that lies, if the land knows nothing of it; lamp(flags): its glow, or null while it is out; calm(flags): nothing strikes any more; sound(flags): what is heard instead; rain(flags): it comes down instead of past; helm: they wear their helmets; menu(marks): this place's own say in where things stand on the page; asleep(flags): the two of them are, until a new journey is signed */
 const ISLE = { at: { x: DECK.x + DECK.ux * DECK.s, z: DECK.z + DECK.uz * DECK.s, ux: DECK.ux, uz: DECK.uz }, high: 18.4, room: 3.95, tower: TOWER, tip: TIP, heart: TIP, hour: 18.2, own: true, sea: true, bird: true, spray: 0xdff3ee, mate: 'drumlin', stones: mend, lamp: (f) => (f.forgot ? { y: 41.8, colour: 0xffd68f } : null), calm: (f) => !!f.forgot };
 export const createTitleScene = (G, tools) => createScene(G, tools, ISLE);
 /** SETS: one of them, or (flags) => the one for this journey. */
@@ -70,7 +70,7 @@ export function createScene(G, { makeHuman, makeOmen }, SETS) {
     w.setWeather('clear', true); w.setTime(SET.hour); w.setBeacon(!!S.lamp); SET.dress?.(w, flags);
   }
   function person(look) {
-    if (S.people[look]) return S.people[look]; const h = makeHuman('hero', { look, quality: G.quality }); S.people[look] = h; S.tails[look] = makeCoat(h, look); S.group.add(h.root); return h;
+    if (S.people[look]) return S.people[look]; const h = makeHuman('hero', { look, quality: G.quality }); if (SET.helm) h.setHelm?.(true); S.people[look] = h; S.tails[look] = makeCoat(h, look); S.group.add(h.root); return h;
   }
 
   /** Whoever comes along. A journey that has only just arrived from the cloud may bring somebody whose model is not here yet: they turn up a moment later. */
@@ -186,7 +186,7 @@ export function createScene(G, { makeHuman, makeOmen }, SETS) {
   function before(dt) {
     if (!S) return; S.t += dt; const M = S.marks.menu || { x: 0.33, feet: 0.72, head: 0.44, tower: 0.64, tip: 0.18, mate: 0.5, wind: 1, step: -0.55 }, J = S.marks.join || { x: 0.5, feet: 0.66, head: 0.24, lens: 1, gap: 0.46 };
     const goal = S.page === 'join' ? 1 : 0; S.k = still() ? goal : clamp(S.k + Math.sign(goal - S.k) * dt / 1.25); if (Math.abs(S.k - goal) < dt) S.k = goal; const k = ease(S.k);
-    const st = M.step || 0; if (S.step !== st) { S.step = st; const fx = SET.at.x - SET.at.uz * st, fz = SET.at.z + SET.at.ux * st; v2.set(fx, SET.high, fz); S.low = G.world.resolve(v2, 0.2, -1).ground; const f = footing(fx, fz, 0.17, 0.24); S.foot.set(f.x, f.y, f.z); if (S.kin) S.kin.at = null; }
+    const st = M.step || 0; if (S.step !== st) { S.step = st; const fx = SET.at.x - SET.at.uz * st, fz = SET.at.z + SET.at.ux * st; v2.set(fx, SET.high, fz); S.low = SET.firm ?? G.world.resolve(v2, 0.2, -1).ground; const f = footing(fx, fz, 0.17, 0.24); S.foot.set(f.x, f.y, f.z); if (S.kin) S.kin.at = null; }
     const gap = ((J.gap ?? 0.46) * cam.aspect * TALL) / Math.max(0.1, J.feet - J.head) / 2, mid = clamp(st + (S.look === 'A' ? gap : -gap), -0.9, 0.9) - st, near = solve(J), wideView = solve(M); near.side = mid; if (S.out >= 0) S.out += dt; aim(wideView, S.k > 0 ? near : null, k);   // the one who was here turns round where they stand; the other walks up beside them. Once a journey is chosen, the lens leans in toward the tower
 
     // wind: a steady lean with gusts in it, and one hard shove after every strike

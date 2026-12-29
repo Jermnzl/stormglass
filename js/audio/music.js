@@ -1,4 +1,4 @@
-// Every piece as compact note data: nine here, the Vitrine's seven in vitrine.js, Tapersea's eight in tapersea.js, the Eye's nine in eye.js, the Rime's nine (two of them twice) in rime.js, the Everleaf's nine (one twice) in everleaf.js. One tune, the Light Song (title), is hidden in most of the others; `forgot` is that tune losing its notes.
+// Every piece as compact note data: nine here, the Vitrine's seven in vitrine.js, Tapersea's eight in tapersea.js, the Eye's nine in eye.js, the Rime's nine (two of them twice) in rime.js, the Everleaf's nine (one twice) in everleaf.js, the Downwater's nine (two of them twice) in downwater.js. One tune, the Light Song (title), is hidden in most of the others; `forgot` is that tune losing its notes.
 // Melody: "a4/3 d5/2 c5" = pitch/steps (length sticks), "-" rest, "|" ignored. Chord patterns: one character per step, digits are chord
 // tones (0 root, 1 third, 2 fifth, 3+ an octave up), "b" bass root, "f" bass fifth, "." rest or let ring. Drums: K T R S H C A. A section may have its own bar and step (the credits do: every town keeps its own time).
 import { VITRINE } from './vitrine.js';
@@ -6,6 +6,7 @@ import { TAPERSEA } from './tapersea.js';
 import { EYE } from './eye.js';
 import { RIME } from './rime.js';
 import { EVERLEAF } from './everleaf.js';
+import { DOWNWATER } from './downwater.js';
 const N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export function pitch(s) { const m = /^([a-g])(s|b(?=\d))?(\d)$/.exec(s); if (!m) throw new Error('note ' + s); return 12 * (+m[3] + 1) + N[m[1]] + (m[2] === 's' ? 1 : m[2] === 'b' ? -1 : 0); }
 function chord(s) { const m = /^([A-G])(s|b)?(m|5|sus|M7|m7|7|dim)?$/.exec(s); if (!m) throw new Error('chord ' + s); const r = N[m[1].toLowerCase()] + (m[2] === 's' ? 1 : m[2] === 'b' ? -1 : 0), q = { undefined: [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], sus: [0, 5, 7], M7: [0, 4, 11], m7: [0, 3, 10], 7: [0, 4, 10], dim: [0, 3, 6] }[m[3]]; return { r, q }; }
@@ -69,7 +70,7 @@ export const PIECES = {
     D: { ch: 'Dm Dm Dm Dm', tr: [['glass', { n: 'a5/3 -/3 | -/6 | -/3 d6/3 | -/6' }, 0.35], ['pad', 'b', 0.7]] },
   } },
 };
-Object.assign(PIECES, VITRINE, TAPERSEA, EYE, RIME, EVERLEAF);
+Object.assign(PIECES, VITRINE, TAPERSEA, EYE, RIME, EVERLEAF, DOWNWATER);
 const PAN = { reed: 0.05, pluck: -0.28, bell: 0.3, glass: 0.4, whistle: -0.12, stab: 0.24, low: -0.2, pad: 0, bass: 0, drum: 0.06, plank: 0.18, rim: -0.06, hum: 0, air: 0, hammer: -0.16, organ: 0.34, wax: 0.12, choir: -0.04, horn: 0.16, fiddle: 0.1, clarinet: -0.14 }, WET = { reed: 0.5, pluck: 0.55, bell: 0.9, glass: 1, whistle: 0.9, stab: 0.35, low: 0.4, pad: 0.5, bass: 0.08, drum: 0.25, plank: 0.4, rim: 0.9, hum: 0.7, air: 0.6, hammer: 0.45, organ: 1.1, wax: 0.5, choir: 0.85, horn: 0.6, fiddle: 0.6, clarinet: 0.55 };
 const LOW = { bass: 36, pad: 36, air: 36, low: 48, glass: 72 };
 

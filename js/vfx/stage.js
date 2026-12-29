@@ -142,7 +142,7 @@ export class Stage {
     else if (fam === 'bill') { m = new THREE.Mesh(this.geo2 ??= new THREE.PlaneGeometry(1, 1), mat('bill', a)); m.renderOrder = 45; if (a === 'crescent' || a === 'rune') m.material.depthTest = false; }
     else if (fam === 'shell') { const mt = mat('shell', b); m = c ? swarm(this.geo(a), mt, +c, b === 'glass' || INKED[b] ? 2 : 0, INKED[b] || 0x0d4a55) : new THREE.Mesh(this.geo(a), mt); if (!c && INKED[b]) addOutline(m, 2.6, INKED[b]); m.renderOrder = ORDER[b] || 20; }
     else if (fam === 'rib') { m = new Ribbon(mat('ribbon', a), +b, +c); m.renderOrder = 30; }
-    else if (fam === 'solid') m = SOLIDS[a]();
+    else if (fam === 'solid') m = SOLIDS[a](this.q);
     else if (fam === 'ghost') { const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new V3(0, .6, 0), 2); /* only used to sort by distance: measuring ten thousand points for that costs a frame */ this._ghostBuf(g, 9000); m = new THREE.Mesh(g, mat('shell', a || 'ghost')); m.renderOrder = ORDER[a] || 18; }
     m.frustumCulled = false; return m;
   }

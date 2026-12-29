@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toon, glow, outlineMaterial, PAL, xf } from '../core/toon.js';
 import { Rig, wave, ease, bump, ramp01 } from './rig.js';
+import { Stuffs } from './stuff.js';
 export { THREE, Rig, wave, ease, bump, ramp01, xf, PAL };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -202,7 +203,7 @@ function skinInk(width) { // toon.js ink, but pushing along the skinned normal
 }
 const I4 = () => new THREE.Matrix4();
 export class Kit {
-  constructor(rig, quality) { this.rig = rig; this.q = quality === 'low' ? 0.72 : 1; this.parts = []; this.M = { body: I4() }; this.up = {}; this.mats = {}; this.eyeSets = []; this.mouths = []; this.legs = []; this.points = null; this.rest = 0; this.shoutAt = { attack: [0.3, 0.74], energy: [0.3, 0.86] }; }
+  constructor(rig, quality) { this.rig = rig; this.fine = quality === 'high'; /* say what things are made of (put's `of`); the big ones do so on med as well */ this.q = quality === 'low' ? 0.72 : 1; this.parts = []; this.lits = []; this.M = { body: I4() }; this.up = {}; this.mats = {}; this.eyeSets = []; this.mouths = []; this.legs = []; this.points = null; this.rest = 0; this.shoutAt = { attack: [0.3, 0.74], energy: [0.3, 0.86] }; }
   /** Segment count scaled by quality. */
   n(x) { return Math.max(4, Math.round(x * this.q)); }
   /** Bone placed in ROOT space (metres from the feet), so modelling never needs relative sums. */
@@ -213,8 +214,9 @@ export class Kit {
   }
   /** Add a part. Geometry is in root space unless local (then bone space) or at (matrix) is given.
    *  color: hex | fn(x,y,z,along,triangle) judged per triangle (sheets alternate front, back). soft: fn(x,y,z,along,across,base) -> colour judged per point, for painted gradients (see fade); base is the colour given above, free to be tinted.
+   *  of: what it is made of, 'hide' or ['hide', { scale }] (js/creatures/stuff.js); only when kit.fine. All of it stays one mesh and one draw call.
    *  chain: bones blended by `along`. skin: fn(x,y,z,along,across)->[[bone,weight]]. layer: 'lit' | 'flat' | any name = its own unlit material in kit.mats[name]. */
-  put(bone, geo, color, { at, local, chain, skin, soft, layer = 'lit', ink = layer === 'lit' } = {}) { this.parts.push({ bone, geo, color, at, local, chain, skin, soft, layer, ink }); return geo; }
+  put(bone, geo, color, { at, local, chain, skin, soft, of, layer = 'lit', ink = layer === 'lit' } = {}) { this.parts.push({ bone, geo, color, at, local, chain, skin, soft, of: this.fine && layer === 'lit' ? of : null, layer, ink }); return geo; }
   /** Big anime eyes + expressions on a head surface. Mirrored to both sides unless sides is given.
    *  iris0/iris/iris2 paint the iris from its shaded top to its lit foot. lid: fixed sloping lid [height, slope]. fierce: { color, y, slope } a lid that comes down when it fights. gaze: how far the eyes wander. stare: 'L' or 'R', an eye that cannot wince.
    *  brow: { y, w, slope, color } a painted brow, or { bare: true } for just the bones (browL, browR), to hang solid ones on. */
@@ -317,10 +319,10 @@ export class Kit {
   finish({ ink = 2.2, rim = 1 } = {}) {
     const { rig, parts } = this, names = Object.keys(rig.bones), id = Object.fromEntries(names.map((n, i) => [n, i]));
     rig.root.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(names.map((n) => rig.bones[n])), layers = {}, hull = { p: [], n: [], si: [], sw: [], ix: [] }, v = V(), c = new THREE.Color(), base = new THREE.Color();
+    const skeleton = new THREE.Skeleton(names.map((n) => rig.bones[n])), layers = {}, hull = { p: [], n: [], si: [], sw: [], ix: [] }, v = V(), c = new THREE.Color(), base = new THREE.Color(), stuffs = parts.some((P) => P.of) ? new Stuffs() : null, o = V();
     for (const P of parts) {
       const g = P.geo.index ? P.geo.toNonIndexed() : P.geo, M = P.local ? this.M[P.bone].clone() : I4(); if (P.at) M.multiply(P.at);
-      const NM = new THREE.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, A = g.attributes, L = (layers[P.layer] ??= { p: [], n: [], c: [], si: [], sw: [] }), weld = new Map(), remap = [];
+      const NM = new THREE.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, A = g.attributes, L = (layers[P.layer] ??= { p: [], n: [], c: [], si: [], sw: [], ...(stuffs && P.layer === 'lit' && { own: [], two: [] }) }), S = P.of && stuffs.of(P.of), weld = new Map(), remap = [];
       for (let i = 0; i < A.position.count; i += 3) {
         let hex = P.color;
         if (typeof hex === 'function') { let x = 0, y = 0, z = 0, a = 0; for (let k = 0; k < 3; k++) { x += A.position.getX(i + k) / 3; y += A.position.getY(i + k) / 3; z += A.position.getZ(i + k) / 3; a += (A.along?.getX(i + k) || 0) / 3; } hex = hex(x, y, z, a, i / 3); }
@@ -330,6 +332,7 @@ export class Kit {
           if (P.skin) w = P.skin(v.x, v.y, v.z, al, ac);
           else if (P.chain) { const m = P.chain.length, s = clamp(al * m - 0.5, 0, m - 1), j = Math.min(m - 1, s | 0), f = s - j; w = f > 0 && j < m - 1 ? [[P.chain[j], 1 - f], [P.chain[j + 1], f]] : [[P.chain[j], 1]]; }
           const si = [0, 0, 0, 0], sw = [0, 0, 0, 0]; if (w) { let t = 0; w.slice(0, 4).forEach(([n, q], j) => { si[j] = id[n]; sw[j] = q; t += q; }); for (let j = 0; j < 4; j++) sw[j] /= t || 1; } else { si[0] = id[P.bone]; sw[0] = 1; }
+          if (S) { o.copy(v); if (S.from) o.applyMatrix4(S.from); L.own.push(o.x * S.scale, o.y * S.scale, o.z * S.scale, S.n); L.two.push(...S.two); } else if (L.own) { L.own.push(0, 0, 0, 0); L.two.push(1, 1, 1, -1); }
           v.applyMatrix4(M); L.p.push(v.x, v.y, v.z); L.c.push(c.r, c.g, c.b); L.si.push(...si); L.sw.push(...sw);
           if (P.ink) { const key = `${Math.round(v.x * 4e3)},${Math.round(v.y * 4e3)},${Math.round(v.z * 4e3)}`; let h = weld.get(key); if (h === undefined) { h = hull.p.length / 3; weld.set(key, h); hull.p.push(v.x, v.y, v.z); hull.si.push(...si); hull.sw.push(...sw); } remap.push(h); }
           v.fromBufferAttribute(A.normal, i + k).applyMatrix3(NM).normalize(); L.n.push(v.x, v.y, v.z);
@@ -340,13 +343,13 @@ export class Kit {
     const make = (d, mat) => {
       const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute;
       g.setAttribute('position', new F(d.p, 3)); if (d.ix) { g.setIndex(d.ix); g.computeVertexNormals(); } else g.setAttribute('normal', new F(d.n, 3));
-      if (d.c) g.setAttribute('color', new F(d.c, 3));
+      if (d.c) g.setAttribute('color', new F(d.c, 3)); if (d.own) { g.setAttribute('own', new F(d.own, 4)); g.setAttribute('two', new F(d.two, 4)); }
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(d.si, 4)); g.setAttribute('skinWeight', new F(d.sw, 4));
       const m = new THREE.SkinnedMesh(g, mat); m.bind(skeleton, I4()); m.boundingSphere = g.boundingSphere = new THREE.Sphere(V(0, rig.height * 0.5, 0), Math.max(rig.height, rig.radius) * 2); rig.root.add(m); return m;
     };
     if (this.points) this._touch(layers.lit, names);
     for (const [k, d] of Object.entries(layers)) {
-      if (k === 'lit') { const mat = toon(0xffffff, { vertexColors: true, rim }); rig.mats.push(mat); const m = make(d, mat); m.castShadow = true; m.name = rig.id; this.lit = m; }
+      if (k === 'lit') { const mat = toon(0xffffff, { vertexColors: true, rim }); if (d.own) stuffs.teach(mat); rig.mats.push(mat); const m = make(d, mat); m.castShadow = true; m.name = rig.id; this.lits.push(this.lit = m); }
       else { this.mats[k] = glow(0xffffff, { vertexColors: true }); make(d, this.mats[k]).name = k; }
     }
     if (hull.p.length) make(hull, skinInk(ink)).userData.isOutline = true;

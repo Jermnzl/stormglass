@@ -14,18 +14,21 @@ import { evening } from './manners3.js';
 import { stillness } from './manners4.js';
 import { winter } from './manners5.js';
 import { leaving } from './manners6.js';
+import { layHelm, diving, wading } from './deep.js';
+import { layLight } from './helms.js';
+import { deepening } from './manners7.js';
 import { layBlades, laySledge, skating, BLADE } from './skates.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 };
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Clips the base Rig would end or restart: loops cycle on their own clock, holds keep their last pose until the next play().
-const MYLOOP = new Set(['fall', 'glide', 'talk', 'sit', 'ride', 'rideair', 'rideglide', 'hook', 'kite', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair', 'statue', 'skate', 'sledge', 'sledgeair']), BASELOOP = new Set(['idle', 'walk', 'run']), GAIT = new Set(['walk', 'run']);
+const MYLOOP = new Set(['fall', 'glide', 'talk', 'sit', 'ride', 'rideair', 'rideglide', 'hook', 'kite', 'sleep', 'sleeplean', 'sleepsit', 'cell', 'chair', 'statue', 'skate', 'sledge', 'sledgeair', 'pedal', 'bars', 'swim']), BASELOOP = new Set(['idle', 'walk', 'run']), GAIT = new Set(['walk', 'run']);
 const HOLD = { jump: 0.42, defeat: 1.3 };
-const FLOW = { idle: 0.05, walk: 0.24, run: 0.8, jump: 0.1, fall: 0.15, glide: 1.05, talk: 0.05, command: 0.35, cheer: 0.1, defeat: 0.03, ring: 0.06, sit: 0.03, ride: 0.55, rideair: 0.5, rideglide: 0.95, hook: 0.6, kite: 0.9 };
+const FLOW = { idle: 0.05, walk: 0.24, run: 0.8, jump: 0.1, fall: 0.15, glide: 1.05, talk: 0.05, command: 0.35, cheer: 0.1, defeat: 0.03, ring: 0.06, sit: 0.03, ride: 0.55, rideair: 0.5, rideglide: 0.95, hook: 0.6, kite: 0.9, drift: 0.35, surf: 0.4, swim: 0.4 };
 const LIFT = { jump: -0.25, fall: 1, cheer: 0.12, rideair: 0.35, sledgeair: 0.3 };
 // how firmly feet are planted: 1 = lowest point touches the floor, 0 = only pushed up out of it, null = airborne
-const PLANT = { idle: 1, walk: 0, run: 0, talk: 1, command: 1, ring: 1, defeat: 1, cheer: 0, sit: 0, sleepsit: 0, cell: 0, chair: 0, jump: null, fall: null, glide: null };
-const MOOD = { command: 'fierce', cheer: 'joy', defeat: 'pain', jump: 'effort', ring: 'neutral', rideair: 'joy', laugh: 'laugh', hook: 'joy', kite: 'joy', drop: 'shock', hanky: 'sad', yawn: 'asleep', sleep: 'asleep', sleeplean: 'asleep', sleepsit: 'asleep', statue: 'asleep' };
+const PLANT = { idle: 1, walk: 0, run: 0, talk: 1, command: 1, ring: 1, defeat: 1, cheer: 0, sit: 0, sleepsit: 0, cell: 0, chair: 0, jump: null, fall: null, glide: null, drift: null, surf: null, swim: null, pedal: 0, bars: 0 };
+const MOOD = { command: 'fierce', cheer: 'joy', defeat: 'pain', jump: 'effort', ring: 'neutral', rideair: 'joy', laugh: 'laugh', hook: 'joy', kite: 'joy', surf: 'joy', drop: 'shock', hanky: 'sad', yawn: 'asleep', sleep: 'asleep', sleeplean: 'asleep', sleepsit: 'asleep', statue: 'asleep', bars: 'asleep', cling: 'effort', haul: 'effort' };
 /** On a slipboard these clips give way to riding ones, so whoever steers can go on asking for idle, run, jump, fall and glide. */
 const BOARDED = { idle: 'ride', walk: 'ride', run: 'ride', jump: 'rideair', fall: 'rideair', glide: 'rideglide' };
 /** Hanging from a wire there is only one pose. */
@@ -33,11 +36,11 @@ const HOOKED = { idle: 'hook', walk: 'hook', run: 'hook', jump: 'hook', fall: 'h
 /** Nor under a storm kite. */
 const FLOWN = { idle: 'kite', walk: 'kite', run: 'kite', jump: 'kite', fall: 'kite', glide: 'kite' };
 /** On blades there is no walking; on a sledge there is only sitting: see skates.js. */
-const SKATED = { idle: 'skate', walk: 'skate', run: 'skate' }, SLEDGED = { idle: 'sledge', walk: 'sledge', run: 'sledge', jump: 'sledgeair', fall: 'sledgeair', glide: 'sledgeair' };
+const WET = { jump: 'drift', fall: 'drift', glide: 'drift' }, SKATED = { idle: 'skate', walk: 'skate', run: 'skate' }, SLEDGED = { idle: 'sledge', walk: 'sledge', run: 'sledge', jump: 'sledgeair', fall: 'sledgeair', glide: 'sledgeair' };
 /** Something else than the feet carries them: no planting of soles, no leaning about the root. */
 const CARRIED = (n) => n.startsWith('ride') || n.startsWith('sledge') || n === 'hook' || n === 'kite' || n === 'skate';
 // how quickly the pose on screen gives way to a new clip (per second), and how much of the old movement carries on into it
-const GIVE = { idle: 10.5, talk: 9, walk: 14, run: 15, jump: 24, fall: 10, glide: 11, command: 17, cheer: 13, defeat: 9, ring: 11, sit: 8, ride: 9, rideair: 9, rideglide: 10, hook: 22, kite: 13, yawn: 6, sleep: 4, sleeplean: 5, sleepsit: 5, cell: 5, chair: 6, skate: 9, sledge: 9, sledgeair: 10 }, CARRY = { idle: 0.5, talk: 0.3, glide: 0.3 };
+const GIVE = { idle: 10.5, talk: 9, walk: 14, run: 15, jump: 24, fall: 10, glide: 11, command: 17, cheer: 13, defeat: 9, ring: 11, sit: 8, ride: 9, rideair: 9, rideglide: 10, hook: 22, kite: 13, drift: 8, surf: 9, swim: 6, bars: 4, pedal: 8, yawn: 6, sleep: 4, sleeplean: 5, sleepsit: 5, cell: 5, chair: 6, skate: 9, sledge: 9, sledgeair: 10 }, CARRY = { idle: 0.5, talk: 0.3, glide: 0.3 };
 
 // ---------------------------------------------------------------- limb maths (no allocations: scratch objects only)
 const X1 = V(1, 0, 0), Y1 = V(0, 1, 0), _x = V(), _y = V(), _z = V(), _m = new THREE.Matrix4(), Q = () => new THREE.Quaternion();
@@ -64,7 +67,7 @@ export function dims(o) {
 
 export class HumanRig extends Rig {
   constructor(id, d, style, quality) {
-    super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.63 * Math.min(1, Math.sqrt(d.H / 1.6)) /* short legs go round faster */, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, kite: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, skate: Infinity, sledge: Infinity, sledgeair: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
+    super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.63 * Math.min(1, Math.sqrt(d.H / 1.6)) /* short legs go round faster */, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, kite: Infinity, drift: Infinity, surf: Infinity, swim: Infinity, pedal: Infinity, bars: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, skate: Infinity, sledge: Infinity, sledgeair: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
     Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, skateOn: false, skateK: 0, sledgeOn: false, sledgeK: 0, kiteOn: false, kiteK: 0, hookOn: false, hookK: 0, hookSpeed: null /* metres a second along the wire; null: worked out from how the root moves */, hookY: hookHeight(d) /* how far the wire runs above the root of somebody hanging from it */, awake: 1 /* 0: asleep, no small habits, no looking about */, slack: 0 /* knees giving way */, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
     /** Hands asked to rest somewhere: w how much, on which bone, where in the bind pose, and which way elbow, fingers and thumb point. L2 and R2 go on top: a gesture made from the resting pose. */
     this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, out: 0.016, self: false };
@@ -109,6 +112,12 @@ export class HumanRig extends Rig {
     on = !!on; if (on === this.kiteOn) return; this.kiteOn = on; if (on && !this.kite) this.kite = this._late(layKite);
     if (on ? FLOWN[this.cur.name] || this.cur.name === 'hook' : this.cur.name === 'kite') this.play(this.asked);
   }
+  /** A helmet on, or off: the hero's and Juno's of storm glass (deep.js), for everybody else the one that is theirs (helms.js). */
+  setHelm(on) { on = !!on; if (on === !!this.helmOn) return; this.helmOn = on; if (on && !this.helm) this.helm = this._late(this.id === 'hero' || this.id === 'juno' ? layHelm : layLight); this.helm.setOn(on); this.setDeep(on); }
+  /** How a body moves in water: see deep.js. By itself with the helmet. */
+  setDeep(on) { this.deepOn = !!on; }
+  /** The chain over the shoulder, on top of whatever else is done; to: the point in the world it comes from. See manners7.js. */
+  setChain(on, to) { this.chainOn = !!on; if (to) (this.chainTo ||= V()).copy(to); }
   /** Blades under the boots, or off again; a sledge to sit on, or off it: see skates.js for what the engine may tell them. */
   setSkates(on) {
     on = !!on; if (on === this.skateOn) return; this.skateOn = on; this.lean = on ? null : 0; if (on && !this.skates) this.skates = this._late(layBlades);
@@ -128,13 +137,13 @@ export class HumanRig extends Rig {
   /** Turn the head toward a world point (Vector3) or null to relax. */
   lookAt(v) { this.lookTarget = v ? (this.lookTarget || V()).copy(v) : null; }
   play(name, opts = {}) {
-    if (!this.anims[name]) name = 'idle'; if (BOARDED[name]) this.asked = name; if (this.kiteOn) name = FLOWN[name] || name; else if (this.hookOn) name = HOOKED[name] || name; else if (this.sledgeOn) name = SLEDGED[name] || name; else if (this.boardOn) name = BOARDED[name] || name; else if (this.skateOn) name = SKATED[name] || name;
+    if (!this.anims[name]) name = 'idle'; if (BOARDED[name]) this.asked = name; if (this.kiteOn) name = FLOWN[name] || name; else if (this.hookOn) name = HOOKED[name] || name; else if (this.sledgeOn) name = SLEDGED[name] || name; else if (this.boardOn) name = BOARDED[name] || name; else if (this.skateOn) name = SKATED[name] || name; else if (this.helmOn) name = WET[name] || name;
     const c = this.cur;
     if (c.name === name && !opts.restart && (MYLOOP.has(name) || BASELOOP.has(name) || HOLD[name] || !c.over)) { if (opts.speed) c.speed = opts.speed; return c.promise || Promise.resolve(); }
     if (name === 'ring' && !this.bell) this.bell = buildBell(this);
     const was = c.name, k = (c.t / (this.durs[was] || 1)) % 1, p = super.play(name, opts);
     if (this.cur !== c) { // no cross-fade: _ease() carries the pose on screen into the new clip
-      this.past.length = 0; this.cur.w = 1; this.cut = true; this.was = was; this.fresh = was !== 'talk' && was !== 'idle'; this.give = (this.style.slow || 1) * ((was === 'sit' || was === 'defeat') && !GAIT.has(name) ? 4.4 : GIVE[name] ?? 12); // getting up off the ground takes a moment
+      this.past.length = 0; this.cur.w = 1; this.cut = true; this.was = was; this.fresh = was !== 'talk' && was !== 'idle'; this.give = (this.style.slow || 1) * ((was === 'sit' || was === 'defeat' || was === 'swim') && !GAIT.has(name) ? 4.4 : GIVE[name] ?? 12); // getting up off the ground takes a moment
       if (name === 'jump') { this.running = was === 'run' ? 1 : 0; this.lead = GAIT.has(was) && k < 0.5 ? 'R' : 'L'; } // take off from the planted foot, the other knee drives up
       if (GAIT.has(name)) this.cur.t = this.durs[name] * (GAIT.has(was) ? k : (name === 'run' ? 0.07 : 0.24) + (this.lead === 'R' && was !== 'idle' ? 0.5 : 0)); // walk and run swap on the same foot; from standing, one foot is already passing the other
     }
@@ -147,16 +156,18 @@ export class HumanRig extends Rig {
     if (this.face) { const n = this.cur.name; this.face.talking = n === 'talk' || !!this.talking; this.face.clipExpr = MOOD[n] === 'asleep' && this.face.lid < 0.6 ? null : MOOD[n] ?? null; this.face.update(dt); }
   }
   _secondary(t, dt) {
+    if (this.early) for (const f of this.early) f(this.cur.name, dt); /* what goes on top of any clip */
     const n = this.cur.name, b = this.bones, e = Math.min(1, dt * 6), yaw = this.root.rotation.y;
-    this.flow += ((n === 'hook' || n === 'kite' || n === 'skate' || n.startsWith('sledge') ? this.stream || 0 : FLOW[n] ?? 0.05) * Math.min(1.3, this.cur.speed || 1) - this.flow) * e; this.lift += ((LIFT[n] || 0) - this.lift) * e;
+    this.flow += ((n === 'hook' || n === 'kite' || n === 'skate' || n.startsWith('sledge') ? this.stream || 0 : FLOW[n] ?? 0.05) * Math.min(1.3, this.cur.speed || 1) - this.flow) * e; this.lift += ((LIFT[n] || 0) - this.lift) * e; this.prone = (this.prone || 0) + ((n === 'surf' || n === 'swim' ? 1 : 0) - (this.prone || 0)) * e;
     let dy = this.lastYaw === null ? 0 : yaw - this.lastYaw; this.lastYaw = yaw; if (dy > Math.PI) dy -= PI2; if (dy < -Math.PI) dy += PI2;
     this.turn += ((dt > 0 ? Math.max(-6, Math.min(6, dy / dt)) : 0) * 0.07 - this.turn) * Math.min(1, dt * 7);
-    const f = this.flow, L = this.lift, w = this.beat ||= { a: t * 0.5, b: t * 0.37, c: t * 0.5, d: t * 0.38 }; w.a += dt * (0.42 + f * 1.5); w.b += dt * (0.31 + f * 1.1); w.c += dt * (0.4 + f * 2); w.d += dt * (0.33 + f); // counted up step by step: time * a changing speed would whip the cloth after an hour of play
+    const f = this.flow, L = this.lift, wet = this.deepK || 0, sl = 1 - 0.45 * wet, w = this.beat ||= { a: t * 0.5, b: t * 0.37, c: t * 0.5, d: t * 0.38 }; w.a += dt * (0.42 + f * 1.5) * sl; w.b += dt * (0.31 + f * 1.1) * sl; w.c += dt * (0.4 + f * 2) * sl; w.d += dt * (0.33 + f) * sl; // counted up step by step: time * a changing speed would whip the cloth after an hour of play
     for (const c of this.chains) c.names.forEach((q, i) => {
       const r = b[q].rotation, k = i / c.names.length, gust = wave(w.a, 1, c.ph - i * 0.85), g2 = wave(w.b, 1, c.ph * 1.7 - i * 0.7);
       r.x += c.amt * (f * (0.62 - k * 0.2) + (0.03 + f * 0.16) * c.sway * gust) + c.lift * L * (0.5 + 0.08 * gust); r.z += c.sway * (0.03 + f * 0.13) * g2 + (this.turn + this.blow) * c.amt * 0.7 + c.side * (f + pos(L)) * 0.5;
+      if (wet) { c.way ??= this.abs[c.names[0]].z > 0.045 ? -1 : 1; /* what hangs in front floats forwards */ const n = 1 / c.names.length ** 0.6; r.x += wet * (1 - 0.9 * this.prone) /* lying in the water, cloth trails along your back and does not stand on it */ * (c.float ?? 0.4) * c.way * n * (1 + 0.3 * gust); r.z += wet * ((c.rise || 0) * n + 0.1 * g2); }
     });
-    const cf = f * (1 - 0.8 * this.cloakK); b.coat.rotation.x += cf * 0.32 - 0.16 * this.cloakK + (0.012 + f * 0.05) * wave(w.c) + L * 0.1; b.coat.rotation.z += (0.012 + f * 0.02) * wave(w.d) + (this.turn + this.blow) * 0.4; b.coat.scale.x += pos(L) * 0.22 + f * 0.05; b.coat.scale.z += pos(L) * 0.22;
+    const cf = f * (1 - 0.8 * this.cloakK); b.coat.rotation.x += cf * 0.32 - 0.16 * this.cloakK + (0.012 + f * 0.05) * wave(w.c) + L * 0.1; b.coat.rotation.z += (0.012 + f * 0.02) * wave(w.d) + (this.turn + this.blow) * 0.4; b.coat.scale.x += pos(L) * 0.22 + f * 0.05; b.coat.scale.z += pos(L) * 0.22; if (wet) { b.coat.rotation.x += 0.08 * wet; b.coat.scale.x += (0.1 + 0.03 * wave(w.c)) * wet; b.coat.scale.z += (0.1 + 0.03 * wave(w.d)) * wet; }
     // gaze
     this.lookW += ((this.lookTarget && this.awake > 0.5 ? 1 : 0) - this.lookW) * Math.min(1, dt * 4);
     if (this.lookW > 0.01) {
@@ -324,7 +335,7 @@ function clips(r) {
   /** Rests at -1 or 1 and eases across every so often: weight from foot to foot, a look one way then the other. Runs on the rig's own clock so a talk never resets it. */
   const ebb = (T, ph = 0) => { const x = S(r.time / T * PI2 + ph + own); return x / Math.sqrt(0.07 + x * x) * 1.034; };
   /** A small habit: 0..1..0 for `len` seconds, once every T. */
-  const habit = (T, len, ph = 0) => { if (r.face?.blinkAt === Infinity) return 0; /* sitting for a portrait: no hand before the face */ if (!MYLOOP.has(r.cur.name) && !BASELOOP.has(r.cur.name)) return 0; /* nor in the middle of a yawn or a laugh: two gestures on one hand tear it to and fro */ const x = ((r.time + ph + own * 2) % T) / len; return x < 1 ? sm(0, 0.22, x) * (1 - sm(0.76, 1, x)) * r.awake : 0; };
+  const habit = (T, len, ph = 0) => { if (r.face?.blinkAt === Infinity) return 0; /* sitting for a portrait: no hand before the face */ if (!MYLOOP.has(r.cur.name) && !BASELOOP.has(r.cur.name)) return 0; /* nor in the middle of a yawn or a laugh: two gestures on one hand tear it to and fro */ const x = ((r.time + ph + own * 2) % T) / len; return x < 1 ? sm(0, 0.22, x) * (1 - sm(0.76, 1, x)) * r.awake * (r.fresh ? sm(0.7, 1.5, r.cur.t) : 1) /* first find your feet */ : 0; };
   const J = V(), F = V(), up = V(), up2 = V(), out = V(), qh = Q(), ql = Q(), qf = Q(), qs = Q(), E = new THREE.Euler();
   /** One leg from its hip joint to an ankle spot, knee over the toes; the sole turns to `yaw`, heel lifted by `heel`; rise: knee points up instead (sitting). qh holds how the hips are turned. */
   const place = (b, w, q, hip, ankle, yaw, heel, rise = 0) => {
@@ -551,6 +562,6 @@ function clips(r) {
     const late = ramp01(t, 0.25, 0.8); rest('R', w * late, 'shinR', [0.018, d.kneeY - 0.1 * size, 0.118 * size], [1, -0.25, 0.1], [-0.93, -0.28, 0.05], [0, 0.9, 0.4]); rest('L', w * late, 'shinR', [0.016, d.kneeY - 0.085 * size, 0.158 * size], [1, -0.25, 0.1], [-0.93, -0.24, -0.05], [0, 0.9, 0.4]);
   });
   // the people of the Vitrine, sitting down for good, and riding a slipboard
-  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools); leaving(tools);
+  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools); leaving(tools); diving(tools); deepening(tools); wading(tools);
 }
 export { Face };

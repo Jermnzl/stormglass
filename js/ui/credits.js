@@ -12,7 +12,7 @@ const words = (n) => (n < 20 ? ONES[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n
 export async function credits(kit, lines = [], off) {
   const { G, root, nav } = kit, name = G.state?.name || 'Wren', put = (t) => String(t).replaceAll('{name}', name); let press = false, skip = false, going = true;
   const page = h('div.roll'), jump = h('button.btn.cut.dark.skip', { onclick: (e) => { e.stopPropagation(); skip = press = true; } }, 'Skip'), el = h('div.credits', { role: 'dialog', 'aria-label': 'Credits', onclick: () => { press = true; } }, page, jump);
-  root.insertBefore(el, root.lastChild); const shut = nav.open({ el, confirm: () => { press = true; }, back: () => { skip = press = true; }, first: () => null }, false); G.audio?.music?.(G.world?.region === 'everleaf' ? 'fend' : 'hend'); if (kit.dark()) G.ui.fade(0, 1.4);
+  root.insertBefore(el, root.lastChild); const shut = nav.open({ el, confirm: () => { press = true; }, back: () => { skip = press = true; }, first: () => null }, false); G.audio?.music?.({ everleaf: 'fend', downwater: 'dend' }[G.world?.region] || 'hend'); if (kit.dark()) G.ui.fade(0, 1.4);
   /** Hold still for so long, or until somebody presses. */
   const hold = (secs) => new Promise((ok) => { let t = 0; press = skip; every((dt) => { t += dt; if (t > secs || (press && t > 0.25)) { ok(); return false; } return true; }); });
   await hold(1.2); await learn(G);

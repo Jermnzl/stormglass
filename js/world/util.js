@@ -161,7 +161,7 @@ function extent(s, e) { let l = [0, 1, 2].map((k) => { let a = Infinity, b = -In
 const AWAY = 0.61, TURN = Math.cos(0.33);
 /** A sieved mesh holds hundreds of parts but only draws those worth drawing from where the lens is: not the ones too small to see from there, nor the ones well behind it. The list of
  *  corners is written anew every few metres you go and every twenty degrees you turn, a few meshes a frame; parts are kept until they are 35 degrees outside the picture, so none is ever missed. */
-class Sieve {
+export class Sieve {
   constructor(b, g, hull) {
     const n = b.parts.length, lo = [0, 0, 0], hi = [0, 0, 0], P = b.pos, all = (k) => { const I = new (k > 65535 ? Uint32Array : Uint16Array)(k); for (let i = 0; i < k; i++) I[i] = i; return I; }, list = (len, from) => { const q = new THREE.BufferAttribute(new from.constructor(len), 1).setUsage(THREE.DynamicDrawUsage); q.array.set(from); return q; };
     this.n = n; this.dull = b.parts.map((p) => !p[5]); this.at = new Float32Array(n * 5); this.cut = new Uint32Array(n * 4); b.parts.forEach(([p0, p1, h0, h1, size], i) => { lo.fill(Infinity); hi.fill(-Infinity); for (let k = p0; k < p1; k++) { const v = P[k], q = k % 3; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } for (let q = 0; q < 3; q++) this.at[i * 5 + q] = (lo[q] + hi[q]) / 2; this.at[i * 5 + 3] = size; this.at[i * 5 + 4] = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2; this.cut.set([p0 / 3, p1 / 3, h0, h1], i * 4); });

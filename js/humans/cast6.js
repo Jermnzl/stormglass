@@ -373,3 +373,5 @@ export const WEAR = {
     for (const x of [-0.07, 0.07]) b.s.tube([P(x, 0.188, 0.045), P(x, 0.192, -0.004), P(x, 0.187, -0.053), P(x, 0, -0.056), P(x, -0.187, -0.053), P(x, -0.192, -0.004), P(x, -0.188, 0.045)], Array(7).fill([0.011, 0.0035]), { n: 5, col: lea, w, front: V(1, 0, 0), ink: false }); for (const s of [-1, 1]) { b.strap([[s * 0.074, b.y(0.78), -0.16], [s * 0.082, b.y(1.03), -0.03], [s * 0.084, b.y(0.94), 0.08], [s * 0.088, b.y(0.68), 0.14], [s * 0.115, b.y(0.4), 0.04], [s * 0.08, b.y(0.3), -0.13]], { over: all, w: 0.012, th: 0.009, n: 12, col: lea }); }
   } } },
 };
+
+export { apron, pocket, hat, beard, stache, specs, upswept, bareArm };

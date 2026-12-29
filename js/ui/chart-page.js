@@ -20,7 +20,7 @@ const pic = (id) => `<svg class="ic" viewBox="0 0 24 24" fill="currentColor" ari
 
 /** ctx: { live(hooks) } from the menu's frame. Returns the page's two halves, header and body. */
 export function chartPage(kit, maps, ctx) {
-  const { G } = kit, R = maps.region(), LABELS = R.labels, st = found(G), f = G.state.flags || {}, W = G.world?.points || {}, errand = G.story?.objective?.() || {}, all = maps.marks(), goal = all.find((m) => m.goal);
+  const { G } = kit, R = maps.region(), LABELS = R.labels, st = found(G), f = G.state.flags || {}, W = G.world?.points || {}, errand = G.story?.objective?.() || {}, found0 = maps.marks(); let all = found0, goal = all.find((m) => m.goal);
   const cv = h('canvas', { role: 'img', 'aria-label': describe() }), pulse = h('i.beat', { hidden: true }), say = h('p.sr', { role: 'status' });
   const view = h('div.chartview.cut', { tabindex: '0', role: 'group', 'aria-label': 'The chart. Arrow keys move it once you are close in, plus and minus bring it nearer and further.' + (R.storeys ? ' Page up and page down turn to another sheet.' : '') }, cv, pulse, say);
   const button = (id, name, act) => { const b = h('button.iconbtn.cut', { 'aria-label': name, title: name, svg: pic(id) }); quick(b, () => { kit.sfx('ui_move'); act(); }); return b; };
@@ -34,14 +34,14 @@ export function chartPage(kit, maps, ctx) {
     '<path d="M23 46V34" stroke="#7a5c42" stroke-width="9"/><path d="M9 38C2 33 6 24 13 25 11 13 21 7 27 12 35 7 42 15 38 23 45 25 44 36 36 37 28 42 17 42 9 38Z" class="lv"/><path d="M14 32C18 35 22 34 25 32M27 24C30 26 34 25 36 22" class="vein"/>',
     '<path d="M23-1V47" stroke="#7a5c42" stroke-width="9"/><path d="M4 33H42V37H4ZM6 33V27M40 33V27M6 28H17M29 28H40" stroke="#16202b" stroke-width="2" fill="#d9ad72"/><path d="M29 21H39V10L34 5 29 10Z" fill="#d8604a" stroke="#16202b" stroke-width="1.800"/><circle cx="34" cy="14" r="2.300" fill="#ffd98a"/><path d="M19 9C9 3 4 9 8 14 13 17 17 14 19 9Z" class="lv"/>',
     '<path d="M18.500-1C18.500 18 17 28 5 39 13 38 17 36 20 33L22 41 26 33C29 37 34 39 41 39 30 28 27.500 18 27.500-1Z" fill="#7a5c42" stroke="#16202b" stroke-width="1.800"/><path d="M34 42V35H38V42ZM29.500 35.500C30 29 42 29 42.500 35.500Z" fill="#d85a45" stroke="#16202b" stroke-width="1.500"/><path d="M3 43H43" stroke="#16202b" stroke-width="2"/>'];
-  const rungs = !S ? [] : S.map((s, i) => h('button.iconbtn.cut.rung' + (R.state(G).gold ? '.gold' : ''), { role: 'radio', 'aria-label': `${s.name}${i === sheetOf(G.player?.pos) ? ', where you are' : ''}${goal && i === sheetOf(goal) ? ', where your errand is' : ''}`, title: s.name, onclick: () => { kit.sfx('ui_move'); climb(i); }, svg: `<svg viewBox="0 0 46 46" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${TREE[2 - i]}</svg>` }, i === sheetOf(G.player?.pos) && key('you', 1.150, 25), goal && i === sheetOf(goal) && key('story', 1.300, 32)));
-  const trunk = S && h('div.storeys', { role: 'radiogroup', 'aria-label': 'Which part of the tree' }, [...rungs].reverse()), title = h('h2', R.name, S && h('small'));
+  const rungs = !S ? [] : S.map((s, i) => h('button.iconbtn.cut.rung' + (R.state(G).gold ? '.gold' : ''), { role: 'radio', 'aria-label': `${s.name}${i === sheetOf(G.player?.pos) ? ', where you are' : ''}${goal && i === sheetOf(goal) ? ', where your errand is' : ''}`, title: s.name, onclick: () => { kit.sfx('ui_move'); climb(i); }, svg: `<svg viewBox="0 0 46 46" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${(R.rungs || TREE)[2 - i]}</svg>` }, i === sheetOf(G.player?.pos) && key('you', 1.150, 25), goal && i === sheetOf(goal) && key('story', 1.300, 32)));
+  const trunk = S && h('div.storeys', { role: 'radiogroup', 'aria-label': R.sheets || 'Which part of the tree' }, [...rungs].reverse()), title = h('h2' + (S && R.name.length > 12 ? '.long' : ''), R.name, S && h('small'));
   /** Turn to another sheet. The view stays where it is. */
-  function climb(i, quiet) { i = clamp(i, 0, S.length - 1); level = i; rungs.forEach((b, q) => b.setAttribute('aria-checked', String(q === i))); clear(title.lastChild, S[i].name.toLowerCase()); if (quiet) return; if (pick && away(pick)) pick = null; clear(say, S[i].name); if (v) { wide = null; ink(); names(); } }
+  function climb(i, quiet) { i = clamp(i, 0, S.length - 1); level = i; if (R.flat) { all = found0.map((m) => R.flat(m, i)); goal = all.find((m) => m.goal); } rungs.forEach((b, q) => b.setAttribute('aria-checked', String(q === i))); clear(title.lastChild, S[i].name.toLowerCase()); if (quiet) return; if (pick && away(pick)) pick = null; clear(say, S[i].name); if (v) { wide = null; ink(); names(); } }
 
   /* ---------------------------------------------------------------- the view */
   let v = null, home = null, w = 0, H = 0, dpr = 1, fineness = 1, wide = null, fine = null, dirty = true, still = 0, glide = null, shown = [], pick = null, started = false;
-  const me = () => G.player?.pos || st.pos || W.spawn || { x: 0, z: 0 }, yaw = () => G.player?.yaw ?? st.pos?.yaw ?? 0, most = () => Math.max(home.k * 2, DEEPEST);
+  const me = () => { const p = G.player?.pos || st.pos || W.spawn || { x: 0, z: 0 }; return R.flat ? R.flat(p, level) : p; }, yaw = () => G.player?.yaw ?? st.pos?.yaw ?? 0, most = () => Math.max(home.k * 2, DEEPEST);
   const options = () => { const M = maps.walked(); return { ok: (x, z) => M.at(x, z) > 0.5, walked: M.canvas, rose: R.rose(!!home.a), roseSize: clamp(Math.min(w, H) * 0.075, 21, 44), ...R.options(G, maps.log(), level) }; };
   /** The whole land on the page, whichever way round shows more of it. */
   function fit() {
@@ -57,7 +57,7 @@ export function chartPage(kit, maps, ctx) {
   }
   const close = () => v.k > home.k * 1.02, meOn = (V) => { const [x, y] = V.at(me().x, me().z); return [clamp(x, 18, w - 18), clamp(y, 18, H - 18)]; };   // you never leave the page, only its edge
   function ink() {
-    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot', 'fen', 'high', 'wires'].map((q) => (Array.isArray(o[q]) ? o[q].length : !!o[q]))].join('|'); for (const [i, q] of kept.entries()) if (q && (i >= (S?.length || 1) || q.land !== maps.land() || (i === level && q.key !== key))) { q.c.width = q.c.height = 1; kept[i] = null; } wide = kept[level] ||= { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; }   // open the page twice in the same place and it is ready the second time
+    if (!wide) { const o = options(), key = [R.id, w, H, fineness, home.a, maps.walked().key, ...['open', 'lit', 'cave', 'wind', 'told', 'hot', 'fen', 'high', 'wires'].map((q) => (Array.isArray(o[q]) ? o[q].length : !!o[q])), o.sum].join('|'); for (const [i, q] of kept.entries()) if (q && (i >= (S?.length || 1) || q.land !== maps.land() || (i === level && q.key !== key))) { q.c.width = q.c.height = 1; kept[i] = null; } wide = kept[level] ||= { key, land: maps.land(), V: sight(home), c: R.chartSheet(sight(home), fineness, maps.land(), o) }; }   // open the page twice in the same place and it is ready the second time
     if (fine) fine.c.width = fine.c.height = 1; fine = close() ? { V: sight(v), c: R.chartSheet(sight(v), fineness, maps.land(), options()) } : null;
     shown = letter(sight(v)); dirty = true; still = -1;
   }
@@ -80,7 +80,7 @@ export function chartPage(kit, maps, ctx) {
     if (t.width && t.right > r0.left && t.left < r0.right && t.bottom > r0.top && t.top < r0.bottom) { const a = rect(tools), b = rect(view); keep.push([a.left - b.left - 7, a.top - b.top - 7, a.left - b.left + a.width + 1, a.top - b.top + a.height + 1]); } if (trunk) { const a = rect(trunk), b = rect(view); keep.push([a.left - b.left - 5, a.top - b.top - 7, a.left - b.left + a.width + 7, a.top - b.top + a.height + 3]); }
     { const [x, y] = meOn(V); keep.push([x - 14, y - 14, x + 14, y + 14]); } for (const m of all) { const [x, y] = V.at(m.x, m.z), big = PINS.includes(m.kind); if (!big && away(m)) continue; if (big) keep.push([x - 11, y - 32, x + 11, y + 4]); else if (m.kind === 'person' && z > 1.6) keep.push([x - 9, y - 17, x + 9, y + 2]); }
     { const o = options(), [x, y] = V.at(...o.rose), r = o.roseSize * (1 + (z - 1) * 0.35) + 4; keep.push([x - r, y - r, x + r, y + r]); }
-    const soft = R.soft(V);
+    const soft = R.soft(V, level);
     const lay = (L, kind, spots, ink, must) => {
       const [size, lead, face, colour, halo, weight] = STYLE[kind]; g.font = L.hand?.(f) ? `700 ${size + 2}px ${NAMES}` : `${weight} ${size}px ${face}`; /* as byHand writes it: wider, and with a line under it */ let done = null, least = { place: 40, told: 90, small: 14 }[kind] || 10; const L0 = maps.land(), dry = (X, Y) => { const [x, z] = V.back(X, Y); return L0.wet ? !L0.wet(x, z) : L0.at(L0.f.shore, x, z) < 1; };   // beyond its limit a name is better left off than put in the wrong place
       (home.a ? [L.short, L.text] : [L.text, L.short]).filter(Boolean).map((s) => s.split('|')).forEach((lines, turn) => {   // a turned page is narrow, so names there go on two lines first
@@ -101,7 +101,7 @@ export function chartPage(kit, maps, ctx) {
     }
     if (z > 2) for (const m of all) if (CAST[m.who] && m !== pick && !away(m)) lay({ text: firstName(m.who) }, 'small', round(m.x, m.z, m.kind === 'person' ? 17 : 34, 3));
     // soundings, wherever the water has room for one
-    g.font = `italic 500 15px ${PLAIN}`; let n = 0, was = 0; for (const q of maps.land().depths) { if (n > 26 + z * 5) break; if (q.ghost && was > 9 + z * 4) continue; const [X, Y] = V.at(q.x, q.z), b = [X - 11, Y - 9, X + 11, Y + 9]; if (X < 18 || Y < 18 || X > w - 18 || Y > H - 18 || keep.some((o) => meets(b, o, 8)) || (q.room ?? maps.land().at(maps.land().f.shore, q.x, q.z)) * v.k < (q.ghost ? 15 : 26)) continue; keep.push(q.ghost ? [X - 42, Y - 34, X + 42, Y + 34] : [X - 34, Y - 30, X + 34, Y + 30]); out.push({ lines: [String(q.n)], x: q.x, z: q.z, size: 15, lead: 15, font: g.font, colour: q.ghost ? '#2f7f8b' : '#3c8089', halo: 0, kind: 'deep', faint: q.ghost ? 0.5 : 1 }); if (q.ghost) was++; else n++; }
+    g.font = `italic 500 15px ${PLAIN}`; let n = 0, was = 0; for (const q of R.flat && !level ? [] : maps.land().depths) { if (n > 26 + z * 5) break; if (q.ghost && was > 9 + z * 4) continue; const [X, Y] = V.at(q.x, q.z), b = [X - 11, Y - 9, X + 11, Y + 9]; if (X < 18 || Y < 18 || X > w - 18 || Y > H - 18 || keep.some((o) => meets(b, o, 8)) || (q.room ?? maps.land().at(maps.land().f.shore, q.x, q.z)) * v.k < (q.ghost ? 15 : 26)) continue; keep.push(q.ghost ? [X - 42, Y - 34, X + 42, Y + 34] : [X - 34, Y - 30, X + 34, Y + 30]); out.push({ lines: [String(q.n)], x: q.x, z: q.z, size: 15, lead: 15, font: g.font, colour: q.ghost ? '#2f7f8b' : '#3c8089', halo: 0, kind: 'deep', faint: q.ghost ? 0.5 : 1 }); if (q.ghost) was++; else n++; }
     return out;
   }
 

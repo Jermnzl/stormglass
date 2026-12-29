@@ -34,6 +34,17 @@
 //                   wave: 2        Special Delivery: posted now, there at the end of the second turn after this one
 //                   amber: n       for n turns nothing that was raised or lowered counts, on either side, and no status hurts
 //                   settles        whatever anybody has raised or lowered goes back to normal, and the ground is swept on both sides
+// chapter seven adds: cling       nothing can make the user fall for the rest of this turn (not two turns running)
+//                   shut           what the foe did last this turn it cannot do in the next one
+//                   mourn: k       k harder for every one of the user's side that has fallen
+//                   warm: n        for n turns whoever stands on the user's side mends a tenth at the end of the turn
+//                   parts          strikes with whichever of the user's own aspects hurts the foe more
+//                   lead           the user goes first next turn, among moves of the same haste
+//                   bubble         the next blow only bursts the bubble (not two turns running)
+//                   weight: k      up to k harder, the more pace the foe has over the user
+//                   lend           the user goes back at the end of the turn, and whoever comes out next gets all it had raised
+//                   show           says which moves the foe knows
+//                   pat: k         an attack that also mends the user by this share
 
 const m = (name, aspect, cls, power, acc, uses, desc, more = {}) => ({
   name, aspect, cls, power, acc, uses, priority: 0, target: cls === 's' ? 'self' : 'foe', contact: false, effects: {}, desc, ...more,
@@ -172,6 +183,21 @@ export const MOVES = {
   bigswing: m('Big Swing', 'gale', 'p', 45, 95, 10, 'Comes past on a vine, and once more on the way back. Always two hits.', { contact: true, effects: { hits: [2, 2] } }),
   neverenough: m('Never Enough', 'bloom', 'p', 150, null, 5, 'It opens its mouth, and goes on opening it. A turn later it takes a bite out of everything.', { priority: -3, effects: { charge: 1 } }),
   firstleaf: m('First Leaf', 'gale', 'e', 96, null, 6, 'One leaf comes down, and nobody makes a sound. When it touches the ground, everything does. Weather, shards, and all that was raised or lowered are over.', { effects: { clears: true, settles: true } }),
+  // chapter seven
+  holdtight: m('Hold Tight', 'stone', 'p', 64, 98, 6, 'Usually strikes first, and holds on. For the rest of the turn nothing at all can make the user fall. It cannot hold on two turns running.', { priority: 2, contact: true, effects: { cling: true } }),
+  shoalin: m('All Together Now', 'fang', 'p', 22, 96, 12, 'A whole shoal goes straight through the foe, every time from another side. Two to five hits.', { effects: { hits: [2, 5] } }),
+  clapshut: m('Clap Shut', 'glass', 'p', 72, 97, 9, 'Bang. Whatever the foe did last, it cannot do next turn.', { contact: true, effects: { shut: true } }),
+  slowprocession: m('Slow Procession', 'gloom', 'e', 68, 97, 9, 'It always goes last, and nobody is in a hurry. It hits a fifth harder for every one of the user\'s side that has fallen.', { priority: -4, effects: { mourn: 0.2 } }),
+  housewarming: m('Housewarming', 'dawn', 's', 0, null, 4, 'The windows light up, one after another. For three turns, whoever stands on the user\'s side mends a tenth at the end of the turn.', { effects: { warm: 3 } }),
+  bringdown: m('Bring the House Down', 'glass', 'p', 114, 92, 6, 'The whole chandelier, all at once. Some of it lands on the user too.', { effects: { ache: 0.08 } }),
+  fourparts: m('In Four Parts', 'echo', 'e', 18, 97, 9, 'Four rings of sound, each a third higher than the last. It is sung in whichever of the user\'s own aspects hurts the foe more. Always four hits.', { effects: { hits: [4, 4], parts: true } }),
+  undercurrent: m('Undercurrent', 'tide', 'e', 62, 97, 10, 'Pulls the foe\'s feet away. Its pace drops, and next turn the user usually goes first.', { effects: { foe: { pace: -1 }, lead: true } }),
+  bubblewrap: m('Bubble Wrap', 'tide', 's', 0, null, 6, 'A bubble closes round the user. The next blow only bursts the bubble. It cannot be blown two turns running.', { effects: { bubble: true } }),
+  sixfathoms: m('Six Fathoms', 'iron', 'p', 74, 95, 9, 'The weight of the sea comes down on the foe. The slower the user is than the foe, the harder it lands.', { effects: { weight: 0.5 } }),
+  lendahand: m('Lend a Hand', 'dawn', 's', 0, null, 6, 'At the end of the turn the user goes back to its vial, and whoever comes out next gets everything it had raised.', { effects: { lend: true } }),
+  sounding: m('Sounding', 'echo', 's', 0, null, 8, 'One ping, and it comes back. You hear every move the foe knows, and its guard and ward drop.', { target: 'foe', effects: { foe: { guard: -1, ward: -1 }, show: true } }),
+  followthelight: m('Follow the Light', 'gloom', 'e', 150, null, 5, 'Everything goes dark, except for one lamp. A turn later there are teeth.', { priority: -3, effects: { charge: 1 } }),
+  manyhands: m('Many Hands', 'tide', 'p', 14, 97, 6, 'Eight mittens, one after another. Seven of them hit, and the eighth pats the user on the head, and mends it a little.', { effects: { hits: [7, 7], pat: 1 / 12 } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

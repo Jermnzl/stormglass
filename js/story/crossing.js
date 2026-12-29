@@ -4,6 +4,7 @@
 //   await far.finch()   -> true if there was nothing left for the older chapter to say        far.objective()  -> the errand once chapter two is done, or null        far.gone()  is Juno away with you?
 // Once chapter four is over, a letter comes in a bottle, from somebody in the north who needs help (js/story/script5.js, `bottle`): the way to the Rime. That boat goes both ways, whenever you like.
 // Once chapter five is over, a postcard comes from a forest in the south (js/story/script6.js, `postcard`): the way to the Everleaf. That boat goes both ways, too.
+// Once chapter six is over, something comes up with the anchor (js/story/script7.js, `pot7`): the way to the Downwater. That boat goes both ways, too. When chapter seven is over, Wyn Tarrow and Cal are at home on the isle.
 // Once chapter three is over she means to take you to First Light. She gets as far as the middle of your name (js/story/script4.js, `plan` and `forgotten`); after that there is no way back until chapter four lets you go.
 import { REGIONS } from '../region.js';
 import { OMENS } from '../data/omens.js';
@@ -24,9 +25,9 @@ export function partnerOf(G) {
 export const tokens4 = (G) => { const name = () => G.state.name || 'Wren'; return { bit: () => name().slice(0, Math.max(1, Math.ceil(name().length / 2))), shout: () => name().toUpperCase(), partner: () => partnerOf(G).name, beast: () => partnerOf(G).small }; };
 
 export function crossing(t, { act, region, at, beside, from }) {
-  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null, FOUR = null, last = null, FIVE = null, last5 = null, SIX = null, last6 = null, bits = null, finds = null, own6 = null;
+  const { G, flag, ui, say, hush, music } = t; let BOOK = null, coming = null, FOUR = null, last = null, FIVE = null, last5 = null, SIX = null, last6 = null, SEVEN = null, last7 = null, own7 = null, bits = null, finds = null, own6 = null;
   /** Is there anywhere to go after Tapersea yet? */
-  const further = () => flag('wend') && !REGIONS.eye.shut, north = () => flag('hend') && !REGIONS.rime?.shut, south = () => flag('rend') && !REGIONS.everleaf?.shut, next = () => (further() && !flag('hsail')) || (north() && !flag('rsail')) || (south() && !flag('fsail'));
+  const further = () => flag('wend') && !REGIONS.eye.shut, north = () => flag('hend') && !REGIONS.rime?.shut, south = () => flag('rend') && !REGIONS.everleaf?.shut, under = () => flag('fend') && !REGIONS.downwater?.shut, next = () => (further() && !flag('hsail')) || (north() && !flag('rsail')) || (south() && !flag('fsail')) || (under() && !flag('dsail'));
   const load4 = () => (last ||= import('./script4.js').then((m) => {
     FOUR = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; t.book.tokens = { ...tokens4(G), ...t.book.tokens }; t.refresh();
   }).catch((e) => { last = null; console.warn('the words of chapter four', e.message); }));
@@ -36,6 +37,12 @@ export function crossing(t, { act, region, at, beside, from }) {
   const load6 = () => (last6 ||= Promise.all([import('./script6.js'), import('./props6.js')]).then(([m, p6]) => {
     SIX = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; if (G.THREE && G.scene && !flag('fsail')) { own6 ||= p6.createFinds6(G); import('../humans/index.js').then((h) => h.loadHumans(['clemency', 'ivo'])).catch(() => {}); } t.refresh();
   }).catch((e) => { last6 = null; console.warn('the words of chapter six', e.message); }));
+  const load7 = () => (last7 ||= Promise.all([import('./script7.js'), import('./props7.js')]).then(([m, p7]) => {
+    SEVEN = m; const T = t.book.TALK; for (const [who, sets] of Object.entries(m.HOME[region] || {})) T[who] = [...sets, ...(T[who] || [])]; if (G.THREE && G.scene && !flag('dsail')) { own7 ||= p7.createFinds7(G); import('../humans/index.js').then((h) => h.loadHumans(['ivo'])).catch(() => {}); } t.moved(); t.refresh();
+  }).catch((e) => { last7 = null; console.warn('the words of chapter seven', e.message); }));
+  if (region !== 'everleaf' && region !== 'downwater') t.add({ id: 'ivo', kind: 'npc', human: 'ivo', radius: 0, prompt: null, at: () => act?.marks.ivo, face: () => G.player?.pos, visible: () => !!act?.marks.ivo });      // the ship's boy, wherever the captain happens to be
+  const byGran = (side, fwd) => (flag('dend') && SEVEN ? t.off(t.v3(t.P().npc?.gran) || t.npcAt('gran', 'odaYard', -7, 3), side, fwd) : null);      // home, beside whoever swept the step for them. (Cal is chapter one's own Cal: two people with one name, and nobody could reach the first)
+  if (region === 'isle') t.add({ id: 'wyn', kind: 'npc', human: 'wyn', prompt: 'Talk to Wyn', at: () => byGran(1.7, -0.5), face: () => G.player?.pos, visible: () => !!byGran(1.7, -0.5), act: () => t.chat('wyn') });
   t.add({ id: 'pound', kind: 'npc', human: 'clemency', look: 'B', radius: 0, prompt: null, at: () => act?.marks.pound, face: () => G.player?.pos, visible: () => !!act?.marks.pound });      // Miss Pound without her hat, wherever the captain happens to be
   t.add({ id: 'partner', kind: 'omen', get omen() { return partnerOf(G).id; }, radius: 0, prompt: null, at: () => act.marks.partner, face: () => G.player?.pos, visible: () => !!act?.marks.partner });
   /** Captain Finch has the chart out. Then somebody, a long way off, strikes a match. */
@@ -79,6 +86,28 @@ export function crossing(t, { act, region, at, beside, from }) {
     } finally { own6?.paper(null); t.book.onLine = was; t.book.follow = kept; act.mark('pound', null); }
     if (go === 'go') { flag('fsail', true); t.sail('everleaf'); }
   }
+  /** A lobster pot, with a note in it. Everybody laughs, except one. */
+  async function lobsterpot() {
+    four(); const S = SEVEN.SCENES, was = t.book.onLine, kept = t.book.follow, wait = async (s) => { await ui().wait?.(s); }, line = was || act?.onLine; let paper = 0, go = null; t.book.follow = true;
+    t.book.onLine = (text, who) => { if (paper && !--paper) own7?.paper(null); return line?.(text, who); };
+    const me = () => G.player.pos, held = () => { const m = me(), y = G.player.yaw || 0, p = { x: m.x + Math.sin(y) * 0.62, y: m.y + 1.3, z: m.z + Math.cos(y) * 0.62 }, d = (G.camera?.aspect || 1.6) < 1 ? 1.86 : 0.92; return [p, { x: p.x - Math.sin(y - 1.15) * d, y: p.y + 0.24, z: p.z - Math.cos(y - 1.15) * d }]; };
+    const side = (a, r) => { const p = me(), q = at(), w = Math.atan2(q.x - p.x, q.z - p.z) + a, z = { x: p.x + Math.sin(w) * r, y: p.y, z: p.z + Math.cos(w) * r }; return { ...z, ry: Math.atan2(p.x - z.x, p.z - z.z) }; }, ground = side(0.42, 1.15), all = (m) => { for (const id of ['finch', 'ivo']) act.mood(id, m); }, dog = () => t.entities.find((e) => e.id === 'biscuit');
+    const near = (p, secs = 0.8) => act.view({ x: p.x, y: p.y + 0.2, z: p.z }, { x: p.x + (me().x - p.x) * 0.9 + 0.5, y: p.y + 1.15, z: p.z + (me().z - p.z) * 0.9 + 0.5 }, secs);
+    const come = () => { const q = beside?.() || side(1.2, 1.6), b = side(-0.75, 1.5); act.mark('juno', q); act.mark('ivo', b); };
+    Object.assign(t.book.cues, {
+      pot7() { own7?.pot(ground); act.look(['hero', 'finch'], { ...ground, y: ground.y + 0.2 }); return near(ground); }, note7() { paper = 2; const [p, e] = held(); own7?.paper('note', p, e); t.sfx('papers'); return act.view({ ...p, y: p.y - 0.1 }, e, 0.5); },
+      ivodown() { own7?.paper(null); come(); return act.group(['ivo'], me(), { low: 0.6 }); }, async laugh7() { await hush(); all('laugh'); for (const id of ['finch', 'ivo']) act.play(id, 'laugh'); act.group(['finch', 'ivo'], me(), { low: 0.8, secs: 1 }); await wait(0.8); },
+      junoreads() { all(null); act.pose('juno', 'letter'); act.mood('juno', 'neutral'); return act.group(['juno'], me(), { low: 0.55, near: 1.2, secs: 1.2 }); }, finchturns() { act.mood('finch', 'neutral'); return act.group(['finch'], me(), { low: 0.5 }); }, junogoing() { act.pose('juno', null); act.mood('juno', 'neutral'); return act.group(['juno'], me(), { low: 0.42, near: 1.1, secs: 1 }); },
+      parcel7() { own7?.pot(null); own7?.parcel(ground); act.look('hero', { ...ground, y: ground.y + 0.2 }); return near(ground); }, helmets7() { own7?.parcel(null); for (const id of ['juno', 'ivo']) { const e = t.entities.find((q) => q.id === id && q.visible()); if (e) e.helm = true; } G.player.human?.setHelm?.(true); act.look('hero', null); { const m = me(), f = at(), a = Math.atan2(f.x - m.x, f.z - m.z) + (act.where('juno') && Math.sin(Math.atan2(act.where('juno').x - m.x, act.where('juno').z - m.z) - Math.atan2(f.x - m.x, f.z - m.z)) > 0 ? -0.55 : 0.55), d = (G.camera?.aspect || 1.6) < 1 ? 3.6 : 2.7; /* your own face in it, with Juno behind you */ return act.view({ x: m.x, y: m.y + 1.36, z: m.z }, { x: m.x + Math.sin(a) * d, y: m.y + 1.62, z: m.z + Math.cos(a) * d }, 0.9); } },
+      biscuit7() { const e = dog(); if (!e) return; e.helm = true; e.happy?.(); t.sfx('bark'); const p = G.props?.get?.('biscuit')?.root?.position || e.pos; const folk = ['juno', 'ivo', 'finch', 'hero'].map((id) => act.where(id)).filter(Boolean); const far = (G.camera?.aspect || 1.6) < 1 ? 1.8 : 1.25, w = Math.atan2(me().x - p.x, me().z - p.z); let best = null, room = -1; for (const i of [-1.25, -0.9, 0.9, 1.25]) { const a = Math.atan2(me().x - p.x, me().z - p.z) + i /* he looks at you: his face, not his tail */, q = { x: p.x + Math.sin(a) * far, y: p.y + 0.75, z: p.z + Math.cos(a) * far }, k = Math.min(...folk.map((f) => Math.hypot(f.x - q.x, f.z - q.z))); if (k > room) { room = k; best = q; } } /* where nobody stands */ return act.view({ x: p.x + Math.sin(w) * 0.16, y: p.y + 0.3, z: p.z + Math.cos(w) * 0.16 }, best, 0.9); }, ivohelm() { act.mood('ivo', 'happy'); return act.group(['ivo'], me(), { low: 0.6 }); },
+    });
+    { /* a step back, if you stand on her toes: the note has to go in between */ const q = G.props?.get?.('finch')?.root?.position || at(), p = me(), d = q ? Math.hypot(p.x - q.x, p.z - q.z) : 9; if (d < 1.35 && d > 0.05) { const w = Math.atan2(p.x - q.x, p.z - q.z), z = { x: q.x + Math.sin(w) * 1.45, y: p.y, z: q.z + Math.cos(w) * 1.45 }, v = p.clone?.().set(z.x, z.y, z.z), g = v && G.world?.resolve?.(v, 0.3, 0); if (g && !g.water && Math.abs(g.ground - p.y) < 0.4 && Math.hypot(v.x - z.x, v.z - z.z) < 0.2) G.movePlayer?.(z, w + Math.PI); } }
+    try {
+      if (!flag('metPot')) { await say(S.pot7); flag('metPot', true); } else await say(S.potAgain); own7?.paper(null); go = await say(S.potAsk);
+      if (go === 'go') { G.ahead?.('downwater', true); await hush(); await ui().fade(1, 1.4); act.clear(); music(null); G.audio?.ambience?.('sea+wind'); await say(S.voyage7); await hush(); }
+    } finally { for (const k of ['paper', 'pot', 'parcel']) own7?.[k](null); for (const e of t.entities) if (e.helm && e.kind !== 'trigger') e.helm = false; G.player.human?.setHelm?.(false); t.book.onLine = was; t.book.follow = kept; act.mark('ivo', null); }
+    if (go === 'go') { flag('dsail', true); t.sail('downwater'); }
+  }
   async function plan() {
     four(); const S = FOUR.SCENES, was = t.book.onLine, kept = t.book.follow; t.book.onLine ||= act?.onLine; t.book.follow = true; let go = null;
     try {
@@ -110,19 +139,22 @@ export function crossing(t, { act, region, at, beside, from }) {
     else if (to && to !== 'later') { await hush(); if (G.ui.travel ? await G.ui.travel(to) : true) t.sail(to); }
   }
   return {
-    load, get words() { return BOOK; }, gone: () => (flag('wsail') && !flag('wend')) || (flag('hsail') && !flag('hend')) || (flag('rsail') && !flag('rend')) || (flag('fsail') && !flag('fend')), waits: () => (flag('metCard') && !flag('fsail')) || (flag('metBottle') && !flag('rsail')) || (flag('metLetter') && !flag('wsail')) || (flag('metPlan') && !flag('hsail')), next,
+    cal: () => byGran(3.1, 0.7),
+    load, get words() { return BOOK; }, gone: () => (flag('wsail') && !flag('wend')) || (flag('hsail') && !flag('hend')) || (flag('rsail') && !flag('rend')) || (flag('fsail') && !flag('fend')) || (flag('dsail') && !flag('dend')), waits: () => (flag('metPot') && !flag('dsail')) || (flag('metCard') && !flag('fsail')) || (flag('metBottle') && !flag('rsail')) || (flag('metLetter') && !flag('wsail')) || (flag('metPlan') && !flag('hsail')), next,
     async finch() {
       if (!flag('vend')) return false; await load(); if (!BOOK) return false;
       if (!flag('wsail')) { await letter(); return true; }
       if (further()) { await load4(); if (FOUR && !flag('hsail')) { await plan(); return true; } if (flag('hsail') && !flag('hland')) { t.sail('eye'); return true; } }
       if (north()) { await load5(); if (FIVE && !flag('rsail')) { await bottle(); return true; } }
       if (south()) { await load6(); if (SIX && !flag('fsail')) { await postcard(); return true; } }
+      if (under()) { await load7(); if (SEVEN && !flag('dsail')) { await lobsterpot(); return true; } }
       if (t.book.TALK.finch) await t.chat('finch'); if (region === 'tapersea' && flag('wtell') && !flag('wend')) return true;      // fast asleep, like everybody
-      if ((await say(flag('fend') && SIX ? SIX.EXTRAS.boat6 : flag('rend') && FIVE ? FIVE.EXTRAS.boat5 : (flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
+      if ((await say(flag('dend') && SEVEN ? SEVEN.EXTRAS.boat7 : flag('fend') && SIX ? SIX.EXTRAS.boat6 : flag('rend') && FIVE ? FIVE.EXTRAS.boat5 : (flag('hend') && FOUR ? FOUR : BOOK).EXTRAS.boat)) === 'go') { await hush(); const to = await G.ui.travel?.(); if (to && to !== region) t.sail(to); }      // the captain's own page asks where to
       return true;
     },
     objective() {
       if (!flag('vend')) return null; if (!BOOK) { load(); return null; }
+      if (under()) { if (!SEVEN) { load7(); return null; } return flag('dend') ? t.goal('dhomeEnd', null, {}, SEVEN) : t.goal(flag('dsail') ? 'dhome' : 'dready', at(), {}, SEVEN); }
       if (south()) { if (!SIX) { load6(); return null; } return flag('fend') ? t.goal('fhomeEnd', null, {}, SIX) : t.goal(flag('fsail') ? 'fhome' : 'fready', at(), {}, SIX); }
       if (north()) { if (!FIVE) { load5(); return null; } return flag('rend') ? t.goal('rhomeEnd', null, {}, FIVE) : t.goal(flag('rsail') ? 'rhome' : 'rready', at(), {}, FIVE); }
       if (further()) { if (!FOUR) { load4(); return null; } return flag('hend') ? t.goal('hhomeEnd', null, {}, FOUR) : t.goal(flag('hsail') ? 'hhome' : 'hready', at(), {}, FOUR); }

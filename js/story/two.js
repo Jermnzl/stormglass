@@ -502,9 +502,9 @@ export function harbour(t, people, things) {
   };
   things.lullBell = async () => (flag('odaTold') ? say(LOOKS.lullBell[0].says) : lullBell());
   t.npc('finch', at, { act: () => people.finch(), visible: () => flag('end'), marker: () => (!flag('vsail') || (flag('vend') && !flag('wsail')) || far.next() ? 'story' : null) });
-  t.add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => { const f = at(); return { ...f, x: f.x + 1.7, z: f.z + 1.1 }; }, visible: () => flag('end') && (!flag('vjuno') || flag('vdogDone')), act: async (e) => { e.happy?.(); await say(LOOKS.biscuit[0].says); } });
+  t.add({ id: 'biscuit', kind: 'pet', human: 'biscuit', radius: 2, prompt: 'Pat Biscuit', at: () => { const f = at(); return { ...f, x: f.x + 1.7, z: f.z + 1.1 }; }, visible: () => flag('end') && (!flag('vjuno') || flag('vdogDone') || flag('hsail')), act: async (e) => { e.happy?.(); await say(LOOKS.biscuit[0].says); } });
   return {
-    juno: () => act.marks.juno || ((flag('metFinch') && !flag('vsail')) || far.waits() ? beside() : null), away: far.gone,
+    juno: () => act.marks.juno || ((flag('metFinch') && !flag('vsail')) || far.waits() ? beside() : null), away: far.gone, cal: far.cal,
     objective() {
       if (!flag('vsail')) return t.goal('end', at());                       // chapter one's own last errand: it still says the chapter is done, and now it says where the next one starts
       if (!flag('vend')) return t.goal('vhome', at(), {}, BOOK);

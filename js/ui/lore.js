@@ -14,11 +14,12 @@ export const SHORES = {
   eye: { in: 'in the Eye', to: 'the Eye', chapter: 'Chapter four', words: () => import('../story/script4.js') },
   rime: { in: 'in the Rime', to: 'the Rime', chapter: 'Chapter five', words: () => import('../story/script5.js') },
   everleaf: { in: 'in the Everleaf', to: 'the Everleaf', chapter: 'Chapter six', words: () => import('../story/script6.js') },
+  downwater: { in: 'in the Downwater', to: 'the Downwater', chapter: 'Chapter seven', words: () => import('../story/script7.js') },
 };
 /** Its name as a place on the chart: 'The Vitrine'. */
 export const NAMES = new Proxy({}, { get: (_, id) => REGIONS[id]?.name || SHORES[id]?.to || '' });
 /** The mark that stands for somebody where there is no room for a face. */
-const STAMPS = { finch: 'spyglass', noor: 'ladle', tully: 'board', posy: 'note', rhona: 'lion', brack: 'oars', crispin: 'cart', biscuit: 'bone', ottoline: 'taper', registrar: 'threewicks', hollis: 'snuffer', dorrit: 'kettle', jory: 'wirehook', blott: 'rubberstamp', marnie: 'handnet', silas: 'punt', clerk: 'rubberstamp', finn: 'window', oldfinn: 'window', nan: 'knot', peggy: 'curl', isk: 'kite', edric: 'chisel', tam: 'boat', tansy: 'spoon', odd: 'icepole', tunn: 'crown', sunniva: 'skate', thorold: 'doorman', clemency: 'penny', orrin: 'spyglass', buyer: 'penny', rimer: 'mitten', ivo: 'hammer', bram: 'pencil', burr: 'honeycake', wilda: 'vinehook', mosswell: 'mossyhat', nettie: 'nest', farthing: 'hanky', mab: 'spareglasses', stayer: 'suitcase', underer: 'lamp' };
+const STAMPS = { finch: 'spyglass', noor: 'ladle', tully: 'board', posy: 'note', rhona: 'lion', brack: 'oars', crispin: 'cart', biscuit: 'bone', ottoline: 'taper', registrar: 'threewicks', hollis: 'snuffer', dorrit: 'kettle', jory: 'wirehook', blott: 'rubberstamp', marnie: 'handnet', silas: 'punt', clerk: 'rubberstamp', finn: 'window', oldfinn: 'window', nan: 'knot', peggy: 'curl', isk: 'kite', edric: 'chisel', tam: 'boat', tansy: 'spoon', odd: 'icepole', tunn: 'crown', sunniva: 'skate', thorold: 'doorman', clemency: 'penny', orrin: 'spyglass', buyer: 'penny', rimer: 'mitten', ivo: 'hammer', bram: 'pencil', burr: 'honeycake', wilda: 'vinehook', mosswell: 'mossyhat', nettie: 'nest', farthing: 'hanky', mab: 'spareglasses', stayer: 'suitcase', underer: 'lamp', plimsoll: 'strongtea', pip: 'notebook', haddow: 'chain', crabb: 'clam', ballast: 'pedals', florin: 'unusedwhistle', fathom: 'divehelm', wyn: 'lobsterpot', plumber: 'divebell', coster: 'ticket' };
 export const stampOf = (who) => STAMPS[who] || CAST[who]?.stamp || 'drop';
 /** Every chapter whose words are here, oldest first: { id, title, where, STORY, PEOPLE, WORDS, HOW, STONES, ... } */
 const book = [], put = (id, words) => { if (!book.some((c) => c.id === id)) { book.push({ id, title: SHORES[id].chapter, get where() { return NAMES[id]; }, ...words }); const order = Object.keys(SHORES); book.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); } };
@@ -32,4 +33,4 @@ export async function learn(G) {
   const got = await Promise.all(want.map((id) => (coming[id] ||= SHORES[id].words().then((m) => { put(id, m); return true; }).catch((e) => { delete coming[id]; console.warn('the words of ' + id, e.message); return false; })))); return got.includes(true);
 }
 /** Which land stands: the land says so itself, and one that does not is known by what only it has. It is built before the save has been read, and it is still there for a moment after the boat has left. */
-export const landOf = (G) => { const L = G.world?.layout; return G.world?.region || (L?.KILN ? 'vitrine' : L?.EXCHANGE ? 'tapersea' : L?.ISLANDS ? 'eye' : L?.RINK ? 'rime' : L?.STAY ? 'everleaf' : 'isle'); };
+export const landOf = (G) => { const L = G.world?.layout; return G.world?.region || (L?.KILN ? 'vitrine' : L?.EXCHANGE ? 'tapersea' : L?.ISLANDS ? 'eye' : L?.RINK ? 'rime' : L?.STAY ? 'everleaf' : L?.PLUMB ? 'downwater' : 'isle'); };

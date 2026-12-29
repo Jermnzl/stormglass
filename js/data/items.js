@@ -25,6 +25,8 @@ export const ITEMS = {
   toffee: { name: 'Company Toffee', kind: 'heal', heal: 180, cure: 'all', price: 260, desc: 'From Miss Pound\'s paper bag. It takes all evening to chew, and nobody can feel sorry for themselves meanwhile. Mends 180 vigour and cures any status.' },
   honeycake: { name: 'One More Slice', kind: 'heal', heal: 500, price: 640, desc: 'Auntie Burr\'s honey cake. She has cut it before you have finished saying no. Mends 500 vigour.' },
   amberdrop: { name: 'Amber Drop', kind: 'heal', heal: 320, cure: 'all', price: 480, desc: 'Tree sap and honey, boiled until it stands still. Whatever is wrong stands still too, and then it forgets. Mends 320 vigour and cures any status.' },
+  strongtea: { name: 'Strong Tea', kind: 'uses', full: true, price: 240, desc: 'Stewed since breakfast. The spoon stands up in it by itself. Restores all the uses of every move.' },
+  hotwaterbottle: { name: 'Hot-Water Bottle', kind: 'heal', heal: 9999, cure: 'all', price: 820, desc: 'It has a knitted cover with ears on. Mends everything and cures any status, and nobody has ever given one back.' },
   // held charms: the engine reads `n`
   tidecord: { name: 'Tide Cord', kind: 'charm', price: 220, n: { mend: 1 / 20 }, desc: 'A knotted cord, never quite dry. The holder mends a little each turn.' },
   aspectpin: { name: 'Namesake Pin', kind: 'charm', price: 240, n: { main: 1.15 }, desc: 'Stamped with the holder\'s own rune. Moves of its first aspect hit 15% harder.' },
@@ -53,6 +55,10 @@ export const ITEMS = {
   pressedleaf: { name: 'Pressed Leaf', kind: 'charm', price: 360, n: { up: { might: 1, focus: 1 } }, desc: 'Somebody said thank you to it. When the holder falls, whoever comes out next remembers that, and its might and focus rise.' },
   mossyhat: { name: 'Mossy Hat', kind: 'charm', price: 360, n: { step: 0.04, max: 5 }, desc: 'It has been in the same battle for nine years. For every turn the holder has been out there, whatever hits it does a little less, a fifth less at most.' },
   vinehook: { name: 'Vine Hook', kind: 'charm', price: 360, n: { soft: 0.6 }, desc: 'Wilda has eleven, and uses them for everything. In the first turn after the holder comes out, whatever hits it does two fifths less.' },
+  // chapter seven's
+  sparemitten: { name: 'Spare Mitten', kind: 'charm', price: 380, n: { heal: 1 / 6 }, desc: 'There was only ever one of it. When the holder steps back, it mends a sixth of its vigour and any status comes off.' },
+  unusedwhistle: { name: 'Unused Whistle', kind: 'charm', price: 380, n: { first: 1 }, desc: 'For calling somebody. Nobody ever has. The holder\'s support moves go before everybody else\'s ordinary moves.' },
+  barnacle: { name: 'Stubborn Barnacle', kind: 'charm', price: 380, n: { at: 0.5, boost: 1.2 }, desc: 'The worse it gets, the harder it holds on. Below half its vigour, the holder hits a fifth harder.' },
 };
 
 export const CHARM_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'charm');
@@ -61,7 +67,7 @@ export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime', 'vesp
 /** What Mother Oda hands over with the first omen. Battle balance assumes this. */
 export const STARTER_BAG = { chime: 8, salve: 3 };
 
-/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. In Stay, Auntie Burr sells what heals over the tea table, and in Underleaf Mab Toadflax has everything else, second-hand. (Bett's stock is in js/story/index.js.) */
+/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. In Stay, Auntie Burr sells what heals over the tea table, and in Underleaf Mab Toadflax has everything else, second-hand. In Plumb, Mrs. Plimsoll sells what heals over the buckets, and in Sunk Cost everything else is under HELP YOURSELF. (Bett's stock is in js/story/index.js.) */
 export const STALLS = {
   crispin: ['brasschime', 'noonchime', 'strongsalve', 'cisternmud', 'wetscarf', 'wakebell', 'honeycomb', 'kitestring', 'leadsinker', 'pocketglass', 'burninglens'],
   noor: ['strongsalve', 'cisternmud', 'wetscarf', 'wakebell'],
@@ -72,6 +78,8 @@ export const STALLS = {
   nan: ['cisternmud', 'sleeplesstea', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vesperchime', 'candleend', 'hummingshell', 'waxseal', 'eeltooth'],
   burr: ['pocketpotato', 'honeycake', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb'],
   mab: ['vesperchime', 'pocketpotato', 'amberdrop', 'nansknot', 'wetscarf', 'wakebell', 'honeycomb', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone'],
+  plimsoll: ['strongtea', 'hotwaterbottle', 'nansknot', 'wetscarf', 'wakebell'],
+  helpyourself: ['vesperchime', 'honeycake', 'hotwaterbottle', 'strongtea', 'nansknot', 'wetscarf', 'wakebell', 'unusedwhistle', 'sparemitten', 'barnacle', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone', 'burninglens'],
 };
 
 /** What is found, won and given in the later chapters, so that the story and the walks in tests/ hand out the same things. chests: one row a chest, in the order of the land's own list.
@@ -96,6 +104,12 @@ export const FINDS = {
     chests: [{ items: { pocketpotato: 2 } }, { items: { nansknot: 1, amberdrop: 1 } }, { salt: 620 }, { items: { vesperchime: 5 } }, { items: { amberdrop: 2 } }, { salt: 680, items: { honeycomb: 1 } }, { items: { eeltooth: 1, honeycake: 1 } }, { items: { nansknot: 2, honeycake: 1 } }],
     shards: [[4, 'vesperchime', 5], [8, 'honeycake', 2], [12, 'mossyhat', 1]], stones: ['pressedleaf', 1], burr: ['honeycake', 1], juno: ['amberdrop', 2],
     guests: ['honeycake', 2], lost: ['amberdrop', 3], bridge: ['vinehook', 1], swing: ['gullfeather', 1], caps: ['vesperchime', 5], marks: ['honeycake', 2], song: ['hummingshell', 1], seed: ['nansknot', 2], nettie: ['aspectpin', 1], leaves: ['lastwick', 1],
+  },
+  // plimsoll: what she gives you with the first cup. The ten from `leaks` on are the side quests
+  seven: {
+    chests: [{ items: { honeycake: 1, strongtea: 1 } }, { items: { nansknot: 1, wetscarf: 2 } }, { salt: 700 }, { items: { vesperchime: 5 } }, { items: { hotwaterbottle: 1 } }, { salt: 760, items: { strongtea: 1 } }, { items: { gullfeather: 1, honeycake: 1 } }, { items: { nansknot: 2, hotwaterbottle: 1 } }],
+    shards: [[4, 'vesperchime', 5], [8, 'hotwaterbottle', 2], [12, 'barnacle', 1]], stones: ['sparemitten', 1], plimsoll: ['strongtea', 1], juno: ['hotwaterbottle', 1],
+    leaks: ['hotwaterbottle', 2], boot: ['unusedwhistle', 1], sparks: ['candleend', 1], pots: ['vesperchime', 6], dline: ['kitestring', 1], tables: ['vinehook', 1], code: ['aspectpin', 1], rota: ['strongtea', 3], letters: ['honeycake', 3], florin: ['lastwick', 1],
   },
 };
 /** What Honest Penny & Co. pay for what you had for breakfast. */

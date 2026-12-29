@@ -15,7 +15,7 @@ const KEEP = { clasp: 'LR', cane: 'LR', heavy: 'L', still: 'L', well: 'R', seate
 const FREE = { hip: 'L', cane: 'L', well: 'L', seated: 'L2', captain: 'L', flourish: 'L', notes: '', mend: '', load: '', taper: 'L', drowse: 'L', punt: '', worn: 'L', ledger: '', string: 'L', statue: '', knots: 'R', aloft: 'R', pole: 'L', rocker: 'L2', glider: 'L', prentice: 'R', hatter: 'R' };
 
 export function evening(k) {
-  const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, clasped, place, breathe, posture, stance, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
+  const { r, st, d, size, belt, thigh, POSE, SAY, THROW, add, arm, hand, stand, glance, habit, ebb, rest, on, hang, clear, clasped, place, breathe, posture, stance, carry, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
   const eyes = (v) => { if (r.face) r.face.lid = Math.max(r.face.lid, v); };
   Object.assign(POSE, {
     /** Ottoline: straight as her own candle. The pole feels the floor ahead of her; what she turns to you is an ear. */
@@ -130,7 +130,7 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
   };
   const paperHands = (b, w, u) => { if (both) for (const q of LR) { rest(q + '2', w * u, 'body', [0.055 * size, 0.66 * d.H, 0.2 * d.H], [0.9, -0.5, -0.25], [-0.5, 0.5, 0.7], [0.15, 0.6, -0.78], 0.04); curlTo(b, q, u * w, 0.42); } };
   // what is in the hands: r.held (js/story/gestures.js, 'give:envelope'), or the letter itself, between both hands or in one, its face to the face over it
-  { const made = {}, a = V(), e = V(), paint = (c) => toon(c, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.3 }), box = (c, w, h, z, m = new THREE.Group()) => { m.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, z), paint(c))); return m; }, wood = (y, r0, r1, h, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 10), paint(0x8a5a3a)); q.position.y = y; m.add(q); }, MAKE = {
+  { const made = {}, a = V(), e = V(), e2 = V(), e3 = V(), LIE = new THREE.Matrix4(), LEAN = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.45), paint = (c) => toon(c, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.3 }), box = (c, w, h, z, m = new THREE.Group()) => { m.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, z), paint(c))); return m; }, wood = (y, r0, r1, h, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 10), paint(0x8a5a3a)); q.position.y = y; m.add(q); }, MAKE = {
     letter() { const g = new THREE.PlaneGeometry(0.17, 0.23, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (Math.floor(i / 2) % 2) * 0.012); g.computeVertexNormals(); return new THREE.Mesh(g, paint(0xf4efe2)); },
     envelope() { const m = box(0x9aa3ad, 0.22, 0.145, 0.012), s = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.012, 12).rotateX(Math.PI / 2), paint(0xb8403a)); s.position.z = 0.01; m.add(s); return m; }, ticket: () => box(0xf4e6bd, 0.15, 0.08, 0.006),
     stamp() { const m = box(0x3a3038, 0.09, 0.03, 0.07); wood(0.06, 0.014, 0.02, 0.1, m); wood(0.12, 0.026, 0.022, 0.04, m); return m; },
@@ -138,7 +138,10 @@ arm(b, w, 'R', -0.2, clear() + 0.02, 0.92, -0.42, 0.1); hand(b, w, 'R', f, f * 0
   r.after.push((n) => {
     const read = /letter$|holding$|reach$/.test(n), k = read ? r.held || 'letter' : /give$|point$/.test(n) ? r.held : null; for (const q in made) made[q].visible = q === k; if (!k || !MAKE[k]) return; const m = (made[k] ||= r.root.add(MAKE[k]()) && r.root.children.at(-1)), pair = read && both, on = /reach$/.test(n) ? sm(1.05, 1.4, r.cur.t) : sm(0.1, 0.4, r.cur.t), q = /point$/.test(n) && both ? 'R' : one;
     r.root.updateWorldMatrix(true, false); r.bones['hand' + (pair ? 'L' : q)].getWorldPosition(a); if (pair) { r.bones.handR.getWorldPosition(e); a.add(e).multiplyScalar(0.5); } r.bones.head.getWorldPosition(e); e.y -= 0.16; m.position.copy(r.root.worldToLocal(a)); m.scale.setScalar(on || 0.001);
-    if (read) { m.position.y += 0.09 * size; m.position.z += 0.045 * size; m.lookAt(e); } else if (k === 'stamp') { m.position.z += 0.1 * size; m.rotation.set(-1.45, 0, 0); } else { m.position.y += 0.07 * size; m.position.z += 0.09 * size; m.rotation.set(-0.35, 0, 0); }
+    if (read) { m.position.y += 0.09 * size; m.position.z += 0.045 * size; m.lookAt(e); } else if (k === 'stamp') { const s = SIDE[q], B = r.bones.body; carry(r.bones['hand' + q], B, a.set(-s * 0.034, -0.05, -0.1).multiplyScalar(d.hand), _q); m.position.copy(a.applyQuaternion(B.quaternion).add(B.position)); m.quaternion.setFromEuler(E.set(Math.PI / 2, 0, 0)).premultiply(_q).premultiply(B.quaternion); } else { // its lower edge in the palm, under the thumb, the rest of it leaning up towards whoever is to have it
+      const s = SIDE[q], half = k === 'ticket' ? 0.04 : 0.0725, B = r.bones.body; carry(r.bones['hand' + q], B, a.set(-s * (0.02 * d.hand + 0.43 * half), -0.04 * d.hand - 0.9 * half, 0), _q); a.applyQuaternion(B.quaternion).add(B.position); m.position.copy(a);
+      m.quaternion.setFromRotationMatrix(LIE.makeBasis(e.set(0, 0, -s), e2.set(0, -1, 0), e3.set(-s, 0, 0))).multiply(LEAN).premultiply(_q).premultiply(B.quaternion); r.bones['thumb' + q].rotation.y -= s * 0.5 * on;
+    }
   }); }
   for (const [n, f] of Object.entries(small)) for (const [pre, under] of [['', 'idle'], ['sit', 'sit'], ['chair', 'chair']]) r.clip(pre + n, (b, t, c, w) => { r.anims[under](b, t, c, w); f(b, t, w); }, Infinity);
   r.clip('sleep', (b, t, _k, w) => { const n = 0.55 * sm(0.3, 1.3, t) - 0.42 * sm(1.42, 1.62, t) + 0.87 * sm(2.1, 3.7, t), u = sm(2.1, 4.2, t); off(Math.max(u, sm(0.3, 1.3, t) * (1 - sm(1.42, 1.6, t)) * 0.8)); r.slack = 0.9 * u; stance(b, t, w); loose(b, w, u); droop(b, t, w, n); });

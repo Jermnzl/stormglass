@@ -67,14 +67,14 @@ export class HumanRig extends Rig {
     super({ id, height: d.H, radius: 0.34, durs: { idle: 3.2, walk: 0.86, run: 0.63 * Math.min(1, Math.sqrt(d.H / 1.6)) /* short legs go round faster */, jump: Infinity, fall: Infinity, glide: Infinity, talk: Infinity, sit: Infinity, ride: Infinity, rideair: Infinity, rideglide: Infinity, hook: Infinity, kite: Infinity, sleep: Infinity, sleeplean: Infinity, sleepsit: Infinity, cell: Infinity, chair: Infinity, statue: Infinity, skate: Infinity, sledge: Infinity, sledgeair: Infinity, defeat: Infinity, command: 1.0, cheer: 1.5, ring: 1.9 } });
     Object.assign(this, { d, style, quality, abs: {}, tilt: { body: 0 }, chains: [], flow: 0, lift: 0, turn: 0, blow: 0 /* wind across the body: leans hair and cloth, never the feet */, lastYaw: null, plant: 1, air: 0, cloakOn: false, cloakK: 0, boardOn: false, boardK: 0, skateOn: false, skateK: 0, sledgeOn: false, sledgeK: 0, kiteOn: false, kiteK: 0, hookOn: false, hookK: 0, hookSpeed: null /* metres a second along the wire; null: worked out from how the root moves */, hookY: hookHeight(d) /* how far the wire runs above the root of somebody hanging from it */, awake: 1 /* 0: asleep, no small habits, no looking about */, slack: 0 /* knees giving way */, lean: 0 /* on a board: -1 leaning right .. 1 left, the way the turn goes */, asked: 'idle', look: V(), lookW: 0, lookTarget: null, hop: 0, gait: '', gaitT: 9, bank: 0, surge: 0, squash: 0, squashV: 0, step: 0, thud: 0, thudV: 0, cut: false, cutNow: false, fresh: false, lead: 'L', running: 0, give: 12, was: 'idle', wasDt: 1 / 60, after: [] /* fn(clip, dt): things that follow the finished pose, such as what a hand holds */ });
     /** Hands asked to rest somewhere: w how much, on which bone, where in the bind pose, and which way elbow, fingers and thumb point. L2 and R2 go on top: a gesture made from the resting pose. */
-    this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, self: false };
+    this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, out: 0.016, self: false };
     this.abs.body = V(); const A = d.arm * Math.PI / 180, c30 = C(A), s30 = S(A);
     this.joint('hips', 'body', 0, d.hipY + 0.03, 0); this.joint('spine', 'hips', 0, d.waistY, 0); this.joint('chest', 'spine', 0, d.chestY, -0.005);
     this.joint('neck', 'chest', 0, d.neckY - 0.01, -0.012 + d.headZ * 0.5); this.joint('head', 'neck', 0, d.chin + 0.02, d.headZ - 0.01);
     for (const [q, s] of [['L', 1], ['R', -1]]) {
       const a = V(s * d.shX, d.shY, -0.008), e = V(a.x + s * s30 * d.up, a.y - c30 * d.up, a.z), h = V(e.x + s * s30 * d.fo, e.y - c30 * d.fo, a.z), T = s * A;
       this.joint('sh' + q, 'chest', s * 0.035, d.shY + 0.015, -0.01); this.joint('arm' + q, 'sh' + q, a.x, a.y, a.z, T); this.joint('fore' + q, 'arm' + q, e.x, e.y, e.z, T); this.joint('hand' + q, 'fore' + q, h.x, h.y, h.z, T); this.joint('elb' + q, 'arm' + q, e.x, e.y, e.z, T);
-      const k = V(h.x + s * s30 * 0.074 * d.hand, h.y - c30 * 0.074 * d.hand, h.z); this.joint('curl' + q, 'hand' + q, k.x, k.y, k.z, T); this.joint('point' + q, 'hand' + q, k.x, k.y, k.z, T); const t = V(-s * 0.006, -0.012, 0.028).multiplyScalar(d.hand); this.joint('thumb' + q, 'hand' + q, h.x + t.x * c30 - t.y * -s * s30, h.y + t.y * c30 + t.x * s * s30, h.z + t.z, T);
+      const k = V(h.x + s * s30 * 0.074 * d.hand, h.y - c30 * 0.074 * d.hand, h.z); this.joint('curl' + q, 'hand' + q, k.x, k.y, k.z, T); this.joint('point' + q, 'hand' + q, k.x, k.y, k.z, T); const m = V(k.x + s * s30 * 0.031 * d.hand, k.y - c30 * 0.031 * d.hand, k.z); for (const n of ['curl', 'point']) this.joint(n + q + '2', n + q, m.x, m.y, m.z, T); const t = V(-s * 0.006, -0.012, 0.028).multiplyScalar(d.hand); this.joint('thumb' + q, 'hand' + q, h.x + t.x * c30 - t.y * -s * s30, h.y + t.y * c30 + t.x * s * s30, h.z + t.z, T);
       this.joint('leg' + q, 'hips', s * d.hipX, d.hipY, 0); this.joint('shin' + q, 'leg' + q, s * d.hipX * 1.02, d.kneeY, 0.004); this.joint('foot' + q, 'shin' + q, s * d.hipX * 1.04, d.ankY, -0.008);
       this.anchor('hand' + q, 'hand' + q, 0, -0.08, 0.01);
     }
@@ -175,7 +175,18 @@ export class HumanRig extends Rig {
       b.cloak.scale.set(s, 0.35 + 0.65 * s, 0.4 + 0.6 * s);
       const flap = wave(t, 1.1) * 0.06 + wave(t, 6.3) * 0.018, fold = (1 - o) * 1.3; b.ckL.rotation.y += fold + flap; b.ckR.rotation.y -= fold + flap; b.ckL2.rotation.y += fold * 0.6 + flap * 1.6; b.ckR2.rotation.y -= fold * 0.6 + flap * 1.6; b.ckT.rotation.x += wave(t, 1.7, 1) * 0.09;
     }
-    this._hands(); this._ease(this.limbs, dt); this._elbows(); if (this.mend) this._mend(n); for (const f of this.after) f(n, dt);
+    this._hands(); this._ease(this.limbs, dt); this._elbows(); if (this.mend) this._mend(n); for (const f of this.after) f(n, dt); if (this.inhand) this._grasp(); this._fingers();
+  }
+  /** Clips fold a finger as one piece. Here the fold is shared out between its two joints, so that a closed hand goes round what it holds. */
+  _fingers() { const b = this.bones; for (const q of LR) for (const n of ['curl', 'point']) { const o = b[n + q], a = 2 * Math.atan2(o.quaternion.z, o.quaternion.w); o.rotation.set(0, 0, a * 0.74); b[n + q + '2'].rotation.set(0, 0, a * 0.95); } }
+  /** Something of the story's in a hand, until grasp(null). how: 'fist' it stands in the closed hand and comes out past the thumb (a key, a stick), 'palm' it rests on the open hand, upright, 'hang' it hangs from the closed fingers, upright.
+   *  at: where its origin goes, in metres for a hand of the usual size: out of the palm, along the fingers, toward the thumb. turn: about its own upright, tilt: over, away from the wrist. */
+  grasp(o, { q = 'R', how = 'fist', at = [0.036, 0.05, 0], turn = 0, tilt = 0 } = {}) { this.inhand?.o.removeFromParent(); this.inhand = o ? { o, q, how, at, turn, tilt } : null; if (o) { o.visible = true; this.root.add(o); } }
+  _grasp() {
+    const { o, q, how, at, turn, tilt } = this.inhand; if (!o.visible || o.parent !== this.root) { this.inhand = null; return; } const b = this.bones, s = SIDE[q], k = this.d.hand, c = how === 'palm' ? 0.2 : 0.95, w = WRAP[q], tk = sm(0.45, 0.9, c); b['thumb' + q].rotation.set(w.x * tk, w.y * tk, w.z * tk);
+    for (const n of ['curl', 'point']) b[n + q].rotation.set(0, 0, -s * c * 2.05);
+    carry(b['hand' + q], b.body, _to.set(-s * at[0] * k, -at[1] * k, at[2] * k), _q1); if (how === 'fist') o.quaternion.copy(_q1).multiply(_q2.setFromEuler(_e.set(Math.PI / 2 + tilt, 0, 0))).multiply(_q2.setFromAxisAngle(Y1, turn)).premultiply(b.body.quaternion); else o.quaternion.setFromEuler(_e.set(tilt, b.body.rotation.y + turn, 0, 'YXZ'));
+    o.position.copy(_to).applyQuaternion(b.body.quaternion).add(b.body.position);
   }
   /** When the clip changes, go on from the pose on screen, keep a little of its movement, and let the difference die away. */
   _ease(list, dt) {
@@ -200,7 +211,7 @@ export class HumanRig extends Rig {
       const h = this.hold[key], q = key[0], on = b[h.on]; if (h.w < 1e-3 || !on) { h.side.set(0, 0, 0); continue; } const s = SIDE[q], arm = b['arm' + q], fore = b['fore' + q], hand = b['hand' + q];
       carry(on, b.body, _to.copy(h.at).sub(this.abs[h.on]), _q1); carry(b['sh' + q], b.body, _from.copy(arm.position), _q2);
       aim(_q3, _u.copy(h.fingers).applyQuaternion(_q1), _w.copy(h.thumb).applyQuaternion(_q1)); // where the hand itself must face
-      _to.sub(_u.set(-s * 0.016 * d.hand, -h.palm * d.hand, 0).applyQuaternion(_q3)); _w.copy(h.elbow).applyQuaternion(_q2);
+      _to.sub(_u.set(-s * h.out * d.hand, -h.palm * d.hand, 0).applyQuaternion(_q3)); _w.copy(h.elbow).applyQuaternion(_q2);
       const bend = twoBone(_from, _to, d.up, d.fo, _w, _u, _v, 0.07, h.side); aim(_q4, _u, _v.negate()); // the forearm folds away from the elbow's side
       _q.copy(_q2).invert().multiply(_q4); arm.quaternion.slerp(_q, h.w);
       _q4.multiply(_q.setFromAxisAngle(X1, -bend)); _q2.copy(_q4).invert().multiply(_q3); let tw = 2 * Math.atan2(_q2.y, _q2.w); if (tw > Math.PI) tw -= PI2; if (tw < -Math.PI) tw += PI2;
@@ -257,9 +268,9 @@ export class HumanRig extends Rig {
   dispose() { this.face?.dispose(); this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); super.dispose(); }
 }
 /** How far a thumb turns to lie across the fingers of its fist. */
-const WRAP = {}; for (const q of LR) { const s = SIDE[q]; WRAP[q] = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(-s * 0.018, -0.061, 0.0155).normalize(), V(-s * 0.03, -0.034, -0.046).normalize())); }
+const WRAP = {}; for (const q of LR) { const s = SIDE[q]; WRAP[q] = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(-s * 0.018, -0.061, 0.0155).normalize(), V(-s * 0.05, -0.036, -0.022).normalize())); }
 const GIRTH = new Map(), BODY = /^(hips|spine|chest|coat|leg[LR])$/, LEG = /^(leg|shin)[LR]$/;
-const _q = Q(), _q1 = Q(), _q2 = Q(), _q3 = Q(), _q4 = Q(), _to = V(), _from = V(), _u = V(), _v = V(), _w = V();
+const _e = new THREE.Euler(), _q = Q(), _q1 = Q(), _q2 = Q(), _q3 = Q(), _q4 = Q(), _to = V(), _from = V(), _u = V(), _v = V(), _w = V();
 
 /** Storm-cloak: a manta of oilskin on brass battens. Built upright at the back; the glide pose tips it flat. */
 function buildCloak(rig) {
@@ -283,7 +294,7 @@ function buildCloak(rig) {
 function buildBell(rig) {
   const g = new THREE.Group(), pts = [[0.012, 0.0], [0.034, -0.014], [0.046, -0.07], [0.072, -0.108], [0.05, -0.095]].reverse().map((p) => new THREE.Vector2(...p));
   const m = rig.mesh('handR', [{ geo: new THREE.LatheGeometry(pts, 8), color: PAL.glass }, { geo: new THREE.CylinderGeometry(0.012, 0.014, 0.1, 5, 1, true), color: PAL.brass, matrix: at(0, 0.045, 0) }, { geo: new THREE.SphereGeometry(0.017, 4, 3), color: PAL.brass, matrix: at(0, -0.112, 0) }], { side: THREE.DoubleSide, emissive: 0x2a8f86 });
-  rig.mats.pop(); m.material.emissiveIntensity = 0.5; rig.bones.handR.add(g); g.add(m); g.position.set(0.02, -0.07 * rig.d.hand, 0.014); g.rotation.set(-Math.PI / 2 - 0.25, 0, 0); return g;
+  rig.mats.pop(); m.material.emissiveIntensity = 0.5; rig.bones.handR.add(g); g.add(m); g.position.set(0.035, -0.05 * rig.d.hand, 0.048); g.rotation.set(-Math.PI / 2 - 0.1, 0, 0); return g;
 }
 /** Hask's work: a hank of tarred line with a cork in the left hand, a bone needle in the right, the strand between them.
  *  The two helper bones follow the palms; points shared between them hang on the way from one hand to the other. */
@@ -303,7 +314,7 @@ function clips(r) {
   /** Arm by angles: x swing (back +), out from straight down, elbow bend, yaw of the whole arm about the upright (inward -), roll of the forearm (palm up +). */
   const arm = (b, w, q, x, out = 0.12, bend = 0.25, yaw = 0, roll = 0) => { const s = SIDE[q]; add(b['arm' + q], x * w, s * yaw * w, s * (out - A) * w); add(b['fore' + q], -bend * w, s * roll * w); };
   /** Fingers fold from 0 (flat) through 0.3 (at rest) to 1 (fist). Wrist: x toward the little finger, z toward the back of the hand. */
-  const hand = (b, w, q, curl = 0.3, point = curl, x = 0, z = 0) => { const s = SIDE[q], tk = sm(0.45, 0.9, curl) * w; add(b['thumb' + q], WRAP[q].x * tk, WRAP[q].y * tk, WRAP[q].z * tk); for (const [n, c] of [['curl', curl], ['point', point]]) { const o = b[n + q], k = sm(0.5, 1, c) * w; o.rotation.z -= s * c * 2.05 * w; o.scale.y -= 0.34 * k; o.scale.x += 0.25 * k; o.position.y += 0.011 * d.hand * k; o.position.x -= s * 0.005 * d.hand * k; } add(b['hand' + q], x * w, 0, s * z * w); };
+  const hand = (b, w, q, curl = 0.3, point = curl, x = 0, z = 0) => { const s = SIDE[q], tk = sm(0.45, 0.9, curl) * w; add(b['thumb' + q], WRAP[q].x * tk, WRAP[q].y * tk, WRAP[q].z * tk); for (const [n, c] of [['curl', curl], ['point', point]]) { b[n + q].rotation.z -= s * c * 2.05 * w; } add(b['hand' + q], x * w, 0, s * z * w); };
   const leg = (b, w, q, x, knee = 0, foot = 0, out = 0, yaw = 0) => { const s = SIDE[q]; add(b['leg' + q], x * w, s * yaw * w, s * out * w); add(b['shin' + q], knee * w); add(b['foot' + q], foot * w); };
   const breathe = (b, t, w, a = 1) => { const q = wave(t, 0.27) * a * w; add(b.spine, -0.006 * q); add(b.chest, -0.02 * q); b.chest.scale.z += 0.014 * q; b.shL.position.y += 0.005 * q; b.shR.position.y += 0.005 * q; add(b.head, 0.018 * wave(t, 0.27, -0.6) * a * w); };
   const posture = (b, w) => { add(b.spine, (st.slump || 0) * w); add(b.chest, (st.slump || 0) * 0.8 * w); add(b.neck, -(st.slump || 0) * 0.7 * w); add(b.head, (-(st.slump || 0) * 0.7 + (st.nod || 0)) * w); };
@@ -340,7 +351,8 @@ function clips(r) {
   const hang = (b, w, q, x = 0, bend = 0.3, o = 0, curl = 0.32) => { arm(b, w, q, 0.07 + x, clear() + o + 0.25 * r.thud, bend + 0.35 * r.thud, -0.12, -0.35); hand(b, w, q, curl, curl * 0.7, 0, 0.04); };
   /** Rest a palm on a spot. p from on() or [x, y, z] in the bind pose; elbow, fingers and thumb are directions; x always means away from the middle. */
   const spot = [0, 0, 0], on = (q, y, az, gap = 0) => { const a = az * SIDE[q], R = Math.max(r.girth(y, a - 0.2), r.girth(y, a), r.girth(y, a + 0.2)) + gap; spot[0] = S(az) * R; spot[1] = y; spot[2] = C(az) * R; return spot; };
-  const rest = (q, w, bone, p, elbow, fingers, thumb, palm = 0.055) => { const h = r.hold[q], s = SIDE[q[0]]; h.w = w; h.self = false; h.on = bone; h.palm = palm; h.at.set(p[0] * s, p[1], p[2]); h.elbow.set(elbow[0] * s, elbow[1], elbow[2]); h.fingers.set(fingers[0] * s, fingers[1], fingers[2]); h.thumb.set(thumb[0] * s, thumb[1], thumb[2]); };
+  // r.hold[q].out: how far from the palm the spot is: 0.016 for something touched, 0.034 for a bar or a rope inside the closed hand
+  const rest = (q, w, bone, p, elbow, fingers, thumb, palm = 0.055) => { const h = r.hold[q], s = SIDE[q[0]]; h.w = w; h.self = false; h.on = bone; h.palm = palm; h.out = 0.016; h.at.set(p[0] * s, p[1], p[2]); h.elbow.set(elbow[0] * s, elbow[1], elbow[2]); h.fingers.set(fingers[0] * s, fingers[1], fingers[2]); h.thumb.set(thumb[0] * s, thumb[1], thumb[2]); };
   /** A hand behind the back at height y. u: 0 at the side of the waist .. 1 all the way round, so it goes round the body and never through it. fall: how steeply the fingers point down. */
   const behind = (b, w, q, u, y, gap, fall = 0.25) => {
     const az = lerp(1.65, 3.14, u), R = Math.max(r.girth(y, 3.14), r.girth(y, 1.7)) + lerp(0.075, gap, u); arm(b, w, q, 0.07, clear() + 0.04, 0.45, -0.12, -0.35); if (u < 0.01) return; spot[0] = S(az) * R + 0.012 * u; spot[1] = y; spot[2] = C(az) * R;

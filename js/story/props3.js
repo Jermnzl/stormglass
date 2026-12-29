@@ -106,7 +106,7 @@ export function createTea(G) {
     entry(p, name) { if (p && !line && typeof document !== 'undefined') G.scene?.add(line = entry(name)); if (line) { line.visible = !!p; if (p) { line.position.set(p.x, p.y, p.z); line.rotation.set(p.rx || 0, p.ry || 0, 0, 'YXZ'); } } },
     bucket(p) { if (p && !can) G.scene?.add(can = pail()); if (can) { can.visible = !!p; if (p) can.position.set(p.x, p.y, p.z); } },
     /** In somebody's right hand; null: put away. */
-    key(bones) { if (bones?.handR && !key) key = iron(); if (!key) return; key.removeFromParent(); if (bones?.handR) { bones.handR.add(key); key.position.set(0, -0.09, 0.05); key.rotation.set(0.5, 0, 0); } },
+    key(rig) { if (rig?.grasp) rig.grasp(key ||= iron(), { at: [0.03, 0.05, 0.01] }); else if (key) key.visible = false; },
     fleet(at, k = 0) { if (at && !all) G.scene?.add(all = ships()); if (all) { all.visible = !!at; if (at) all.position.set(at.x, 0, at.z - 22 * k); } },
     boat(at, secs = 0) { if (at && !one) G.scene?.add(one = dinghy()); if (one) { one.visible = !!at; if (at) { const a = Math.atan2(at.to.x - at.x, at.to.z - at.z), d = secs * 1.15; one.position.set(at.x + Math.sin(a) * d, 0.02 + Math.sin(secs * 1.3) * 0.05, at.z + Math.cos(a) * d); one.rotation.set(Math.sin(secs * 1.1) * 0.03, a, Math.sin(secs * 1.7) * 0.05); } } },
     sheet(at) { if (at && !page && typeof document !== 'undefined') G.scene?.add(page = rubbing()); if (page) { page.visible = !!at; if (at) { page.position.set(at.x, at.y, at.z); page.rotation.set(-0.16, at.ry || 0, 0, 'YXZ'); } } },

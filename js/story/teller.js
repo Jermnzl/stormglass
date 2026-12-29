@@ -214,7 +214,7 @@ export function createTeller(G, book) {
     const { at, face, ...rest } = e;
     const out = { radius: 2.2, prompt: 'Look', marker: null, visible: () => true, done: () => false, ...rest }, live = Object.getOwnPropertyDescriptor(e, 'omen'); if (live?.get) Object.defineProperty(out, 'omen', live);      // whoever it is by now
     // where things stand changes only when the story does, so work it out once per change instead of forty times a frame
-    let p = null, seen = -1; Object.defineProperty(out, 'pos', { enumerable: true, get() { if (seen !== rev) { seen = rev; p = at(); } return p; } });
+    let p = null, seen = -1; Object.defineProperty(out, 'pos', { enumerable: true, get() { if (seen !== rev) { seen = rev; p = out.put || at(); } return p; } });      // put: a scene has set it down somewhere else for a moment
     Object.defineProperty(out, 'yaw', { enumerable: true, get() {
       const f = typeof face === 'function' ? face() : null, p = out.pos; return f && p ? Math.atan2(f.x - p.x, f.z - p.z) : (typeof face === 'number' ? face : 0);
     } });

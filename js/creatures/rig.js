@@ -11,7 +11,7 @@ export const bump = (k, a, p, b) => (k <= a || k >= b ? 0 : k < p ? ease((k - a)
 export const ramp01 = (k, a, b) => ease(Math.min(1, Math.max(0, (k - a) / (b - a))));
 
 const DUR = { idle: 2.4, walk: 0.8, run: 0.5, attack: 0.75, energy: 1.1, hurt: 0.5, faint: 1.2, happy: 1.2, appear: 0.9, sleep: 3 };
-const LOOP = new Set(['idle', 'walk', 'run', 'sleep', 'hover']);
+const LOOP = new Set(['idle', 'walk', 'run', 'sleep', 'hover', 'bow']);
 
 export class Rig {
   /** o: { id, height, radius, durs? } */

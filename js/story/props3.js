@@ -37,9 +37,10 @@ const pail = () => solid([{ geo: cyl(0.15, 0.19, 0.4, 16), color: 0x6d7f8c, matr
 
 /** Thirty-one ships: a dark hull, a grey sail and a lantern each, all of them one mesh, and their lanterns one handful of points. */
 function ships() {
+  const sail = (h, w) => { const g = new THREE.BufferGeometry(), P = [[0, 0, 0], [0, 0, w], [0, h, 0]]; g.setAttribute('position', new THREE.Float32BufferAttribute([P[0], P[1], P[2], P[0], P[2], P[1]].flat(), 3)); g.setIndex([0, 1, 2, 3, 4, 5]); g.computeVertexNormals(); return g; };
   const g = new THREE.Group(), parts = [], lamps = [], rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(31);
   for (let i = 0; i < 31; i++) { const a = -0.9 + 1.8 * ((i * 0.618034) % 1), d = 8 + (i % 6) * 13 + rnd() * 9, x = Math.sin(a) * d * 1.15, z = Math.cos(a) * d, k = 0.8 + rnd() * 0.7, ry = Math.PI + a * 0.5 + (rnd() - 0.5) * 0.5;
-    parts.push({ geo: box(1.1, 0.7, 3.6), color: 0x232838, matrix: xf(x, 0.3, z, 0, ry, 0, k) }, { geo: new THREE.ConeGeometry(0.55, 1.2, 4), color: 0x232838, matrix: xf(x + Math.sin(ry) * 2.2 * k, 0.32 * k, z + Math.cos(ry) * 2.2 * k, Math.PI / 2, 0, -ry, k) }, { geo: cyl(0.06, 0.08, 4.2, 5), color: 0x2c3040, matrix: xf(x, 2.4 * k, z, 0, 0, 0, k) }, { geo: box(0.05, 2.5, 1.9), color: 0x6c7488, matrix: xf(x, 2.6 * k, z, 0, ry + 0.5, 0, k) }); lamps.push(x, 1.35 * k, z); }
+    parts.push({ geo: box(1.1, 0.7, 3.6), color: 0x232838, matrix: xf(x, 0.3, z, 0, ry, 0, k) }, { geo: new THREE.ConeGeometry(0.55, 1.2, 4), color: 0x232838, matrix: xf(x + Math.sin(ry) * 2.2 * k, 0.32 * k, z + Math.cos(ry) * 2.2 * k, Math.PI / 2, 0, -ry, k) }, { geo: cyl(0.06, 0.08, 4.2, 5), color: 0x2c3040, matrix: xf(x, 2.4 * k, z, 0, 0, 0, k) }, { geo: sail(2.7, 1.9), color: 0xd9c7a0, matrix: xf(x, 1.25 * k, z, 0, ry + 0.5, 0, k) }, { geo: sail(1.8, -1.5), color: 0xc4b08c, matrix: xf(x, 1.25 * k, z, 0, ry + 0.5, 0, k) }, { geo: box(1.2, 0.12, 3.7), color: 0x8a6f58, matrix: xf(x, 0.68 * k, z, 0, ry, 0, k) }); lamps.push(x, 1.35 * k, z); }
   const m = new THREE.Mesh(mergeColored(parts), toon(0xffffff, { vertexColors: true })), p = new THREE.BufferGeometry(); p.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
   const dots = new THREE.Points(p, new THREE.PointsMaterial({ color: 0xffd27a, size: 5, sizeAttenuation: false, transparent: true, opacity: 0.95, depthWrite: false })); m.frustumCulled = dots.frustumCulled = false; g.add(m, dots); return g;
 }
@@ -65,7 +66,8 @@ function rubbing() {
 }
 /** A pool of lantern light on the ground, and in it, for whoever has one, a long shadow running away from the lantern. */
 function light() {
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb85a, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })), body = new THREE.Shape(); body.moveTo(-0.2, 0); body.quadraticCurveTo(-0.3, 1, -0.24, 1.55); body.quadraticCurveTo(-0.08, 1.72, -0.07, 1.78); body.absarc(0, 1.98, 0.19, -2.0, -1.14 + Math.PI * 0, true); body.quadraticCurveTo(0.08, 1.72, 0.24, 1.55); body.quadraticCurveTo(0.3, 1, 0.2, 0); body.closePath();
+  const round = new THREE.RingGeometry(0, 2.5, 36, 5).rotateX(-Math.PI / 2), fade = round.attributes.position.array.map((_, i, a) => { const k = i - (i % 3); return Math.max(0, 1 - (a[k] ** 2 + a[k + 2] ** 2) / 6.25) ** 1.6; }); round.setAttribute('color', new THREE.BufferAttribute(fade, 3)); /* bright under the lantern and nothing at the rim */
+  const pool = new THREE.Mesh(round, new THREE.MeshBasicMaterial({ color: 0xffb85a, vertexColors: true, transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending })), body = new THREE.Shape(); body.moveTo(-0.2, 0); body.quadraticCurveTo(-0.3, 1, -0.24, 1.55); body.quadraticCurveTo(-0.08, 1.72, -0.07, 1.78); body.absarc(0, 1.98, 0.19, -2.0, -1.14 + Math.PI * 0, true); body.quadraticCurveTo(0.08, 1.72, 0.24, 1.55); body.quadraticCurveTo(0.3, 1, 0.2, 0); body.closePath();
   const dark = new THREE.Mesh(new THREE.ShapeGeometry(body, 16).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0e1c, transparent: true, opacity: 0.72, depthWrite: false })); pool.position.y = 0.03; dark.position.y = 0.045; pool.renderOrder = 3; dark.renderOrder = 4; const g = new THREE.Group(); g.add(pool, dark); g.userData.dark = dark; return g;
 }
 
@@ -107,7 +109,7 @@ export function createTea(G) {
     bucket(p) { if (p && !can) G.scene?.add(can = pail()); if (can) { can.visible = !!p; if (p) can.position.set(p.x, p.y, p.z); } },
     /** In somebody's right hand; null: put away. */
     key(rig) { if (rig?.grasp) rig.grasp(key ||= iron(), { at: [0.03, 0.05, 0.01] }); else if (key) key.visible = false; },
-    fleet(at, k = 0) { if (at && !all) G.scene?.add(all = ships()); if (all) { all.visible = !!at; if (at) all.position.set(at.x, 0, at.z - 22 * k); } },
+    fleet(at, k = 0) { if (at && !all) G.scene?.add(all = ships()); if (all) { all.visible = !!at; if (at) { all.position.set(at.x, 0, at.z - 30 * k); all.scale.setScalar(1 + 0.25 * k); all.children[0].material.color.setScalar(k ? 1.6 : 0.45); /* in the dark, and then in the light */ } } },
     boat(at, secs = 0) { if (at && !one) G.scene?.add(one = dinghy()); if (one) { one.visible = !!at; if (at) { const a = Math.atan2(at.to.x - at.x, at.to.z - at.z), d = secs * 1.15; one.position.set(at.x + Math.sin(a) * d, 0.02 + Math.sin(secs * 1.3) * 0.05, at.z + Math.cos(a) * d); one.rotation.set(Math.sin(secs * 1.1) * 0.03, a, Math.sin(secs * 1.7) * 0.05); } } },
     sheet(at) { if (at && !page && typeof document !== 'undefined') G.scene?.add(page = rubbing()); if (page) { page.visible = !!at; if (at) { page.position.set(at.x, at.y, at.z); page.rotation.set(-0.16, at.ry || 0, 0, 'YXZ'); } } },
     lantern(list, from, on = true) { for (const l of lights) l.visible = false; (list || []).forEach((p, i) => { if (!lights[i]) G.scene?.add(lights[i] = light()); const l = lights[i]; l.visible = true; l.position.set(p.x, p.y, p.z); l.rotation.y = Math.atan2(p.x - from.x, p.z - from.z); l.userData.dark.visible = on; }); },

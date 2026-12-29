@@ -40,6 +40,12 @@ export function createFraming(G) {
     for (const o of crowd) { if (o.thing || o.h > 2.3 || not.some((w) => Math.hypot(o.x - w.x, o.z - w.z) < 0.4)) continue; const dx = o.x - L.x, dz = o.z - L.z, far = dx * L.fx + dz * L.fz, X = Math.abs(dx * L.fz - dz * L.fx) / q, up = (y) => { const v = y - L.y, Z = far + v * L.fy; return Z > 0.15 && (v * q - far * L.fy / q) / Z; }; if (far > 0.15 && X < th * far + o.r && up(o.y + o.h + 0.05) > tv && up(o.y + o.h * 0.45) < tv) n++; }
     return n;
   }
+  /** How many people does the side of this picture cut in half? */
+  function halved(L, not) {
+    const q = Math.hypot(L.fx, L.fz) || 1e-6, c = G.camera, th = Math.tan(((c?.isPerspectiveCamera && c.fov < 60 && c.fov) || 52) * RAD / 2) * (c?.aspect || 1.6); let n = 0;
+    for (const o of crowd) { if (o.thing || not.some((w) => Math.hypot(o.x - w.x, o.z - w.z) < 0.4)) continue; const dx = o.x - L.x, dz = o.z - L.z, Z = (dx * L.fx + dz * L.fz) / q, X = Math.abs(dx * L.fz - dz * L.fx) / q; if (Z > 0.2 && Z < 7 && Math.abs(X - th * Z) < o.r) n++; }
+    return n;
+  }
   const near = (p, h, not) => { let best = null, d = 0.9; for (const o of crowd) { const q = Math.hypot(o.x - p.x, o.z - p.z); if (o !== not && !o.thing && q < d && Math.abs(o.y - p.y) < 1.5) { d = q; best = o; } } return best || { x: p.x, y: p.y, z: p.z, h, r: 0.3 }; };
   /**
    * a: you. b: whom you talk to. more: others who speak in this scene. All are points; whoever stands there is looked up.
@@ -54,7 +60,7 @@ export function createFraming(G) {
       const L = lens(pts, yaw, pitch, f, alone ? 1.25 : 0.8); let v = 0, all = 0; const see = (o, w) => { all += 3 * w; const s = Math.sin(yaw), c = Math.cos(yaw); for (const [k, y] of [[0, o.h - 0.12], [-o.r * 0.8, o.h - 0.42], [o.r * 0.8, o.h - 0.42]]) if (open(o.x - c * k, o.y + y, o.z + s * k, L, o)) v += w; };
       see(B, 1); if (!alone) see(A, 0.5); for (const o of others) see(o, 0.7); v /= all;
       const g = G.world?.heightAt?.(L.x, L.z); if (g !== undefined && L.y < g + 0.7) v -= 0.4;                                              // half buried in a bank
-      v -= headless(L, alone ? [B, ...others] : [A, B, ...others]) * 0.45;
+      v -= headless(L, alone ? [B, ...others] : [A, B, ...others]) * 0.45 + halved(L, alone ? [B, ...others] : [A, B, ...others]) * 0.16;
       if (crowd.some((o) => !o.thing && Math.hypot(o.x - L.x, o.z - L.z) < o.r + 0.3 && L.y > o.y && L.y < o.y + o.h + 0.2)) v -= 0.6;      // inside somebody who only stands about
       if (p1 && G.world?.resolve) for (const t of [0, 0.45, 0.9]) { const X = L.x + L.fx * t, Z = L.z + L.fz * t; G.world.resolve(p1.set(X, L.y - 1.3, Z), 0.35, -1); if (Math.hypot(p1.x - X, p1.z - Z) > 0.02) { v -= 0.3; break; } }      // over a table, with its candles in the lens
       v -= i * 0.05 + lift * 0.006 + (side < 0 ? 0.01 : 0); if (v > top) { top = v; best = L; } if (v > 0.985) break search;
@@ -73,7 +79,7 @@ export function createFraming(G) {
       let L = lens(pts, yaw, (pitch ?? f.tilt) * RAD, f, close); if (pitch === undefined && L.y < least - 0.4) for (let p = f.tilt + 3; L.y < least && p < 24; p += 3) L = lens(pts, yaw, p * RAD, f, close);      // to have somebody's feet above the words the lens would lie on the ground: it looks down on them instead
       let v = 0; for (const q of who) { const own = crowd.find((o) => Math.hypot(o.x - q.x, o.z - q.z) < 0.4) || null; for (const [k, w] of [[1, 0.6], [0.62, 0.4]]) if (open(q.x, q.y + (q.h - 0.12) * k, q.z, L, own)) v += w / n; } for (const o of crowd) if (!who.some((q) => Math.hypot(o.x - q.x, o.z - q.z) < 0.4) && Math.hypot(o.x - L.x, o.z - L.z) < o.r + 0.75 && L.y < o.y + o.h + 0.4) v -= 0.5; else if (!o.thing) for (const q of who) { const dx = q.x - L.x, dz = q.z - L.z, l2 = dx * dx + dz * dz, k = ((o.x - L.x) * dx + (o.z - L.z) * dz) / l2; if (o !== crowd.find((c) => Math.hypot(c.x - q.x, c.z - q.z) < 0.4) && !who.some((c) => Math.hypot(o.x - c.x, o.z - c.z) < 0.4) && k > 0.05 && k < 0.9 && Math.hypot(L.x + dx * k - o.x, L.z + dz * k - o.z) < o.r + (q.r || 0.3) * k * 0.9) v -= 0.3; }      // nobody's shoulder right in front of the lens
       if (free) { const D = Math.hypot(cx - L.x, cz - L.z), q = Math.hypot(L.fx, L.fz) || 1, th = Math.tan(((G.camera?.fov < 60 && G.camera.fov) || 52) * RAD / 2) * (G.camera?.aspect || 1.6); for (const o of crowd) { if (o.thing || who.some((w) => Math.hypot(o.x - w.x, o.z - w.z) < 0.4)) continue; const dx = o.x - L.x, dz = o.z - L.z, Z = (dx * L.fx + dz * L.fz) / q, X = Math.abs(dx * L.fz - dz * L.fx) / q; if (Z > 0.1 && Z < D * 0.8 && X < Z * th + o.r) v -= 1 - Z / D; } }
-      L.cut = headless(L, who); v -= L.cut * 0.45; const g = G.world?.heightAt?.(L.x, L.z); if (g !== undefined && L.y < g + 0.6) v -= 0.6; v -= i * 0.03; if (v > top) { top = v; best = L; } if (v > 0.99) break;
+      L.cut = headless(L, who); v -= L.cut * 0.45 + halved(L, who) * 0.16; const g = G.world?.heightAt?.(L.x, L.z); if (g !== undefined && L.y < g + 0.6) v -= 0.6; v -= i * 0.03; if (v > top) { top = v; best = L; } if (v > 0.99) break;
     }
     const d = Math.min(4, Math.max(1.6, Math.hypot(best.x - cx, best.z - cz) * 0.5)); return { from: { x: best.x, y: best.y, z: best.z }, look: { x: best.x + best.fx * d, y: best.y + best.fy * d, z: best.z + best.fz * d }, clear: top, cut: best.cut };
   };

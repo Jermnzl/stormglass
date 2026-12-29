@@ -8,6 +8,7 @@
 //   act.walk(id, [places], { v, clip })      on foot, there and then       act.enter(id, from, [places], { v, clip })      the same, from somewhere else       act.look(id|[ids], place|null)   eyes (and feet) to a thing rather than to whoever talks
 //   act.clear()                everybody back to themselves: at the end of every scene, and behind a black screen when a scene moves on
 // tests/stage2.mjs says so when a pattern fits no line of the script any more.
+import { OMENS } from '../data/omens.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SIZE = { glarion: [4.4, 1.7], aeonstead: [2.5, 1.2], reflectre: [1.9, 0.6], kitelet: [0.7, 0.35], harkhare: [1.1, 0.4], brack: [1.74, 0.4], tully: [1.45, 0.3], posy: [1.6, 0.3], rhona: [1.86, 0.34] };
 
@@ -18,7 +19,15 @@ export function createActing(t, places, make) {
   /** Where somebody is, feet on the floor, or will be once they have got there. */
   const where = (id) => { if (id === 'hero') return G.player?.pos; if (goals[id]) return goals[id]; const n = live(id); if (n?.bound || marks[id]) return n?.bound || marks[id]; return n?.at?.y !== undefined && n.at.x < 1e8 ? n.at : t.entities.find((e) => e.id === id && e.kind !== 'trigger')?.pos; };
 
-  const mark = (id, p) => { if (p) marks[id] = p; else delete marks[id]; t.moved(); };
+  /** Your first omen may still be a lamb with a drum on, or as big as a cart by now: far enough from you for its horns, clear of everybody, on ground that holds it. */
+  function room(p) {
+    const h = OMENS[t.entities.find((q) => q.id === 'partner')?.omen]?.height || 1, r = h * 0.43, me = G.player?.pos; SIZE.partner = [h, r]; if (!me || h < 1.2 || !G.THREE) return p;
+    const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d > 7) return p; const from = Math.atan2(dx, dz), far = Math.max(d, r * 1.75 + 0.7), v = new G.THREE.Vector3(), folk = [...(G.props?.live?.values?.() || [])].filter((n) => n.e?.id !== 'partner' && n.at?.x < 1e8).map((n) => goals[n.e.id] || marks[n.e.id] || n.at);
+    const free = (x, z) => folk.every((q) => Math.abs((q.y ?? p.y) - p.y) > 3 || Math.hypot(q.x - x, q.z - z) > r + 0.8) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => { v.set(x + a, p.y + 0.05, z + b); const g = G.world?.resolve?.(v, 0.3, 0); return !g || (!g.water && Math.abs(g.ground - p.y) < 0.45 && Math.hypot(v.x - x - a, v.z - z - b) < 0.2); });
+    for (const k of [far, far + 0.9]) for (const a of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, 3.1]) { const x = me.x + Math.sin(from + a) * k, z = me.z + Math.cos(from + a) * k; if (free(x, z)) return { x, y: p.y, z, ry: Math.atan2(me.x - x, me.z - z) }; }
+    return { ...p, x: me.x + Math.sin(from) * far, z: me.z + Math.cos(from) * far };
+  }
+  const mark = (id, p) => { if (p) marks[id] = id === 'partner' ? room(p) : p; else delete marks[id]; t.moved(); };
   const mood = (id, m) => { rig(id)?.setExpression?.(m || null); if (m) moods.add(id); else moods.delete(id); };
   const play = (id, clip) => rig(id)?.play?.(clip);
   const pose = (id, what) => { const [clip, held] = (what || '').split(':'), a = rig(id); if (a) a.held = held || null; if (clip) poses[id] = clip; else if (!poses[id]) return; else delete poses[id]; play(id, clip || places.rest?.(id) || 'idle'); };

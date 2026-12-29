@@ -1,9 +1,11 @@
 // Chapter four: what is on their faces, on which line. The words are in script4.js; who comes and goes and where the lens looks stands in four.js, in the stage directions (`cues`). How a line is played is written at the top of acting.js.
 // [pattern, (who) => ...]: the first that fits is played; true = the lens stays where that put it. tests/stage4.mjs says so when a pattern fits no line of the script any more.
-export const scenes4 = (places) => ({ mood, play, look, group, hold, up, where, SIZE }) => {
+export const scenes4 = (places) => ({ mood, play, look, group, hold, up, where, view, SIZE }) => {
   Object.assign(SIZE, { nan: [1.4, 0.3], peggy: [1.56, 0.3], isk: [1.83, 0.34], edric: [2.05, 0.45], tam: [1.13, 0.26], registrar: [1.56, 0.28], caldis: [1.86, 0.3], finch: [1.68, 0.34], ottoline: [1.78, 0.3], hollis: [1.88, 0.34], blott: [1.72, 0.3], maro: [2.0, 0.42], oda: [1.6, 0.34], rhona: [1.86, 0.36], halcyr: [3.2, 1.2], hare: [2.2, 0.7], partner: [2, 0.9], biscuit: [0.5, 0.3] });
   const m = (re, id, face, clip) => [re, () => { mood(id, face); if (clip) play(id, clip); }], me = () => where('hero'), near = (re, id, face, low = 0.42) => [re, () => { mood(id, face); return group([id], me(), { low, near: 1.1, secs: 1 }); }];
   return [
+    // ---- with something very big in the room: the lens stays on the two of them, or looks past it at her
+    [/^She does not do that/, () => { mood('caldis', 'shock'); return true; }], [/^…I see\. Then shall we go outside/, () => { const p = where('registrar'), h = me(); if (!p || !h) return false; const a = Math.atan2(h.x - p.x, h.z - p.z) + 1.05; return view({ x: p.x, y: p.y + 1.32, z: p.z }, { x: p.x + Math.sin(a) * 1.9, y: p.y + 1.5, z: p.z + Math.cos(a) * 1.9 }, 0) !== false; }],
     // ---- a jetty
     m(/^There you are! Come and look at this/, 'finch', 'joy'), m(/^Sorry, love\. …Do I know you/, 'finch', 'happy'), m(/That’s a nice name\. …No\./, 'finch', 'sad'), m(/^Captain\? I’ve laid the table/, 'juno', 'shock'), m(/^How do you know my NAME/, 'juno', 'shock'), m(/^I promised WHAT/, 'juno', 'angry'), m(/^Do not forget WHAT/, 'juno', 'angry'), m(/^BISCUIT! Put it DOWN/, 'finch', 'shock'), m(/^…I don’t know\.$/, 'finch', 'sad'), m(/^I’ve forgotten\. I thought that YOU/, 'finch', 'sad'),
     // ---- hush

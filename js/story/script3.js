@@ -91,11 +91,11 @@ export const SCENES = {
     ['juno', 'Look at the ground. Look at OUR ground. Now look at THEIR ground.'],
     [null, 'There’s a lantern over the steps. Under it, you’ve got a shadow. So has Juno. So has the dog.'],
     ['@noshadow'], [null, 'The people walking past haven’t. There’s nothing at their feet but wet stone.'],
-    ask(null, 'A clerk stops, with his arms full of paper. He’s noticed you staring.', [
+    ask(null, 'A clerk stops, with her arms full of paper. She’s noticed you staring.', [
       { text: '“Excuse me. Where’s your shadow?”', then: [['clerk', 'My what, dear? …No, I don’t think we have those here. Have you tried the market?']] },
       { text: '“Are you all right?”', then: [['clerk', 'Me? Never better! Never stopped! Can’t stop! Good morning!']] },
     ]),
-    [null, 'He hurries away. His eyes are as red as bricks.'],
+    [null, 'She hurries away. Her eyes are as red as bricks.'],
     ['finch', 'Twenty years, and I never noticed. …I don’t like it that I never noticed.'],
     ['finch', 'Go and get dry. Up the street is Candle Square, and an inn called the Sleepless Arms.'],
     ['finch', 'Dorrit Finn runs it. She mends omens, and she knows everybody. Ask her about that Office.'],
@@ -632,7 +632,7 @@ export const SCENES = {
     ['@inn'], [null, 'In the Sleepless Arms, Dorrit puts down one thing, and another, and another. Then she puts down Dorrit.'],
     ['@roof'], ['jory', 'I’m not even tired, I could go all night, I could go twice round the whole city, I’ll never st'],
     ['@joryoff'], [null, 'Jory is asleep.'],
-    ['@market'], [null, 'In Eel Row, a man falls asleep standing up, in the middle of buying an eel. The eel looks surprised.'],
+    ['@market'], [null, 'In Eel Row, a woman falls asleep standing up, in the middle of buying an eel. The eel looks surprised.'],
     ['@top'], ['blott', 'I’ll just… rest my… handbook.'],
     [null, 'He puts his head down on it. It’s the most useful that book has ever been.'],
     ['@calsleeps'], [null, 'Caldis has gone to sleep on Juno’s shoulder. She’s sitting very, very straight, so he won’t wake up.'],

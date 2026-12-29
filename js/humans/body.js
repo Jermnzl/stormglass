@@ -84,8 +84,8 @@ export class Body {
     this.s.grid(nu + 2, nv + 2, (i, j) => { const k = i * M + j; return V().copy(H[k].p).addScaledVector(H[k].n, up[k]); }, { closed: false, out: (i, j) => H[i * (nv + 2) + j].n, col: typeof col === 'function' ? (i, j) => { const e = bind ? 1 : 0; return col(i - 1, j - 1, i <= e || j <= e || i >= nu - e || j >= nv - e); } : col, w: w ? (p) => w(p) : (p, i, j) => H[i * (nv + 2) + j].w, ink }); return this;
   }
   /** Belt pouch with a flap, standing off the surface at a spot. size: [half width, half height, depth] */
-  pouch(q, [w, h, t], { over, axis, col, flap = shade(col, 1.3), metal, drop = 0 } = {}) {
-    const p = this.spot(q, over, axis); if (!p) return this; const N = V(p.n.x, 0, p.n.z).normalize(), X = V().crossVectors(UP, N), c = V().copy(p.p).addScaledVector(N, t * 0.4), sg = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), e); c.y -= drop;
+  pouch(q, [w, h, t], { over, axis, col, flap = shade(col, 1.3), metal, drop = 0, bone } = {}) {
+    const p = this.spot(q, over, axis); if (!p) return this; if (bone) p.w = bone; const N = V(p.n.x, 0, p.n.z).normalize(), X = V().crossVectors(UP, N), c = V().copy(p.p).addScaledVector(N, t * 0.4), sg = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), e); c.y -= drop;
     const P = (x, y, z) => V().copy(c).addScaledVector(X, x).addScaledVector(N, z).add(V(0, y, 0)), R = [[-1, 0, 0], [-1, 0.78, 0.7], [-0.84, 1, 1], [0.1, 1, 1.05], [0.9, 0.96, 0.9]];
     this.s.grid(R.length, 8, (i, j) => { const a = (j + 0.5) / 8 * TAU; return P(sg(Math.sin(a), 0.6) * w * R[i][1], h * R[i][0], sg(Math.cos(a), 0.6) * t / 2 * R[i][2]); }, { col, w: p.w });
     const F = [[1.0, -0.45], [1.1, 0.1], [0.98, 0.62], [0.35, 0.66], [-0.12, 0.6], [-0.14, 0.5]]; this.s.grid(F.length, 4, (i, j) => { const x = [-1, -0.75, 0.75, 1][j], e = i > 3 && (j === 1 || j === 2) ? -0.16 : 0, k = j === 0 || j === 3 ? 0.03 : 0; return P(x * w * 1.07, h * (F[i][0] + e) - k * h, t * F[i][1] - (j === 0 || j === 3 ? t * 0.1 : 0)); }, { closed: false, col: flap, w: p.w, out: (i) => (i < 2 ? UP : N) });

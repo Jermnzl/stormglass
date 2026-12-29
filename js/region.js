@@ -40,7 +40,7 @@ export const REGIONS = {
     mends: { who: 'oda', from: 'oath', say: 'Your omens are hurt. Oda mends them for free, in her bell-yard in Lowbell.' },
     home: { point: 'odaYard', who: 'oda', name: 'Oda Quill', lines: (lost) => ['Juno carried you in. You are heavier than you look.', lost ? `Your omens are mended. You dropped ${lost} salt on the way.` : 'Your omens are mended. Go gently.'] },
     song: (zone, hour, flag) => (flag('forgot') && !flag('caldis') ? 'forgot' : hour < 6 || hour > 19.5 ? 'night' : zone === 'lowbell' || zone === 'town' ? 'town' : 'route'),
-    fight: (foe) => (foe.kind === 'boss' ? 'boss' : foe.human === 'maro' ? 'keeper' : 'battle'), ambience: 'sea', still: 'shore', storm: 'squall',
+    fight: (foe) => (foe.kind === 'boss' ? 'boss' : foe.human === 'maro' ? 'keeper' : 'battle'), ambience: 'isle', still: 'shore', storm: 'squall',
     stranded: 'No way up from here. Step into the sea and it carries you back.',
     hail: ['Waking the legends', 'Raising the lighthouse', 'Reading the tide tables', 'Trimming the wicks'], card: { title: 'Gannet’s Rest', sub: 'The Patient Anne, bound for Lowbell' },
   },

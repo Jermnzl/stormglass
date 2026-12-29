@@ -80,4 +80,6 @@ export const CRIES = {
     [[0, 1], [0.24, 1.1]].forEach(([d, p]) => { voice(k, d, { pts: [[0, 300 * p], [0.03, 640 * p], [0.075, 520 * p], [0.13, 300 * p]], dur: 0.15, form: [[640, 1150], [1500, 1750], 2700], vol: 0.6, breath: 0.55, q: 3.2, a: 0.005, body: 0.35 }); k.noise(d, { dur: 0.05, f: 1500, vol: 0.16, q: 0.8, a: 0.002 }); }); k.tone(0.46, { pts: [[0, 980], [0.07, 1290], [0.2, 1080]], dur: 0.22, vol: 0.045, a: 0.03 }); },
 };
 Object.assign(CRIES, CRIES3, CRIES4, CRIES5, CRIES6);
+/** The small ones up a little and the great ones down a little, so that none of them is lost or makes anybody jump. */
+export const CRY_LEVEL = { moltumble: 1.5, twigget: 1.45, stokit: 1.4, gullrag: 1.35, tollkin: 1.3, fulgrub: 1.3, motheaten: 1.3, acornet: 1.3, cairnling: 1.3, cumulorca: 0.72, thundermoor: 0.8, halcyr: 0.8, gorrumble: 0.8, firstfall: 0.85 };
 export const CRY_IDS = Object.keys(CRIES);

@@ -94,7 +94,7 @@ export function createStory(G) {
     // ---- the perch
     isk() { act.look('isk', rise(P().fleet, -10)); act.group(['isk'], me(), { low: 1, secs: 1 }); }, winds() { const m = me(); act.look(['hero', 'isk'], rise(P().fleet, 4)); show(rise(P().fleet, tall(-6, 3)), { x: m.x + 3.4, y: m.y + 2.8, z: m.z + 1.4 }, 1.2, 'isk'); }, fleetview() { const m = me(); act.look(['hero', 'isk'], rise(P().fleet, 6)); show(rise(P().fleet, tall(-5, 6)), { x: m.x + 3, y: m.y + 2.6, z: m.z - 1 }, 1.1, 'isk'); },
     // ---- juno, and the hare
-    juno() { sfx('land', { vol: 0.4 }); act.group(['juno'], me(), { low: 1, secs: 0.6 }); }, async hum() { await hush(); music(null); act.look('juno', rise(act.where('juno'), 0.3)); act.mood('juno', 'happy'); act.group(['juno'], me(), { low: 0.7, secs: 1.4 }); await wait(0.4); song('hsail'); }, async stops() { await hush(); music(null); await wait(0.9); act.look('juno', rise(me(), 1.5)); act.group(['juno'], me(), { low: 0.4, near: 1.1, secs: 1 }); },
+    juno() { sfx('kick', { vol: 0.8 }); act.group(['juno'], me(), { low: 1, secs: 0.6 }); }, async hum() { await hush(); music(null); act.look('juno', rise(act.where('juno'), 0.3)); act.mood('juno', 'happy'); act.group(['juno'], me(), { low: 0.7, secs: 1.4 }); await wait(0.4); song('hsail'); }, async stops() { await hush(); music(null); await wait(0.9); act.look('juno', rise(me(), 1.5)); act.group(['juno'], me(), { low: 0.4, near: 1.1, secs: 1 }); },
     ping() { sfx('chime', { pitch: 1.7, vol: 0.45 }); if (act.where('hare')) act.play('hare', 'happy'); }, hare() { act.mark('hare', hareAt()); act.look(['hero', 'juno'], rise(hareAt(), 1.8)); act.group(['hare', 'juno'], me(), { low: 0.9, secs: 0.9 }); }, async nothing() { await hush(); await wait(1.3); act.group(['hare'], me(), { low: 0.5, secs: 1 }); }, longlook() { act.look('juno', rise(me(), 1.5)); act.mood('juno', 'neutral'); act.group(['juno'], me(), { low: 0.4, near: 1.1, secs: 1.2 }); },
     stones() { const s = v3(P().fleetStones), m = me(); act.look(['hero', 'juno'], rise(s, 2)); if (s) show(rise(s, 1), { x: m.x + (s.x - m.x) * 0.5, y: s.y + 3, z: m.z + (s.z - m.z) * 0.5 }, 1.2, 'juno'); },      /* past the mast and its sail */
     // ---- the pieces
@@ -183,7 +183,7 @@ export function createStory(G) {
     async hcal() {
       const c = cal(); if (!flag('metCalBridge')) { await talk('bridge1'); await talk('hcal'); flag('metCalBridge', true); } else await talk('hcalAgain'); if ((await talk('hcalAsk')) !== 'fight') { arm('hcal'); return; }
       for (;;) { const r = await battle('hcaldis', c); if (r === 'win') break; await talk('hcalLoss'); await heal(); if ((await talk('hcalLossAsk')) !== 'fight') { arm('hcal'); return; } }
-      await talk('hcalWin'); await heal(); await hush(); await cut(() => { act.clear(); flag('hcal', true); G.world?.setGate?.('firstlight', true); outward(P().bridgeHead); }); toast('firstlight', {}, 'gate');
+      await talk('hcalWin'); await heal(); await hush(); await cut(() => { act.clear(); flag('hcal', true); G.world?.setGate?.('firstlight', true); outward(P().bridgeHead); }); sfx('door_open', { pitch: 0.7 }); toast('firstlight', {}, 'gate');
     },
     async hdesk() {
       await evening(18.2); await cut(() => { const d = v3(P().desk), r = npcP('registrar', 'desk', 0, 2); G.movePlayer?.(d, Math.atan2(r.x - d.x, r.z - d.z)); music('hkeeper'); two(r, 0); }); if (!flag('hdesk')) { await talk('desk'); await talk('tellself'); await talk('offer'); flag('hdesk', true); } else if ((await talk('deskAgain')) !== 'fight') return;
@@ -277,7 +277,7 @@ export function createStory(G) {
   }
   const GATE = { 1: ['fleet', 'fleet', 'fleetPage', 'fleetStones'], 2: ['strikes', 'lightning', 'lightningPage', 'lightningStones'], 3: ['paperwood', 'paperwood', 'paperPage', 'paperStones'] }, open = (n) => sung(GATE[n][0]) || flag('hpage' + n), scrapping = () => { const left = [1, 2, 3].map((n) => (flag('hpage' + n) || flag('hpages') ? null : v3(P()[GATE[n][2]]))); if (G.world?.setPage) left.forEach((p, i) => G.world.setPage(i, !!p)); else bits?.scraps(left); };
   /** A ring of stones has had its tune back. */
-  const onSung = ({ opens }) => { G.world?.setGate?.(opens, true); sfx('gate', { vol: 0.4 }); t.moved(); refresh(); }; G.bus.on?.('sung', onSung);
+  const onSung = ({ opens }) => { G.world?.setGate?.(opens, true); sfx(...({ fleet: ['hull', { pitch: 1.2 }], lightning: ['zap', { vol: 0.6, pitch: 0.7 }], paperwood: ['pages'] }[opens] || ['gate', { vol: 0.4 }])); t.moved(); refresh(); }; G.bus.on?.('sung', onSung);
 
   /* ---------------------------------------------------------------- the list of everything you can walk up to */
   const lit = (f) => () => (f() ? 'story' : null), npc = (id, where, more = {}) => { const e = t.npc(more.like || id, () => act.marks[id] || where(), { act: people[more.like || id], ...more, id, visible: () => !gone.has(id) && (!!act.marks[id] || (more.visible || (() => true))()) }); if (!e.seated) Object.defineProperty(e, 'seated', { get: () => !!(act.poses[id] || rest(id)) }); Object.defineProperty(e, 'anim', { get: () => rest(id) || 'idle' }); return e; };

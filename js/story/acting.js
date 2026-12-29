@@ -28,9 +28,12 @@ export function createActing(t, places, make) {
   });
   function walk(id, way, { v = 1.5, clip = 'walk', then = null } = {}) {
     const n = live(id), end = v3(way.at(-1)); if (!n?.actor || !n.at) { mark(id, end); then?.(); return; }
+    /** Whoever walks can be heard walking. Beyond three metres nobody can say what is under them but you: it is the same floor. */
+    const heavy = (SIZE[id]?.[0] || 0) > 2.3, run = v > 2.8, stride = clip === 'skate' ? 3 : heavy ? 1.9 : run ? 1.2 : 0.72; let gone = stride / 2;
+    const tread = () => { const p = n.at, h = G.player?.pos, q = h && Math.abs(h.y - p.y) < 1.2 && Math.abs(h.x - p.x) + Math.abs(h.z - p.z) > 3 ? h : p; sfx(clip === 'skate' ? 'skate_push' : 'step_' + (G.world?.surfaceAt?.(q.x, q.z) || 'sand'), { pos: { x: p.x, y: p.y, z: p.z }, vol: heavy ? 0.6 : run ? 0.28 : 0.17, pitch: heavy ? 0.62 : 1 }); };
     let i = 0; n.bound = end; n.sx = n.sz = 0; n.step = n.round = false; n.actor.play(clip);
     n.drive = (dt) => {
-      const q = way[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz), s = v * dt, r = n.root.rotation; n.actor.pace = v; if (n.actor.cur?.name !== clip) n.actor.play(clip); if (d > 0.05) r.y += wrap(Math.atan2(dx, dz) - r.y) * Math.min(1, dt * 6);
+      const q = way[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz), s = v * dt, r = n.root.rotation; n.actor.pace = v; if (n.actor.cur?.name !== clip) n.actor.play(clip); if (clip !== 'fall' && (gone += Math.min(d, s)) > stride) { gone -= stride; tread(); } if (d > 0.05) r.y += wrap(Math.atan2(dx, dz) - r.y) * Math.min(1, dt * 6);
       if (d > s) { n.at.x += dx / d * s; n.at.z += dz / d * s; } else { n.at.x = q.x; n.at.z = q.z; if (++i >= way.length) { n.drive = n.bound = null; mark(id, { x: q.x, y: n.at.y, z: q.z, ry: end.ry || r.y }); n.actor.play(poses[id] || 'idle'); then?.(); return; } }
       if (G.THREE) { const p = new G.THREE.Vector3(n.at.x, n.at.y + 0.3, n.at.z), g = G.world.resolve(p, 0.05, -1).ground; if (Math.abs(g - n.at.y) < 2) n.at.y += (g - n.at.y) * Math.min(1, dt * 12); }
     };

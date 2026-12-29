@@ -30,7 +30,7 @@ export function createStory(G) {
       await talk('storm'); await ui().dialogue.close?.();
       G.audio?.ambience?.(null); await talk('quiet'); await ui().dialogue.close?.();
       await ui().card(CARDS.start);
-      G.audio?.ambience?.('shore'); music('town');
+      G.audio?.ambience?.('isle'); music('town');
       await two(waking.oda(), 0, waking.kid());
       await ui().fade(0, 1.4);
       await talk('wake'); await ui().dialogue.close?.();
@@ -114,7 +114,7 @@ export function createStory(G) {
       sfx('wave', { vol: 1 }); await talk('twelve'); await ui().dialogue.close?.();
       G.bus.emit('story:strike'); await ui().menu.strike?.({ said: flag('said') });
       flag('forgot', true); blankStone(); music('forgot');
-      two(P().arenaFoe || a, 1); G.audio?.ambience?.('sea');
+      two(P().arenaFoe || a, 1); G.audio?.ambience?.('isle');
       await talk('struck'); setTime(6.2); await heal(); await giveItem('lastwick', 1);
     },
     async odaForgot() {
@@ -192,7 +192,7 @@ export function createStory(G) {
     },
     async gran() {
       if (flag('granBell') && !flag('errandDone')) {
-        await talk(flag('forgot') ? 'bellBackAfter' : 'bellBack'); flag('errandDone', true); await ui().dialogue.close?.(); sfx('bell'); await giveItem('broth', 2);
+        await talk(flag('forgot') ? 'bellBackAfter' : 'bellBack'); flag('errandDone', true); await ui().dialogue.close?.(); if (flag('forgot')) sfx('bell'); await giveItem('broth', 2);
         if (!flag('forgot') || flag('askedGran')) return;
       }
       if (flag('forgot') && !flag('askedGran')) return askLull('gran', 'Gran');

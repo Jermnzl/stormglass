@@ -37,6 +37,8 @@ export function createPlayer(G, human) {
   /** The board under the feet, or away. The rig (js/humans/slipboard.js) turns idle, jump, fall and glide into riding poses by itself, and lies the board along the slope. */
   const show = (on) => { if (human.sledgeOn || (board.sledge && human.setSledge)) human.setSledge(on); else human.setBoard?.(on); human.lean = 0; human.slope = human.rush = human.climb = undefined; };
   /** On or off the board. Off: a few running steps carry your speed away. */
+  /** What is under your feet, for the ear. Shallow water is water, whatever the bottom is made of. */
+  const tread = (g) => (g.depth > 0.05 && !g.surface && !G.world.ice ? 'water' : G.world.surfaceAt?.(pos.x, pos.z) || 'sand');
   function ride(on, why = '') {
     if (on === board.on) return; if (on) { board.mount(p.yaw, 2.2); show(true); human.play('idle'); anim = 'idle'; if (human.squashV !== undefined) human.squashV -= 1.4; gv = pace = 0; }
     else { board.leave(); show(false); if (human.step !== undefined) human.step = 0; runout = 0.55; vel.y = 0; gy = pos.y; gv = 0; } G.audio?.sfx(board.sledge ? (on ? 'sledge_on' : 'sledge_off') : on ? 'board_on' : 'board_off'); G.bus.emit('board', { on, why });
@@ -50,7 +52,7 @@ export function createPlayer(G, human) {
     p.yaw = board.yaw; grounded = !board.air;
     if (grounded) { if (!was) { airT = 0; const hard = g.impact; if (hard > 2) { human.land?.(hard * 0.8); G.audio?.sfx('board_land', { vol: Math.min(1, 0.25 + hard / 12) }); (G.vfx?.ambient?.boardland || G.vfx?.ambient?.dust)?.(pos, hard); } if (g.clean) { G.audio?.sfx('board_clean'); G.bus.emit('board:clean', { secs: board.flown }); } } footing({ water: g.water }, was, dt); } else airT += dt;
     if (g.water) { ride(false, 'water'); G.audio?.sfx('splash'); home(); G.bus.emit('splash'); }
-    else if (g.left && grounded) { if (g.bump > 5.5) { vel.x *= -0.25; vel.z *= -0.25; human.land?.(9); G.audio?.sfx('land'); G.vfx?.shake?.(0.08, 0.25); } ride(false, g.bump > 5.5 ? 'bump' : 'ground'); }
+    else if (g.left && grounded) { if (g.bump > 5.5) { vel.x *= -0.25; vel.z *= -0.25; human.land?.(9); G.audio?.sfx('board_bail'); G.vfx?.shake?.(0.08, 0.25); } ride(false, g.bump > 5.5 ? 'bump' : 'ground'); }
     if (board.on && grounded && board.speed > 1.5) G.vfx?.ambient?.boardspray?.(pos, vel, board.lean, dt);
     hang = 0; pace = board.speed; const r = human.root.rotation; r.y = lerpAngle(r.y, p.yaw, 1 - Math.exp(-20 * dt)); r.x = r.z = 0;
     if (board.on) { p.setAnim(grounded ? 'idle' : vel.y > 0 ? 'jump' : 'fall'); human.lean = -board.lean; human.climb = vel.y; human.slope = grounded ? Math.atan(board.ahead) : undefined; human.rush = Math.min(1, board.speed / 13 * 0.7 + board.tuck * 0.35) * (1 - 0.6 * board.brake); }
@@ -218,7 +220,7 @@ export function createPlayer(G, human) {
       const was = grounded, impact = -vel.y; grounded = !!g.onGround && vel.y <= 0.01; if (grounded && G.world.caps && !p.scripted && !p.way && thrown(g, impact, mag, wx, wz)) return void human.update(dt);
       if (was && !grounded && vel.y <= 0 && G.world.vines && free && mag > 0.5 && !p.way && vines.spring(wx / mag, wz / mag, mag)) { G.audio?.sfx('jump'); human.play('jump'); anim = 'jump'; coyote = 0; }      // off the end of a branch with a vine ahead: nobody has to press anything
       if (grounded) {
-        if (!was && airT > 0.2) { human.land?.(impact); if (impact > 13) { vel.x *= 0.55; vel.z *= 0.55; } if (airT > 0.35) G.audio?.sfx('land'); G.vfx?.ambient?.dust?.(pos, impact > 9 ? 8 : 4); }
+        if (!was && airT > 0.2) { human.land?.(impact); if (impact > 13) { vel.x *= 0.55; vel.z *= 0.55; } if (airT > 0.35) { const on = tread(g); G.audio?.sfx('land'); G.audio?.sfx('step_' + on, { vol: on === 'water' ? 1 : 0.55 }); } G.vfx?.ambient?.dust?.(pos, impact > 9 ? 8 : 4); }
         // kerbs, ruts and ramps: the body rides a steady line over them (it learns the slope, so it never lags on a hill)
         if (!was || Math.abs(g.ground - gy) > 0.8) { gy = g.ground; gv = 0; } else { gv += ((g.ground - last.y) / Math.max(dt, 1e-3) - gv) * (1 - Math.exp(-9 * dt)); gy += gv * dt; gy += (g.ground - gy) * (1 - Math.exp(-11 * dt)); }
         if (human.step !== undefined) human.step = Math.max(-0.2, Math.min(0.3, gy - g.ground));
@@ -239,7 +241,7 @@ export function createPlayer(G, human) {
       // legs keep time with the ground, so feet never slide; every strike is a footstep
       const cur = human.cur; if (cur && cur.name === anim) { if (anim === 'run') { human.pace = pace; cur.speed = pace > RUN ? 1 + (Math.min(pace, SPRINT) / RUN - 1) * 0.62 : 0.82 + 0.18 * pace / RUN; } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } }
       if (stride && cur) {
-        const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = G.world.surfaceAt?.(pos.x, pos.z) || 'sand'; G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); }
+        const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = tread(g); G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); }
       }
       // body language: bank into turns, lean with a burst of speed, sit back into a stop
       if (human.bank !== undefined) {

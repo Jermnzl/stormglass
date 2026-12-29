@@ -40,6 +40,7 @@
 //   'story:line' {who}      somebody is speaking (play 'talk', turn the camera); who is null for narration          'story:cue' {name}   a stage direction
 import { createFraming } from './framing.js';
 import { gesture, gestureFor } from './gestures.js';
+import { noisesFor } from './noises.js';
 import { legends } from './legends.js';
 
 const STARTERS = ['drumlin', 'tollkin', 'stokit'];
@@ -90,7 +91,7 @@ export function createTeller(G, book) {
   /* ---------------------------------------------------------------- stage management */
   const sfx = (id, o) => G.audio?.sfx?.(id, o);
   const music = (id) => G.audio?.music?.(id);
-  let still = null; const rested = () => { still?.(); still = null; };      // whoever was doing something because a line said so
+  let nth = 0, still = null; const rested = () => { still?.(); still = null; };      // whoever was doing something because a line said so
   const say = async (nodes, more) => {
     let last = null;
     for (const n of nodes) {
@@ -101,6 +102,7 @@ export function createTeller(G, book) {
       G.bus.emit('story:line', { who: node.who });
       const kept = await book.onLine?.(fill(node.text, more), node.who); if (!kept && book.follow && node.who) follow(node.who);
       { const g = (!node.who && gestureFor(fill(node.text, more))) || null, key = g?.[1] && g[1] + g[2]; if (!key || still?.key !== key) { rested(); if (key) still = gesture(g[1] === 'hero' ? G.player?.human : [...(G.props?.live?.values?.() || [])].find((q) => q.e.id === g[1] && q.root.visible)?.actor, g[2]); if (still) still.key = key; } }      // the same thing over two lines: once
+      const mine = ++nth; for (const [id, vol = 1, after = 0, pitch = 1] of noisesFor(fill(node.text, more))) { const play = () => sfx(id, { vol, pitch }); if (after) ui().wait?.(after)?.then?.(() => mine === nth && busy && play()); else play(); }
       const i = await ui().dialogue.say({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), choices: opts?.map((c) => fill(c.text, more)) });
       if (!opts) continue;
       const c = opts[i ?? 0]; if (!c) continue;
@@ -140,7 +142,9 @@ export function createTeller(G, book) {
   const follow = (who) => { if (held.includes(who)) return; const p = entities.find((q) => q.id === who && q.kind === 'npc' && q.visible())?.pos; if (p && !(framed && [framed[0], ...framed[1]].some((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 0.6))) two(p, 0.9); };
   const turned = () => { if (busy && framed) two(framed[0], 0.25, ...framed[1]); };
   G.bus.on?.('resize', turned);   // the phone was turned in the middle of a talk
-  const toast = (key, more, icon) => ui().toast(fill(TOASTS[key], more), { icon });
+  /** News of something that is yours to keep, and has no noise of its own where it is given. */
+  const KEPT = /^(board|hook|kite|sledge|rung|nine|line|fir|jars|carry|lost|guest)$/;
+  const toast = (key, more, icon) => { if (KEPT.test(key)) sfx('gift'); ui().toast(fill(TOASTS[key], more), { icon }); };
   const setTime = (h) => { G.state.time = h; G.world?.setTime?.(h); };
   const setWeather = (w, now) => { G.state.weather = w; G.world?.setWeather?.(w, now); };       // now: it has already come over, behind a black screen
   const refresh = () => {
@@ -152,11 +156,11 @@ export function createTeller(G, book) {
   import('../data/items.js').then((m) => { for (const k in m.ITEMS) ITEM_NAMES[k] = m.ITEMS[k].name; }).catch(() => {});
   const giveItem = async (id, n = 1) => {
     if (G.giveItem) await G.giveItem(id, n); else { const b = (G.state.bag ||= {}); b[id] = (b[id] || 0) + n; }
-    ui().toast(`${ITEM_NAMES[id] || id}${n > 1 ? ' ×' + n : ''}`, { icon: id });
+    sfx('gift'); ui().toast(`${ITEM_NAMES[id] || id}${n > 1 ? ' ×' + n : ''}`, { icon: id });
   };
   const giveSalt = async (n) => {
     if (G.giveSalt) await G.giveSalt(n); else G.state.salt = (G.state.salt || 0) + n;
-    toast('salt', { n }, 'salt');
+    sfx('coin', { vol: 0.6 }); toast('salt', { n }, 'salt');
   };
   const heal = async () => { await G.healParty?.(); sfx('heal'); };
   /** Mends whoever is hurt without being asked, and says so. */

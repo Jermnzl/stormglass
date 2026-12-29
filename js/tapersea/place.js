@@ -50,7 +50,8 @@ export function createPlace() {
   }
   const cellAt = (x, z) => clamp(Math.round((z - field.z0) / field.cell), 1, field.nz - 1) * field.W + clamp(Math.round((x - field.x0) / field.cell), 1, field.nx - 1);
   /** Footsteps. Uses the height the player is at to tell a boardwalk from the mud below it. */
-  function surfaceAt(x, z) { const y = Math.abs(x - player.x) + Math.abs(z - player.z) < 3 ? player.y : 60, g = phys.terrain(x, z), d = phys.deck(x, z, y + 0.1); if (d > g - 0.02 && phys.topHit) return phys.topHit.surface; const i = cellAt(x, z); return field.stone[i] > 100 || field.wax[i] > 100 ? 'stone' : g > 1.6 ? 'grass' : 'sand'; }
+  function surfaceAt(x, z) { const y = Math.abs(x - player.x) + Math.abs(z - player.z) < 3 ? player.y : 60, g = phys.terrain(x, z), d = phys.deck(x, z, y + 0.1); const candle = Math.hypot(x - layout.CANDLE.x, z - layout.CANDLE.z) < 27, i = cellAt(x, z); if (d > g - 0.02 && phys.topHit) { const s = phys.topHit.surface; return s !== 'stone' ? s : candle ? 'wax' : d > 6.4 ? 'slate' : s; }      // up here it is roofs, and the Candle is what candles are made of
+    return field.wax[i] > 100 ? 'wax' : field.stone[i] > 100 ? 'stone' : g > 1.6 ? 'grass' : 'sand'; }
   return {
     layout, field, phys, solids, fen, player, points, zones, wheels, wires: WIRES.map((w) => ({ ...w })), rings: points.rings, race: { ...RACE, gates: points.gates }, updrafts: UPDRAFTS.map((u) => ({ ...u })), tallGrass: TALL.map(([x, z, r]) => ({ x, z, r })), firm: FIRM,
     bounds: { ...BOUNDS }, heightAt: phys.heightAt, resolve: phys.resolve, raycastCamera: phys.raycastCamera, battleSpot, surfaceAt, slick: () => 0, levelAt, zoneAt: (x, z, y) => zones.find((q) => q.contains(x, z, y)) || null, setLevel,

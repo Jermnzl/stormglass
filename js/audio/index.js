@@ -2,7 +2,7 @@
 import { Engine } from './synth.js';
 import { PIECES, Player, flatten, partAt } from './music.js';
 import { SFX, SFX_IDS, SFX_NAMES, resolveId, pack, gain } from './sfx.js';
-import { CRIES, CRY_IDS } from './cries.js';
+import { CRIES, CRY_IDS, CRY_LEVEL } from './cries.js';
 import { HERE3, VOICES3 } from './tapersea.js';
 import { HERE4 } from './eye.js';
 import { HERE5, around5 } from './rime.js';
@@ -13,9 +13,10 @@ export const MUSIC_IDS = Object.keys(PIECES);
 export const AMBIENCE_IDS = ['sea', 'wind', 'rain', 'cave', ...Object.keys(AIR)];
 export { SFX_IDS, CRY_IDS, LOOP_IDS, LOOP_DEMO };
 const SCENES = { storm: ['rain', 'wind', 'sea'], squall: ['rain', 'wind'], shore: ['sea', 'wind'], seacave: ['cave', 'sea'], drydock: ['dunes', 'rigging'], duststorm: ['dust', 'wind'], cityrain: ['slate', 'canal'], fen: ['reeds'], fennight: ['reeds', 'frogs'], blankroom: ['office'], drain: ['sluice'], asleep: ['snores', 'canal'], lamproom: ['firstlight'], stormwall: ['wall'], rime: ['frozen'], coldstore: ['jars', 'hillsleep'] };
-/** ambience('vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf') looks after itself: the air of the place you stand in, and the hour and the weather on top. (zone, weather, night, flags) -> beds */
+/** ambience('isle' | 'vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf') looks after itself: the air of the place you stand in, and the hour and the weather on top. (zone, weather, night, flags) -> beds */
 const DESERT = { drydock: ['rigging'], landing: ['sea'], cut: ['canyon'], kiln: ['furnace'], glass: ['lens'] };
 const AROUND = {
+  isle: (z, w) => (z === 'cave' ? ['cave', 'sea'] : [...(w === 'squall' ? ['rain'] : []), ...(/meadow|shrine|saltlight/.test(z) || w === 'squall' ? ['wind'] : []), ...(/meadow|shrine/.test(z) ? [] : ['sea'])]),
   vitrine: (z, w, night) => [...(z === 'cut' || w === 'squall' ? [] : ['dunes']), ...(DESERT[z] || []), ...(w === 'squall' ? ['dust'] : night && z !== 'kiln' ? ['stars'] : [])],
   tapersea: (z, w, night, f) => (z === 'drain' ? ['sluice'] : z === 'office' ? ['office'] : [...(w === 'clear' ? [] : /reeds|marsh|chapel/.test(z) ? ['pools'] : ['slate']), ...(z === 'candle' ? ['wick'] : z === 'roofs' ? ['chimney', 'farbells'] : /reeds|marsh|chapel/.test(z) ? ['reeds', night ? 'frogs' : 'farbells'] : ['canal', f.wtell ? 'snores' : 'farbells'])]),
   // still air, until the storm has gone to sleep; then you can hear the sea
@@ -107,9 +108,14 @@ export function createAudio(G = {}) {
   const told = (q) => { if (!ready() || e.ctx.state !== 'running') return; safe(() => { if (q.at === 'verse') line(q.i, true); else if (q.at === 'catch') light(e.ctx.currentTime); else if (q.at === 'wave') { tale.wave = 0; api.sfx(tell()[4]); } }); };
   /** The fen goes up or down as the wheel turns, and what floats on it knocks. */
   const water = (q) => { if (ready() && e.ctx.state === 'running') safe(() => { play(SFX[q.to ? 'water_up' : 'water_down'], null, 0.8, 0.28, 1, 0, 0.3); }); };
-  G.bus?.on?.('tale', told); G.bus?.on?.('water', water);
-  /** The board under your feet, the wire over your head, the vine and the kite need nobody to call for them. */
-  const follow = () => { const p = G.player, b = p?.board, w = p?.wire, q = p?.kite, V = p?.vines, now = e.ctx.currentTime; if (V?.on) { const s = V.speed || 0; sustain('vine', { speed: s }); swung = Math.max(swung, s); if (s < swung * 0.35 && swung > 6 && now - creaked > 1.2) { creaked = now; swung = 0; api.sfx('vine_creak', { vol: 0.7 }); } } else swung = 0; const on = b?.sledge || G.world?.sledge ? 'sledge' : 'board'; if (q?.on && !p.locked) sustain('kite', { speed: q.speed ?? 10, lift: q.lift, turn: q.turn }); if (w?.on && !p.locked) sustain('wire', { speed: w.speed ?? 6, brake: w.brake }); if (b?.on && !p.locked && !p.gliding && b.speed > 0.4) sustain(on, { speed: b.speed, turn: b.lean, air: b.air, slick: b.slick }); };
+  /** Lightning (js/world/atmos.js and the skies like it say when), and a while later its thunder: less of it than there is lightning, and none where nobody would hear it. The Eye has its own, in the air. */
+  let rolled = 0; const thunder = ({ near }) => {
+    if (!ready() || e.ctx.state !== 'running' || !wantAmb.size || hushed() || G.battles?.active || region() === 'eye' || (region() === 'tapersea' && G.state?.flags?.wtell)) return; const t = e.ctx.currentTime, p = G.player?.pos, z = p && G.world?.zones?.find((q) => q.contains(p.x, p.z, p.y))?.id; if (t < rolled || /^(cave|office|drain)$/.test(z || '')) return;
+    rolled = t + (near ? 7 : 24) + Math.random() * 8; safe(() => play(SFX[near ? 'thunder' : 'thunder_far'], null, near ? 0.3 : 0.55, 0.3, near ? 0.8 : 1, 0, near ? 0.4 + Math.random() : 2.2 + Math.random() * 1.5));
+  };
+  G.bus?.on?.('tale', told); G.bus?.on?.('water', water); G.bus?.on?.('world:lightning', thunder);
+  /** The board under your feet, the wire over your head, the vine, the open cloak and the kite need nobody to call for them. */
+  const follow = () => { const p = G.player, b = p?.board, w = p?.wire, q = p?.kite, V = p?.vines, now = e.ctx.currentTime; if (V?.on) { const s = V.speed || 0; sustain('vine', { speed: s }); swung = Math.max(swung, s); if (s < swung * 0.35 && swung > 6 && now - creaked > 1.2) { creaked = now; swung = 0; api.sfx('vine_creak', { vol: 0.7 }); } } else swung = 0; const on = b?.sledge || G.world?.sledge ? 'sledge' : 'board'; if (p?.gliding && !q?.on && !p.locked) sustain('kite', { speed: 8, lift: -0.2 }); if (q?.on && !p.locked) sustain('kite', { speed: q.speed ?? 10, lift: q.lift, turn: q.turn }); if (w?.on && !p.locked) sustain('wire', { speed: w.speed ?? 6, brake: w.brake }); if (b?.on && !p.locked && !p.gliding && b.speed > 0.4) sustain(on, { speed: b.speed, turn: b.lean, air: b.air, slick: b.slick }); };
 
   const api = {
     get ready() { return ready() && e.ctx.state === 'running'; }, get current() { return wantMusic; }, ids: { music: MUSIC_IDS, sfx: SFX_NAMES, ambience: AMBIENCE_IDS, cries: CRY_IDS, loops: LOOP_IDS },
@@ -136,7 +142,7 @@ export function createAudio(G = {}) {
       const t = e.ctx.currentTime; if (t - (last.get(id) ?? -9) < (/^(shadows|city_yawn)$/.test(id) ? 3 : 0.03)) return; last.set(id, t);
       safe(() => play(SFX[id], pos, v * gain(id), /^step|^ui_|^tap|^back|^text|^voice/.test(id) ? 0.06 : 0.28, pitch * (/^step|^hit|^land|^hop|^board_land|^bark|^crate/.test(id) ? 0.95 + Math.random() * 0.1 : 1), n));
     },
-    cry(omen, { pos, pitch = 1, vol: v = 1 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95, 0.34, pitch)); },
+    cry(omen, { pos, pitch = 1, vol: v = 1 } = {}) { if (!ready() || !CRIES[omen] || e.ctx.state !== 'running') return; safe(() => play(CRIES[omen], pos, v * 0.95 * (CRY_LEVEL[omen] || 1), 0.34, pitch)); },
     /** Sounds that last. 'board' {speed (m/s), turn -1..1, air, slick} | 'beam' {n mirrors reached} | 'caravan' {near 0..1} | 'dust' {near 0..1} | 'lamp' {life 0..1} | 'wire' {speed, brake 0..1} | 'wheel' {speed 0..1} | 'candle' {life 0..1} | 'shadows' {n 0..1} | 'kite' {speed, lift -1..1, turn} | 'windroad' {near 0..1, speed} | 'upfall' {near 0..1} | 'skate' {speed, edge 0..1, brake 0..1} | 'sledge' {speed, turn, air} | 'snowslide' {near 0..1} | 'whispers' {near 0..1} | 'jar' {who 0..5} | 'hillbreath' {near 0..1, up 0..1} | those of the Everleaf, in the head of everleaf.js; all take pos and vol.
      *  Call it every frame while it lasts: a third of a second after the last call it fades by itself. With hold: true one call keeps it going until loop(id, null). loop(null) stops them all. */
     loop(id, q) { if (!ready()) return; if (!id) { safe(() => { for (const k of loops.keys()) sustain(k, null); }); return; } if (LOOPS[id] && (q ? e.ctx.state === 'running' : true)) safe(() => sustain(id, q)); },
@@ -149,7 +155,7 @@ export function createAudio(G = {}) {
     update() { if (!unlocked) return; safe(pump); if (ready() && e.ctx.state === 'running') safe(follow); if (e && made !== region()) { made = region(); work = prepare(made); } if (work && safe(() => work.next().done) !== false) work = null; },
     /** For the tests. */
     get _engine() { return e; }, _loops: loops, _beds: () => [...beds].filter(([, b]) => !b.off).map(([id]) => id), _live: () => live, _rate: () => loops.get('board')?.k.src[1].playbackRate.value, _now: () => cur && { id: cur.id, sec: cur.where },
-    dispose() { clearInterval(timer); G.bus?.off?.('tale', told); G.bus?.off?.('water', water); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', api._vis); safe(() => e?.ctx.close?.()); e = null; dead = true; },
+    dispose() { clearInterval(timer); G.bus?.off?.('world:lightning', thunder); G.bus?.off?.('tale', told); G.bus?.off?.('water', water); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', api._vis); safe(() => e?.ctx.close?.()); e = null; dead = true; },
   };
   return api;
 }
@@ -157,6 +163,6 @@ export function createAudio(G = {}) {
 /** Offline bounce for tests: kind 'music' | 'sfx' | 'cry' | 'ambience' | 'loop'. Resolves to an AudioBuffer. */
 export async function bounce(kind, id, secs = 12, { at = 0, rate = 32000, solo, part, tide, n = 0 } = {}) {
   const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), e = new Engine(c); e.music.gain.value = 0.64; e.sfx.gain.value = 0.81; e.amb.gain.value = 0.49;
-  if (kind === 'music') { if (part) at += partAt(id, part, tide) || 0; const p = new Player(e, id, { at, tide, start: 0, fade: 0.05, vol: LEVEL[id] || 1 }); if (solo) { p.flat = { ...p.flat, ev: p.flat.ev.filter((q) => q.inst === solo) }; p.i = Math.max(0, p.flat.ev.findIndex((q) => q.t >= at)); } p.pump(secs); } else if (kind === 'ambience') { const b = bed(e, id); b.out.gain.value = 1; b.tick(secs); } else if (kind === 'loop') { const o = e.G(1, e.sfx), l = loopOf(e, id, o); o.connect(e.G(LOOP_FADE[id][2], e.revIn)); for (let t = 0; t < secs; t += 0.05) { l.set(LOOP_DEMO[id](t / secs), t); l.tick?.(t + 0.05, t); } } else { const o = e.G(kind === 'sfx' ? gain(id) : 1, e.sfx), w = e.G(0.28, e.revIn); o.connect(w); (kind === 'cry' ? CRIES : SFX)[id](pack(e, o, 0.01, 1, n)); }
+  if (kind === 'music') { if (part) at += partAt(id, part, tide) || 0; const p = new Player(e, id, { at, tide, start: 0, fade: 0.05, vol: LEVEL[id] || 1 }); if (solo) { p.flat = { ...p.flat, ev: p.flat.ev.filter((q) => q.inst === solo) }; p.i = Math.max(0, p.flat.ev.findIndex((q) => q.t >= at)); } p.pump(secs); } else if (kind === 'ambience') { const b = bed(e, id); b.out.gain.value = 1; b.tick(secs); } else if (kind === 'loop') { const o = e.G(1, e.sfx), l = loopOf(e, id, o); o.connect(e.G(LOOP_FADE[id][2], e.revIn)); for (let t = 0; t < secs; t += 0.05) { l.set(LOOP_DEMO[id](t / secs), t); l.tick?.(t + 0.05, t); } } else { const o = e.G(kind === 'sfx' ? gain(id) : CRY_LEVEL[id] || 1, e.sfx), w = e.G(0.28, e.revIn); o.connect(w); (kind === 'cry' ? CRIES : SFX)[id](pack(e, o, 0.01, 1, n)); }
   return c.startRendering();
 }

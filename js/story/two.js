@@ -100,7 +100,7 @@ export function createStory(G) {
     kite() { shown.kite ||= nearDesk(); t.moved(); const k = shown.kite; act.look('hero', rise(k, 0.4)); peek(k, low(0.45, 0.65), 0.9, 1.5); return t.hold(); },       // close by: there is not much room in a cage
     /** The last of the crates: three of them run for the door, past the two of you and out into the sun. */
     loose() {
-      const d = v3(P().kilnDoor), h = v3(P().kilnHall); if (!d || !h) return false; shown.free = 1; t.moved(); sfx('chest', { vol: 0.6 }); act.mood('sable', 'joy');
+      const d = v3(P().kilnDoor), h = v3(P().kilnHall); if (!d || !h) return false; shown.free = 1; t.moved(); sfx('crate', { vol: 0.8 }); ui().wait?.(0.55)?.then(() => sfx('crate', { vol: 0.6, pitch: 1.15 })); ui().wait?.(1.1)?.then(() => sfx('crate_rattle', { vol: 0.8 })); act.mood('sable', 'joy');
       for (const [k, s] of [[2, 0.15], [3, 0.55], [4, 1]]) ui().wait?.(s)?.then(() => { if (shown.free) { shown.free = k; t.moved(); } });
       act.look(['sable', 'hero'], rise(d, 1)); return act.view({ x: d.x + 0.6, y: d.y + low(0.2, 0.7), z: d.z - 0.6 }, { x: h.x + 1.5, y: h.y + 1.7, z: h.z - 0.4 }, 0.9);
     },
@@ -136,7 +136,7 @@ export function createStory(G) {
     lamp() { const f = flame(); if (f) shot(f, rise(off(P().arena, -4.5, 4), -0.2), 1.3); },      // from the side where nobody lies about
     async enter() { await hush(); music(null); hear('lion', 'halcyr', { vol: 0.6 }); flag('vlion', true); G.bus.emit('story:refresh'); await wait(0.3); },
     async lampout() { await hush(); music(null); book.cues.lamp(); await wait(1.2); hear('lampout', 'erase'); G.world?.setBeacon?.(false); await wait(1.5); },
-    bells() { hear('caravan', 'bells', { vol: 0.25 }); }, knock() { sfx('knock'); },
+    bells() { hear('caravan', 'bells', { vol: 0.25 }); }, knock() { sfx('crate_rattle', { pitch: 1.2 }); },
     async sit() {
       await hush(); await ui().fade(1, 0.9); act.clear(); telling = true; t.moved(); const s = seat(), f = flame(); if (s && f) G.movePlayer?.(s, Math.atan2(f.x - s.x, f.z - s.z)); G.playerAnim?.('sit'); act.pose('aeonstead', 'sleep'); act.pose('glarion', 'sleep'); act.look('rhona', f); await wait(0.1);
       act.group(['hero', 'posy', 'aeonstead'], act.stage(-12, -4), { secs: 0, low: 0.8, pitch: 5 });       // first you, very small, with Posy and her old tortoise beside you
@@ -254,7 +254,7 @@ export function createStory(G) {
       await talk('dark');
       await talk('tale1'); await talk('thread1'); await talk('tale2'); await talk('thread2'); await talk('tale3');
       await talk('caught'); await hush(); lit1 = false; G.playerAnim?.('idle'); act.pose('aeonstead', null); act.look(['hero', 'posy', 'juno', 'rhona'], null); await talk('after'); await hush();
-      await ui().fade(1, 1); act.clear(); act.pose('glarion', 'sleep'); setTime(0.2); book.cues.bells(); await places.caravan('road'); await wait(0.8); await ui().fade(0, 1.2); await talk('caravan'); await hush();
+      await ui().fade(1, 1); act.clear(); act.pose('glarion', 'sleep'); setTime(0.2); hear('caravan_in', 'bells', { vol: 0.6 }); await places.caravan('road'); await wait(0.8); await ui().fade(0, 1.2); await talk('caravan'); await hush();
       G.bus.emit('story:restore'); await ui().menu?.restore?.(); await talk('pageBack'); await hush(); toast('ledger', {}, 'ledger');
       flag('vtell', true); await beats.vdawn();
     },

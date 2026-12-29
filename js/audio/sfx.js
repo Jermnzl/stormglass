@@ -98,6 +98,8 @@ export const SFX = {
   legendstrike: (k) => { SFX.strong(k); k.drum(0, 'C', 0.7); [38, 50, 57, 62, 69].forEach((m) => k.bell(0.05, m, 0.5)); k.shatter(0.05, 14, 0.7, 0.08); },
   // ---- sky and story
   thunder: (k) => { k.noise(0, { dur: 0.18, type: 'highpass', f: 1500, vol: 0.5, a: 0.001 }); k.noise(0.03, { dur: 2.8, type: 'lowpass', f: 900, f2: 70, vol: 0.95, a: 0.02, trem: [R(5, 8), 0.6] }); k.noise(0.35, { dur: 2.2, type: 'lowpass', f: 260, f2: 60, vol: 0.8, a: 0.2, trem: [3.1, 0.7] }); k.tone(0.02, { f: 62, f2: 28, dur: 1.8, vol: 0.5 }); },
+  /** The same, over the horizon: only what is left of it. */
+  thunder_far: (k) => { k.noise(0, { dur: 3.6, type: 'lowpass', f: 110, f2: 230, f3: 60, vol: 0.5, a: 0.9, trem: [R(2.2, 3.4), 0.7] }); k.noise(1.2, { dur: 2.6, type: 'lowpass', f: 190, f2: 60, vol: 0.3, a: 0.5, trem: [4.1, 0.6] }); },
   splash: (k) => { k.noise(0, { dur: 0.5, f: 2200, f2: 420, vol: 0.45, q: 0.5, a: 0.004 }); k.noise(0.08, { dur: 0.7, type: 'highpass', f: 3200, vol: 0.09, a: 0.08 }); for (let i = 0; i < 6; i++) k.tone(R(0.05, 0.45), { f: R(380, 900), f2: R(900, 1700), dur: R(0.04, 0.09), vol: 0.09 }); k.tone(0, { f: 120, f2: 48, dur: 0.22, vol: 0.4 }); },
   beacon: (k) => { k.noise(0, { dur: 1.4, type: 'lowpass', f: 180, f2: 2400, vol: 0.4, a: 1.1 }); k.tone(0, { f: 73.4, f2: 146.8, dur: 1.5, type: 'sawtooth', lp: 200, lp2: 1800, vol: 0.2, a: 1 }); k.drum(1.3, 'K', 1, 0.7); k.drum(1.3, 'C', 0.55); [38, 50, 57, 62, 66, 69, 74, 81].forEach((m, i) => k.bell(1.3 + i * 0.012, m, 0.42)); k.tone(1.3, { f: 293.7, dur: 2.6, vol: 0.12, type: 'triangle', a: 0.05, trem: [4.5, 0.4] }); k.noise(1.35, { dur: 2, f: 500, f2: 260, vol: 0.18, q: 0.6, a: 0.1, trem: [9, 0.5] }); },
   erase: (k) => { [81, 74, 76, 69].forEach((m, i) => k.bell(i * 0.2, m, 0.4 - i * 0.09, 'glass')); k.noise(0.1, { dur: 1.7, f: 5200, f2: 260, vol: 0.2, q: 2.6, a: 1.2 }); k.tone(0.2, { f: 440, f2: 41, dur: 1.65, vol: 0.2, type: 'triangle', a: 0.4 }); k.tone(1.88, { f: 41, dur: 0.09, vol: 0.5 }); k.tone(2.3, { f: 2637, dur: 1.6, vol: 0.012, a: 0.4 }); },
@@ -192,6 +194,30 @@ export const SFX = {
   bark: (k) => CRIES.biscuit(k),
   whine: (k) => { k.tone(0, { pts: [[0, 820], [0.12, 1180], [0.34, 1010], [0.5, 760]], dur: 0.54, vol: 0.13, a: 0.05, trem: [9, 0.3] }); k.tone(0, { pts: [[0, 1640], [0.12, 2360], [0.34, 2020], [0.5, 1520]], dur: 0.5, vol: 0.03, a: 0.05 }); },
   pant: (k) => [0, 0.17, 0.34, 0.51].forEach((d, i) => k.noise(d, { dur: 0.13, f: i % 2 ? 1500 : 1150, f2: i % 2 ? 1100 : 1500, vol: 0.12, q: 1, a: 0.04 })),
+  // ---- what people do in a scene, in any chapter
+  whistle: (k) => { k.tone(0, { pts: [[0, 1180], [0.08, 1700], [0.2, 1680]], dur: 0.24, vol: 0.08, a: 0.03, hold: 0.15 }); k.tone(0.3, { pts: [[0, 1700], [0.1, 2060], [0.34, 1240]], dur: 0.42, vol: 0.09, a: 0.03, hold: 0.3 }); k.noise(0, { dur: 0.68, f: 1800, f2: 1500, vol: 0.03, q: 3, a: 0.05 }); },
+  /** Cloth: a hand on a sleeve, or somebody sitting down all at once. */
+  thump: (k) => { k.tone(0, { f: 128, f2: 60, dur: 0.14, vol: 0.34 }); k.noise(0, { dur: 0.15, type: 'lowpass', f: 760, f2: 240, vol: 0.3, a: 0.003 }); k.drum(0, 'M', 0.4, 1.2); },
+  /** The same, on an upside-down bucket. */
+  bucket: (k) => { SFX.thump(k); for (const [f, v] of [[438, 0.14], [671, 0.1], [1130, 0.06], [1846, 0.03]]) k.tone(0.01, { f, dur: 0.32, vol: v, a: 0.001 }); k.drum(0.01, 'O', 0.4, 1.4); k.drum(0.19, 'A', 0.1, 0.7); },
+  /** Out of the reeds, all of them, at a run. */
+  crashing: (k) => { for (let i = 0; i < 9; i++) k.noise(i * 0.085 + R(0, 0.03), { dur: R(0.09, 0.16), f: R(1600, 3400), f2: R(900, 1700), vol: 0.1 + 0.022 * i, q: 0.8, a: 0.008, trem: [R(28, 44), 0.6] }); [0.16, 0.42, 0.68, 0.86].forEach((d) => { k.noise(d, { dur: 0.16, type: 'lowpass', f: 460, f2: 900, vol: 0.26, a: 0.02 }); k.tone(d + 0.05, { f: R(230, 290), f2: R(480, 620), dur: 0.07, vol: 0.08 }); }); },
+  /** Old ship's timber, taking its time. */
+  hull: (k) => { for (const [d, f, s] of [[0, 84, 0.95], [1.15, 72, 0.7]]) { k.tone(d, { pts: [[0, f], [s * 0.35, f * 1.36], [s * 0.7, f * 1.14], [s, f * 1.5]], dur: s, type: 'sawtooth', lp: 760, vol: 0.24, a: 0.1, trem: [R(17, 23), 0.92, 'square'] }); k.noise(d, { dur: s, f: 420, f2: 560, vol: 0.06, q: 3, a: 0.2, trem: [19, 0.8] }); } k.drum(0.98, 'O', 0.2, 0.8); k.drum(0.99, 'W', 0.2, 0.6); },
+  /** A boot against it. */
+  kick: (k) => [0, 0.42].forEach((d, i) => { k.drum(d, 'O', 0.9 - i * 0.15, 0.92 + i * 0.05); k.drum(d, 'W', 0.6, 0.62); k.tone(d, { f: 150, f2: 78, dur: 0.12, vol: 0.24 }); }),
+  /** Two small bottles in a bag, a spoon put straight. */
+  clink: (k) => { [[0, 2637, 0.1], [0.002, 4180, 0.04], [0.09, 2960, 0.07], [0.092, 4700, 0.025]].forEach(([d, f, v]) => k.tone(d, { f, dur: 0.2, vol: v, a: 0.001 })); },
+  /** A table, a box, a chest: put down, and it stays there. */
+  setdown: (k) => { k.drum(0, 'O', 0.5, 1.15); k.drum(0, 'W', 0.6, 0.7); k.drum(0.07, 'W', 0.45, 0.82); k.noise(0, { dur: 0.08, type: 'lowpass', f: 700, f2: 260, vol: 0.2 }); },
+  /** Everybody claps. */
+  clap: (k) => { [9.3, 11.8, 13.4].forEach((r, i) => k.noise(i * 0.07, { dur: 2.3 - i * 0.2, f: 1250 + i * 260, vol: 0.13, q: 0.9, a: 0.15, hold: 1.2, trem: [r, 0.95, 'square'] })); for (let i = 0; i < 44; i++) { const u = i / 44; k.noise(2.3 * u + R(0, 0.05), { dur: R(0.012, 0.024), f: R(950, 2300), vol: R(0.12, 0.34) * Math.min(1, u * 7) * (1 - u * u * 0.85), q: 1.1, a: 0.001 }); } },
+  /** A match: the box, and then the flame. */
+  match: (k) => { k.noise(0, { dur: 0.17, f: 3000, f2: 5200, vol: 0.3, q: 1.4, a: 0.02, trem: [64, 0.7] }); k.noise(0.16, { dur: 1.1, type: 'lowpass', f: 420, f2: 1900, f3: 460, vol: 0.42, a: 0.05, trem: [13, 0.4] }); k.crackle(0.2, 7, 0.5, 0.12, 1400, 4200); },
+  /** Something put into your hand, to keep. */
+  gift: (k) => { k.drum(0, 'M', 0.3, 1.3); k.noise(0, { dur: 0.12, f: 2100, f2: 3000, vol: 0.05, q: 0.9, a: 0.02 }); k.pluck(0.05, 74, 0.34, 0.6); k.pluck(0.14, 81, 0.38, 0.6); },
+  /** Whatever it was, it lets go of you. */
+  status_off: (k) => { k.noise(0, { dur: 0.28, f: 900, f2: 3200, vol: 0.08, q: 1, a: 0.08 }); k.pluck(0.04, 69, 0.36, 0.6); k.pluck(0.12, 76, 0.4, 0.7); },
   step_glass: (k) => { k.tone(0, { f: R(1900, 2500), dur: 0.09, vol: 0.05, a: 0.001 }); k.tone(0, { f: R(3300, 4300), dur: 0.05, vol: 0.03, a: 0.001 }); k.drum(0, 'W', 0.2, R(1.3, 1.6)); k.noise(0, { dur: 0.06, f: 3000, vol: 0.05, q: 1.2 }); },
   /** The Everleaf: a hand on a vine (a creak and a rustle), letting go of it, and a mushroom as big as a room. */
   vine_on: (k) => { k.tone(0, { pts: [[0, 150], [0.09, 210], [0.2, 128]], dur: 0.24, type: 'sawtooth', lp: 720, vol: 0.12, a: 0.02, trem: [38, 0.6] }); k.noise(0, { dur: 0.22, f: R(2600, 3400), f2: 1500, vol: 0.13, q: 0.7, a: 0.01, trem: [30, 0.6] }); k.drum(0, 'R', 0.25, R(0.7, 0.85)); },
@@ -203,7 +229,7 @@ export const SFX = {
 };
 Object.assign(SFX, SFX3, SFX4, SFX5, SFX6);
 /** Loudness trim so quiet noise-based sounds sit above the sea and the music. */
-const GAIN = { text: 2.6, tap: 1.5, back: 1.5, open: 1.5, salt: 1.6, step_sand: 6, step_wood: 2.8, step_grass: 5, step_stone: 4, step_water: 4.5, ui_move: 1.4, ui_ok: 1.3, ui_tick: 1.6, save: 1.4, close: 1.5, jump: 2.4, land: 1.5, glide: 1.7, miss: 3.2, xp: 1.6, hit: 1.8, crit: 1.4, weak: 1.8, strong: 1.4, splash: 1.7, status: 1.5, thunder: 1.2, evolve: 0.85, cast_storm: 2.6, cast_gale: 2.2, cast_ember: 1.9, cast_tide: 1.6, cast_bloom: 1.7, hit_fang: 0.9, hit_gale: 1.7, step_glass: 3.8, step_brass: 1.6, vine_on: 1.8, vine_off: 2, board_bail: 0.8, hoops_done: 0.85, race_finish: 0.85, race_best: 0.88, lamp_wave: 0.85, tide_in: 0.82, whine: 1.6, pant: 1.7, ...GAIN3, ...GAIN4, ...GAIN5, ...GAIN6 };
+const GAIN = { text: 2.6, tap: 1.5, back: 1.5, open: 1.5, salt: 1.6, step_sand: 6, step_wood: 2.8, step_grass: 6.5, step_stone: 4, step_water: 4.5, ui_move: 1.4, ui_ok: 1.3, ui_tick: 1.6, save: 1.4, close: 1.5, jump: 3, land: 1.5, glide: 1.7, miss: 4.5, xp: 1.6, hit: 1.8, crit: 1.4, weak: 1.8, strong: 1.4, splash: 1.7, status: 1.5, thunder: 1.2, evolve: 0.85, cast_storm: 2.6, cast_gale: 2.2, cast_ember: 1.9, cast_tide: 1.6, cast_bloom: 1.7, hit_fang: 0.9, hit_gale: 1.7, step_glass: 3.8, step_brass: 1.6, vine_on: 2.5, vine_off: 2.6, chime_throw: 1.4, chime_land: 1.6, thump: 1.4, crashing: 1.6, kick: 0.75, clink: 1.5, setdown: 0.8, clap: 1.6, match: 1.8, gift: 1.8, status_off: 1.4, board_bail: 0.8, hoops_done: 0.7, race_finish: 0.85, race_best: 0.88, lamp_wave: 0.85, tide_in: 0.65, whine: 1.6, pant: 1.7, ...GAIN3, ...GAIN4, ...GAIN5, ...GAIN6 };
 export const gain = (id) => GAIN[id] ?? (/^(cast|hit)_/.test(id) ? 1.3 : 1);
 /** Names other teams may use loosely. */
 export const ALIAS = { ui_tap: 'tap', ui_back: 'back', ui_open: 'open', ui_text: 'text', step: 'step_sand', chime: 'chime_ring', ring: 'chime_ring', 'telling-bright': 'telling_bright', 'telling-dark': 'telling_dark', levelup: 'level', heartbeat: 'land', battle: 'encounter',

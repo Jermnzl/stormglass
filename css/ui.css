@@ -447,7 +447,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 34px; background: var
 [data-device='touch'] .touch.on { display: block; }
 .touch .look { position: absolute; inset: 0 0 0 42%; pointer-events: auto; touch-action: none; }
 .touch .stickzone { position: absolute; left: 0; bottom: 0; width: 42%; height: 62%; pointer-events: auto; touch-action: none; }
-.touch .base { position: absolute; left: calc(26px + var(--sl)); bottom: calc(26px + var(--sb)); width: 124px; height: 124px; opacity: .5; transition: opacity .25s; } .touch .base.gripped { opacity: .95; transition: none; }
+.touch .base { position: absolute; left: calc(26px + var(--sl)); bottom: calc(26px + var(--sb)); width: 124px; height: 124px; opacity: .5; transition: opacity .25s; } .touch .base.gripped { opacity: .95; transition: none; } .touch .base.far svg > polygon { stroke: var(--pick); stroke-width: 7; }
 .touch .base svg { width: 100%; height: 100%; display: block; overflow: visible; } .touch .nub { transition: none; }
 .touch .tb { position: absolute; pointer-events: auto; display: grid; place-items: center; touch-action: none; color: var(--foam); --fill: #24384ad0; --shape: polygon(18% 2%, 84% 0, 100% 24%, 97% 82%, 78% 100%, 20% 97%, 0 76%, 2% 20%); }
 .touch .tb .ic { width: 46%; height: 46%; } .touch .tb.down { --fill: var(--red); }

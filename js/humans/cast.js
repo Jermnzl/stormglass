@@ -14,7 +14,7 @@ const skins = { pale: 0xf6dfd0, fair: 0xf7d3b5, warm: 0xe9b48c, tan: 0xd69a6c, b
 export function junoHair(b) {
   const d = b.d, c = 0x5a3b3a, straw = 0xe9cf92, hi = 0x85594e, un = 0x38262c, br = PAL.brass;
   // hair: everything blown hard to her right and back; short dark undercut on the left; only the very ends are bleached
-  b.cap({ line: line(0.8, 0.68, 0.5, 0.18), off: 0.05, col: c, dark: un });
+  const wave = line(0.8, 0.68, 0.5, 0.22); b.combed({ from: (f) => [f * 125, wave(f * 125 * D)], to: (f) => [f * 112 + 180 * (f < 0 ? -1 : 1) * (1 - Math.abs(f)), 0.1], swell: () => 0.015, col: c, lo: un });
   const o = { col: c, hi, th: 0.02, tip: straw, tipAt: 0.68 };
   for (const [p, w, h2] of [
     [[[28, 0.93, 0.05], [9, 0.87, 0.13], [-13, 0.71, 0.14], [-31, 0.49, 0.1]], 0.046, 1], [[[36, 0.91, 0.05], [24, 0.81, 0.11], [7, 0.67, 0.115], [-7, 0.52, 0.08]], 0.038, 1], [[[8, 0.98, 0.05], [-22, 0.87, 0.16], [-48, 0.67, 0.17], [-68, 0.4, 0.13]], 0.052, 1], [[[-30, 0.97, 0.05], [-56, 0.81, 0.16], [-78, 0.58, 0.19], [-94, 0.28, 0.2]], 0.052, 1],

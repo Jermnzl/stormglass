@@ -6,7 +6,7 @@ import { createWires, HANG } from './wires.js';
 import { createKite } from './kite.js';
 import { createSkates } from './skates.js';
 import { createVines } from './vines.js';
-const G_ACC = 22, JUMP = Math.sqrt(2 * G_ACC * 1.45), RUN = 5.6, WALK = 2.6, GLIDE = 8, GLIDE_FALL = 1.2, R = 0.4, SOFT = 0.17, SHOES = 0.62;   // SOFT: how much of your pace the loosest dune sand takes when you go on foot. SHOES: what is left of it in boots on ice
+const G_ACC = 22, JUMP = Math.sqrt(2 * G_ACC * 1.45), RUN = 5.6, SPRINT = 7.4, WALK = 2.6, GLIDE = 8, GLIDE_FALL = 1.2, R = 0.4, SOFT = 0.17, SHOES = 0.62;   // SOFT: how much of your pace the loosest dune sand takes when you go on foot. SHOES: what is left of it in boots on ice
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export function createPlayer(G, human) {
@@ -171,7 +171,7 @@ export function createPlayer(G, human) {
     walkTo(q, face) { p.way = { x: q.x, z: q.z, t: 7, face }; },
     setAnim(n) { if (n !== anim) { anim = n; human.play(n); } },
     update(dt, cam) {
-      if (G.world.vines) vines.sway(dt);
+      p.sprinting = false; if (G.world.vines) vines.sway(dt);
       if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
       if (caught) return carrying(dt); if (sunk) return sinking(dt, cam);
       const inp = G.input, free = !p.locked;
@@ -191,7 +191,7 @@ export function createPlayer(G, human) {
       // on ice you skate, if you have skates: no button. Whoever a scene moves about walks on them
       const ice = G.world.ice ? skates.under() : null; if (!p.way && !p.scripted && !gliding && !board.on) { if (!skates.on && grounded && ice && skates.owned) strap(true, 'ice'); if (skates.on && skating(dt, free, mag, wx, wz, mx)) return; } const slip = ice && !skates.on && grounded && !gliding;
       // a light touch walks, a full push runs
-      swift = gliding ? Math.max(0, swift - (0.9 + swift * 0.22) * dt) : 0; runout -= dt; const push = Math.min(1, Math.max(0, (mag - 0.12) / 0.7)), ease = push * push * (3 - 2 * push), deep = soft * SOFT, speed = gliding ? GLIDE + swift : mag < 0.12 ? 0 : (inp.run ? 1.4 + (RUN - 1.4) * ease : WALK * Math.min(1, 0.5 + push)) * (1 - deep) * (slip ? SHOES : 1);
+      swift = gliding ? Math.max(0, swift - (0.9 + swift * 0.22) * dt) : 0; runout -= dt; const push = Math.min(1, Math.max(0, (mag - 0.12) / 0.7)), ease = push * push * (3 - 2 * push), deep = soft * SOFT; if (mag < 0.5 || !inp.run) inp.sprint = false; p.sprinting = !!inp.sprint && push > 0.8 && grounded && free && !gliding && !slip && !p.way && !G.race?.on; /* only with feet on the ground, so no leap goes further than it was built for */ const speed = gliding ? GLIDE + swift : mag < 0.12 ? 0 : (p.sprinting ? SPRINT : inp.run ? 1.4 + (RUN - 1.4) * ease : WALK * Math.min(1, 0.5 + push)) * (1 - deep) * (slip ? SHOES : 1);
       const ox = vel.x, oz = vel.z, was0 = Math.hypot(ox, oz), dirX = mag ? wx / mag : 0, dirZ = mag ? wz / mag : 0;
       if ((wire.aimed > 0 || vines.aimed > 0) && !grounded && !gliding) { /* a leap that is bent towards a wire: it gets there */ }
       else if (gliding) {
@@ -237,14 +237,14 @@ export function createPlayer(G, human) {
       pace += (real - pace) * (1 - Math.exp(-14 * dt)); const stride = grounded && (anim === 'run' || anim === 'walk');
       if (free || !p.scripted) p.setAnim(leans ? 'holdon' : gliding ? 'glide' : !grounded ? (vel.y > 0 ? 'jump' : airT > 0.15 ? 'fall' : anim) : pace > (anim === 'run' ? 2.1 : 2.5) ? 'run' : pace > 0.35 ? 'walk' : 'idle');
       // legs keep time with the ground, so feet never slide; every strike is a footstep
-      const cur = human.cur; if (cur && cur.name === anim) { if (anim === 'run') { human.pace = pace; cur.speed = 0.82 + 0.18 * Math.min(1.2, pace / RUN); } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } }
+      const cur = human.cur; if (cur && cur.name === anim) { if (anim === 'run') { human.pace = pace; cur.speed = pace > RUN ? 1 + (Math.min(pace, SPRINT) / RUN - 1) * 0.62 : 0.82 + 0.18 * pace / RUN; } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } }
       if (stride && cur) {
         const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = G.world.surfaceAt?.(pos.x, pos.z) || 'sand'; G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); }
       }
       // body language: bank into turns, lean with a burst of speed, sit back into a stop
       if (human.bank !== undefined) {
         let dy = p.yaw - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const e = 1 - Math.exp(-10 * dt), fwd = ((vel.x - ox) * Math.sin(p.yaw) + (vel.z - oz) * Math.cos(p.yaw)) / Math.max(dt, 1e-3), on = grounded && !gliding && free ? 1 : 0;
-        human.bank += (Math.max(-0.11, Math.min(0.11, -dy / Math.max(dt, 1e-3) * pace * 0.005)) * on - human.bank) * e; human.surge += ((leans ? 0.3 : Math.max(-0.07, Math.min(0.07, fwd * 0.0028)) * on) - human.surge) * e;
+        human.bank += (Math.max(-0.11, Math.min(0.11, -dy / Math.max(dt, 1e-3) * pace * 0.005)) * on - human.bank) * e; human.surge += ((leans ? 0.3 : (Math.max(-0.07, Math.min(0.07, fwd * 0.0028)) + (p.sprinting ? 0.09 : 0)) * on) - human.surge) * e;
       }
       human.root.rotation.y = lerpAngle(human.root.rotation.y, p.yaw, 1 - Math.exp(-16 * dt));
       human.root.rotation.z = gliding && !board.on ? THREE.MathUtils.lerp(human.root.rotation.z, -mx * 0.35, 0.08) : human.root.rotation.z * 0.8;
@@ -280,7 +280,7 @@ export function createFollowCam(G) {
       c.yaw -= G.input.look.x * sens; c.pitch = THREE.MathUtils.clamp(c.pitch + G.input.look.y * sens, -0.35, 1.15);
       if (G.input.zoom) { dist = THREE.MathUtils.clamp(dist + G.input.zoom * 0.7, 3, 10); G.input.zoom = 0; }
       // drift behind the hero while running so one-thumb play on a phone still works
-      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, blades = !!p.skates?.on, hung = !!p.wire?.on, swings = !!p.vines?.on || (p.vines?.aimed > 0), flies = !!p.kite?.on, hall = G.world?.rings && G.rings?.lens(p.pos), steep = G.race?.lens?.(p.pos); if (!hung) aside = 0; patience = G.input.look.x ? 1.2 : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : blades ? THREE.MathUtils.smoothstep(v, 4, 12) * 0.8 : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : swings ? THREE.MathUtils.smoothstep(v, 5, 14) * 0.7 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
+      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, blades = !!p.skates?.on, hung = !!p.wire?.on, swings = !!p.vines?.on || (p.vines?.aimed > 0), flies = !!p.kite?.on, hall = G.world?.rings && G.rings?.lens(p.pos), steep = G.race?.lens?.(p.pos); if (!hung) aside = 0; patience = G.input.look.x ? 1.2 : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : blades ? THREE.MathUtils.smoothstep(v, 4, 12) * 0.8 : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : swings ? THREE.MathUtils.smoothstep(v, 5, 14) * 0.7 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : p.sprinting ? 0.32 : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
       let lift = 0; if (rides) { // down a dune the lens rides high enough to see over the sand behind you, and up one it stays low
         lift = THREE.MathUtils.clamp(-p.board.ahead * 0.34, -0.14, 0.26); const far = dist * (cam.aspect < 1 ? 1.25 : 1) * (1 + 0.22 * rush); for (const k of [0.35, 0.7, 1]) lift = Math.max(lift, Math.atan2(G.world.heightAt(p.pos.x + Math.sin(c.yaw) * far * k, p.pos.z + Math.cos(c.yaw) * far * k) + 0.9 - p.pos.y - 1.4, far * k) - c.pitch); lift = Math.min(lift, 1 - c.pitch);
       }

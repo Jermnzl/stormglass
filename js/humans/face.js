@@ -29,6 +29,15 @@ export class Head {
   }
   /** Like hair(), but hugging the nape and the back of the jaw: for hair combed up or tied back. */
   skull(a, y, off = 0) { if (y > 0.44) return this.hair(a, y, off); return this.surf(a, y).addScaledVector(V(Math.sin(a), -0.35 * (1 - y / 0.44), Math.cos(a)).normalize(), off * this.hd); }
+  /** The scalp straight out from the middle of the head along the unit vector `u`, lifted by off head heights. */
+  scalp(u, off = 0) {
+    let lo = 0, hi = this.hd; const p = V();
+    for (let k = 0; k < 14; k++) {
+      const r = (lo + hi) / 2; p.copy(this.c).addScaledVector(u, r); const y = (p.y - this.y) / this.hd, [w, f, b] = this.row(y), s = p.x / this.hd / w, c = Math.sqrt(Math.max(0, 1 - s * s)), m = (f + b) / 2 + (f - b) * 0.06, z = (p.z - this.z) / this.hd;
+      if (y > 0 && y < 1 && Math.abs(s) < 1 && z < m + (f - m) * c ** 0.8 && z > m - (m - b) * c) lo = r; else hi = r;
+    }
+    return p.copy(this.c).addScaledVector(u, lo + off * this.hd);
+  }
   /** Point on the front of the face at planar (x, y) in head heights, lifted by off metres. */
   front(x, y, off = 0) {
     const [w] = this.row(y), a = Math.asin(Math.max(-0.98, Math.min(0.98, x / w))), p = this.surf(a, y);

@@ -33,13 +33,13 @@ export function createTouch(kit) {
   el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });   // a thumb on the controls never turns into a click on what opens under it
   let sid = null, ox = 0, oy = 0; const R = 46;
   const nudge = (x, y) => nub.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-  const rest = () => { base.classList.remove('gripped'); sid = null; v().x = v().y = 0; base.style.transform = ''; nudge(0, 0); };
+  const rest = () => { base.classList.remove('gripped', 'far'); sid = null; v().x = v().y = 0; v().far = false; base.style.transform = ''; nudge(0, 0); };
   stick.addEventListener('pointerdown', (e) => {
     if (sid !== null) return; kit.nav.setDevice('touch'); base.classList.add('gripped'); sid = e.pointerId; stick.setPointerCapture(sid);
     base.style.transform = ''; const b = rect(base); [ox, oy] = pt(e); base.style.transform = `translate(${ox - b.left - b.width / 2}px,${oy - b.top - b.height / 2}px)`;
   });
   stick.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== sid) return; const q = pt(e); let x = q[0] - ox, y = q[1] - oy; const l = Math.hypot(x, y), k = l > R ? R / l : 1; x *= k; y *= k; nudge(x * 0.95, y * 0.95);
+    if (e.pointerId !== sid) return; const q = pt(e); let x = q[0] - ox, y = q[1] - oy; const l = Math.hypot(x, y), k = l > R ? R / l : 1; x *= k; y *= k; nudge(x * 0.95, y * 0.95); const far = l > R * (v().far ? 1.6 : 2.1); if (far !== !!v().far) { v().far = far; base.classList.toggle('far', far); }      // far past the ring: a sprint
     const m = Math.min(1, l / R), live = m < 0.16 ? 0 : 1; v().x = live * clamp(x / R, -1, 1); v().y = live * clamp(-y / R, -1, 1);
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(t, (e) => e.pointerId === sid && rest());

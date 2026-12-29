@@ -308,7 +308,7 @@ async function boot() {
     player = G.player = createPlayer(G, hero); G.scene.add(player.human.root); cam = G.cam = createFollowCam(G);
     if (G.state.party.length && G.state.party.every((m) => m.hp <= 0)) G.healParty();
     const p0 = G.here.pos; settleIn(p0 && [p0.x, p0.y, p0.z].every(Number.isFinite) ? p0 : abroad(G.state) ? ashore() : { ...G.world.points.spawn, yaw: 0 });
-    flown = story.flag('sable'); const first = !story.flag('start'); await story.start(); G.save(); if (first) G.ui.hints.controls();
+    flown = story.flag('sable'); const first = !story.flag('start'); await story.start(); G.save(); if (first) G.ui.hints.controls(); G.ui.hints.sprint?.();
     G.bus.on('story:scene', ({ on }) => { if (!on && story.flag('cloak') && !flown) { flown = true; G.ui.hints.glide(); } });
   }
 

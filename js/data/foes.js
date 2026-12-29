@@ -249,13 +249,13 @@ export const FOES = {
     bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },
   },
   wottoline: {
-    sharp: true, name: 'Ottoline', human: 'ottoline', kind: 'duel', telling: 'bright', salt: 840, par: 30, rise: 3, tempo: [2.15, 2.33, 2.22],
+    sharp: true, name: 'Ottoline', human: 'ottoline', kind: 'duel', telling: 'bright', salt: 840, par: 30, rise: 3, tempo: [2.45, 2, 2.3],
     intro: 'Ottoline Reed leans her long taper on the wall. "I cannot see you. I can hear you shaking. Begin."',
     // water puts a forge out, and nobody hears a storm better than she does
     team: ({ starter }) => [
       ['gaslynx', 31, { temper: 'feverish', charm: 'burninglens', moves: ['bluejet', 'prismlance', 'strayfire', 'shardspit'] }],
       ['shrinewing', 31, { temper: 'feverish', charm: 'pocketglass', moves: ['sunlance', 'goldengorse', 'lampflare', 'wickerwall'], only: { wickerwall: 2 } }],
-      ['wickerwhelm', 31, { temper: 'bullish', charm: 'tidecord', moves: ['hedgerow', starter === 'stokit' ? 'thornrush' : 'undertow', 'goldengorse', 'scavenge'] }],
+      ['wickerwhelm', 31, { temper: 'bullish', charm: 'tidecord', moves: ['hedgerow', starter === 'stokit' ? 'thornrush' : 'brinelash', 'featherfall', 'scavenge'] }],     // no golden gorse: with it nothing on this shore stood up to the basket
       ['cairnwright', starter === 'tollkin' ? 32 : 33, { ace: true, temper: 'dogged', charm: 'hagstone', moves: ['stonecircle', 'toll', 'rockslip', 'standingstone'], only: { standingstone: 1 } }],
     ],
     bag: { normal: { cisternmud: 1 }, hard: { sleeplesstea: 1 } },

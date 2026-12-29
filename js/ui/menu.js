@@ -1,4 +1,4 @@
-// The chart table: party, satchel, Ledger (js/ui/ledger.js), map, settings, save. Also the shops.
+// The chart table: party, satchel, Ledger (js/ui/ledger.js), map, guide (js/ui/guide.js), settings, save. Also the shops.
 import { h, clear, clock, wait } from './dom.js';
 import { icon, stamp, aspectIcon } from './icons.js';
 import { ITEMS } from '../data/items.js';
@@ -11,13 +11,14 @@ import { CAST } from './lore.js';
 import { nameOf } from './place.js';
 import { regionOf } from '../region.js';
 import { createLedger } from './ledger.js';
+import { createGuide } from './guide.js';
 import { chartPage } from './chart-page.js';
 import { kindOf, lap } from './run.js';
 
 import { view } from '../core/view.js';
 import { showCode, enterCode } from './journey.js';
 import { accountPart, sharePart, installPart } from './account.js';
-const TABS = [['party', 'Party'], ['satchel', 'Satchel'], ['ledger', 'Ledger'], ['map', 'Map'], ['settings', 'Settings'], ['save', 'Save']];
+const TABS = [['party', 'Party'], ['satchel', 'Satchel'], ['ledger', 'Ledger'], ['map', 'Map'], ['guide', 'Guide'], ['settings', 'Settings'], ['save', 'Save']];
 const SOUND = `<svg class="sound" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1440 900" aria-hidden="true"><g fill="none" stroke="#0a4656" stroke-width="3">${[0, 1, 2, 3, 4].map((i) => `<path d="M${-60 + i * 26} ${940 - i * 60} C${160 + i * 40} ${700 - i * 96} ${70 + i * 90} ${420 - i * 36} ${330 + i * 40} ${290 - i * 74} S${720 + i * 30} ${70 - i * 80} ${860 + i * 60} ${-60}"/><path d="M${1500 - i * 30} ${330 + i * 74} C${1270 - i * 30} ${470 + i * 56} ${1330 - i * 60} ${700 + i * 26} ${1080 - i * 40} ${940 + i * 30}"/>`).join('')}</g>
 <g fill="#0a4656" font-family="Alegreya Sans,sans-serif" font-size="19">${[[60, 110, 14], [150, 300, 9], [70, 520, 6], [118, 742, 11], [330, 40, 22], [700, 26, 17], [1390, 220, 19], [1404, 640, 8], [1250, 880, 12], [480, 878, 15]].map(([x, y, n]) => `<text x="${x}" y="${y}">${n}</text>`).join('')}</g></svg>`;
 export const useItem = (mon, id) => {                         // what an item does outside a battle. Returns a sentence, or null if it would be wasted.
@@ -37,7 +38,7 @@ export function createMenu(kit) {
   /** Where to look for things when the satchel is empty, and who might have a charm. */
   const HUNT = { isle: ['some sand. Chests along the Wrackline would help.', 'Bett Crake are'], vitrine: ['a great deal of sand. There are chests out on the dunes.', 'Ambrose Crake are'], tapersea: ['rain. There are chests on the roofs and out in the Low Reeds.', 'the market in Eel Row are'] }, hunt = () => HUNT[regionOf(S())] || HUNT.isle;
   const S = () => G.state, narrow = () => view.w <= 640 && !(view.w > view.h && view.h <= 480);   // one column, as css/ui.css has it for an upright phone
-  const has = (set, id) => (Array.isArray(set) ? set.includes(id) : !!set?.[id]), ledger = createLedger(kit, { narrow, has });
+  const has = (set, id) => (Array.isArray(set) ? set.includes(id) : !!set?.[id]), ledger = createLedger(kit, { narrow, has }), guide = createGuide(kit);
   const spend = (id, n = 1) => { S().bag[id] = (S().bag[id] || 0) - n; if (S().bag[id] <= 0) delete S().bag[id]; };
   const head = (title, more) => h('header', title && h('h2', title), more);
   const statusMark = (m) => (m.hp <= 0 ? h('span.inkstamp', 'Out') : m.status ? h('span.inkstamp', { style: { '--c': '#7a2b1e' } }, STATUS[m.status].name) : null);
@@ -102,7 +103,7 @@ export function createMenu(kit) {
       h('button.row.cut', { onclick: setCharm }, h('span', { svg: icon('charm') }), h('span.grow', h('span.pl', charm ? charm.name : 'No charm'), h('span.sub', charm ? charm.desc : 'Give it something to hold. It helps in every battle.'))),
       spare.length ? h('p', 'Choose a move to swap it for one it remembers.') : null, moves);
   }
-  const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Support' : 'Power ' + mv.power}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
+  const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Support' : `Power ${mv.power}, ${mv.cls === 'p' ? 'might' : 'focus'}`}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
   /** Asks who should hold a charm from the satchel. Resolves to that omen, or null. */
   async function hold(id) {
     const it = ITEMS[id], party = S().party, k = await pick(`${it.name}: who should hold it?`, party.map((m) => monRow(m, null, m.charm && h('span.n', ITEMS[m.charm].name))), it.desc); if (k == null) return null;
@@ -136,6 +137,8 @@ export function createMenu(kit) {
     ledger: (ctx) => ledger.page(ctx),
     /* ============================================================== map */
     map: (ctx) => chartPage(kit, G.ui.hud.maps, ctx),
+    /* ============================================================== guide */
+    guide: () => guide.page(),
     /* ============================================================== settings */
     settings(ctx) {
       const s = (S().settings ||= {});

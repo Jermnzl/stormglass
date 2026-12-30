@@ -37,7 +37,7 @@ export function build({ quality = 'med' } = {}) {
   s.joint('core', 'body', [0, 2.2, 0]).joint('chest', 'core', [0, 5.0, 0.08]).joint('neck', 'chest', [0, 7.6, 0.18]).joint('head', 'neck', [0, 8.8, 0.3]);
   for (const [i, y] of [[1, 0.2], [2, 1.5], [3, 2.75]]) s.joint('tier' + i, 'core', [0, y, 0]);
   s.joint('bank', 'body', [0, 0, 0]).joint('beads', 'chest', [0, 7.0, 0.9]);
-  s.pair('armL1', 'chest', [1.62, 7.0, 0.1]).pair('armL2', 'armL1', [3.2, 5.0, 0.1]).pair('handL', 'armL2', W0).pair('fingL', 'handL', pt(0, 0.02, 0.62)).pair('tipL', 'fingL', pt(0, 0.1, 1.05)).pair('thumbL', 'handL', pt(-0.3, 0.06, 0.25)).pair('fallL', 'armL2', [3.1, 5.15, 1.3]);
+  s.pair('armL1', 'chest', [1.62, 7.0, 0.1]).pair('armL2', 'armL1', [3.2, 5.0, 0.1]).pair('handL', 'armL2', W0).pair('fingL', 'handL', pt(0, 0.02, 0.62)).pair('tipL', 'fingL', pt(0, 0.1, 1.05)).pair('thumbL', 'handL', pt(0.3, 0.06, 0.25)).pair('fallL', 'armL2', [3.1, 5.15, 1.3]).pair('rollL', 'armL2', [3.08, 5.17, 1.5]);
   const HAIR = [
     ['hairAL', [[0.7, 11.5, 0.7], [1.75, 9.3, 0.4], [2.7, 6.7, -0.5], [3.7, 4.2, -0.9]]],
     ['hairBL', [[1.0, 11.9, 0.0], [2.55, 9.4, -0.4], [4.0, 6.4, -1.1], [5.1, 3.6, -1.1]]],
@@ -75,10 +75,10 @@ export function build({ quality = 'med' } = {}) {
       add(blob(at(0, 0.05), [0.32 * k, 0.065 * k, 0.21 * k], { w: 8, h: 4 }), i % 3 === 1 ? 0xf0d79c : 0x86b85c, 'beads', { ink: false }); const X = 0.12 * (i % 2 ? 1 : -1); add(tube([at(X, 0.05, 0.02), at(X, 0.34, 0.02)], [0.05 * k, 0.034 * k], { seg: 1, sides: 5, round: false }), 0xffffff, 'beads', { flat: true, ink: false }); add(tube([at(X, 0.42, 0.02), at(X, 0.5, 0.02)], [0.06 * k, 0.004], { seg: 1, sides: 5, round: false }), 0xd8573f, 'beads', { ink: false }); LAMPS.push([at(X, 0.38, 0.02), 0.052 * k]);
     }
     P.push(...mirror([
-      { geo: tube([[1.2, 7.0, 0.1], [1.8, 6.8, 0.1], [2.7, 5.8, 0.05], [3.2, 5.03, 0.15], [3.17, 5.06, 1.0], [3.06, 5.2, 1.9], [3.0, 5.3, 2.66]], (u) => lerp(0.6, 0.29, Math.pow(u, 0.75)) + 0.05 * Math.sin(u * 9), { seg: n(11), sides: n(8), up: [0, 1, 0.2] }), color: armTone, chain: ['armL1', 'armL2', 'handL'], ...SM },
+      { geo: tube([[1.2, 7.0, 0.1], [1.8, 6.8, 0.1], [2.7, 5.8, 0.05], [3.2, 5.03, 0.15], [3.17, 5.06, 1.0], [3.06, 5.2, 1.9], [3.0, 5.3, 2.66]], (u) => lerp(0.6, 0.29, Math.pow(u, 0.75)) + 0.05 * Math.sin(u * 9), { seg: n(11), sides: n(8), up: [0, 1, 0.2] }), color: armTone, chain: ['armL1', 'armL2', 'rollL', 'handL'], ...SM },
       { geo: blob(pt(0, 0, 0.37), [0.52, 0.23, 0.62], { w: 9, h: 6, f: (p, d) => { p.y -= 0.08 * Math.max(0, d.y) * (1 - d.z * d.z); p.x *= 1 + 0.12 * d.z; } }), color: C.foam, bone: 'handL', ...SM },
       ...[-0.29, -0.1, 0.1, 0.29].map((x, i) => { const L = [0.72, 0.9, 0.94, 0.78][i]; return { geo: tube([pt(x, -0.02, 0.58), pt(x * 1.12, 0, 0.72 + L * 0.35), pt(x * 1.2, 0.07, 0.74 + L * 0.75), pt(x * 1.18, 0.2, 0.7 + L)], [0.165, 0.155, 0.13, 0.06], { seg: 4, sides: 6 }), color: C.foam, chain: ['handL', 'fingL', 'tipL'], ...SM }; }),
-      { geo: tube([pt(-0.24, 0, 0.17), pt(-0.5, 0.08, 0.4), pt(-0.58, 0.18, 0.7)], [0.18, 0.16, 0.07], { seg: 4, sides: 6 }), color: C.foam, bone: 'thumbL', ...SM },
+      { geo: tube([pt(0.24, 0, 0.17), pt(0.5, 0.08, 0.4), pt(0.58, 0.18, 0.7)], [0.18, 0.16, 0.07], { seg: 4, sides: 6 }), color: C.foam, bone: 'thumbL', ...SM },
     ]));
     return P;
   }, { ink: 3 });
@@ -115,6 +115,7 @@ export function build({ quality = 'med' } = {}) {
   const swimM = glow(0xffffff, { vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), swim = new THREE.Mesh(swimG, swimM); swim.frustumCulled = false; rig.bones.core.add(swim);
   // sleeves of falling water. The top edge goes with the arm and the rest hangs, however the arm is held
   const falls = s.skin(() => mirror([0, 1].map((j) => ({ geo: sheet((u, q) => { const r = 0.3 + (0.42 - 0.12 * j) * u, drop = (2.9 - 1.2 * j) * (0.8 + 0.2 * Math.cos(q * 3)) * u, bend = 0.4, m = Math.abs(q), a = m < bend ? (q / bend) * 1.5708 : 0, z1 = 2.5 - 0.5 * u + 0.12 * j, back = m < bend ? 0 : (m - bend) / (1 - bend), X = m < bend ? Math.sin(a) * r : Math.sign(q) * r, Z = m < bend ? z1 + Math.cos(a) * r * 0.7 : lerp(z1, 0.35, back); return V(3.05 + 0.12 * (1 - Z / 2.6) + X + 0.06 * Math.sin(q * 11 + u * 3) * u, 5.32 - 0.12 * (1 - Z / 2.6) - drop - 0.1 * u * Math.abs(Math.sin(q * 9 + j)), Z); }, 0.02, 4, 10), color: fade((x, y) => 5.3 - y, [[0, 0xc9f7ec], [0.8, 0x74d6cd], [1.9, 0xaeeee3], [2.7, 0xffffff]]), chain: ['armL2', 'fallL'], ...SM }))), { ink: 0, unlit: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  { const at = falls.geometry.attributes, k = (x) => x * x * (3 - 2 * x); for (let i = 0; i < at.position.count; i++) { const f = Math.max(at.skinWeight.getY(i), k(clamp((5.25 - at.position.getY(i)) / 1.1))); at.skinWeight.setXY(i, 1 - f, f); } }   // sewn to the arm along the top only: the rest hangs, however the arm is held
 
   // ---- the face. Drawn in the order in which a child would draw it: brows, nose, eyes, smile, and then the cheeks
   const face = s.skin(() => {
@@ -157,7 +158,7 @@ export function build({ quality = 'med' } = {}) {
   rig.clip('idle', (b, t, k, w) => { // the storm shouts, first to one side and then to the other. Later on she looks at you, and cups a hand behind the hair, and listens
     breathe(b, w, t); const S = 1 - calm, cry = Math.max(bump(k, 0.12, 0.24, 0.4), bump(k, 0.58, 0.7, 0.86)), side = k < 0.5 ? 1 : -1, hark = ramp01(k, 0.42, 0.54) * (1 - ramp01(k, 0.8, 0.92)) * calm;
     lean(b, w * S * 0.12 * cry, w * S * side * 0.26 * cry, w * S * side * -0.07 * cry); nod(b, w * S * 0.1 * cry, w * S * side * 0.25 * cry); more('rage', w * S * (0.3 + 0.6 * cry));
-    hold(b, w, t); hand(b, 'L', w * hark, -0.35, 3.75, -0.75, -1.3, -0.5, 1.1, 0.3); nod(b, w * 0.02 * hark, w * -0.16 * hark, w * -0.17 * hark); lean(b, w * 0.07 * hark, 0, w * -0.04 * hark); more('brow', w * hark); more('joy', w * 0.8 * bump(k, 0.7, 0.8, 0.95) * calm);
+    hold(b, w, t); hand(b, 'L', w * hark, -0.35, 3.75, -0.75, -1.95, -0.2, -2.35, 0.08); nod(b, w * 0.02 * hark, w * -0.16 * hark, w * -0.17 * hark); lean(b, w * 0.07 * hark, 0, w * -0.04 * hark); more('brow', w * hark); more('joy', w * 0.8 * bump(k, 0.7, 0.8, 0.95) * calm);
   });
   const glide = (a) => (b, t, k, w) => { const p = k * TAU; breathe(b, w * 0.5, t); lean(b, w * 0.2 * a, 0, w * 0.05 * a * Math.sin(p)); nod(b, w * -0.14 * a, 0, w * -0.04 * Math.sin(p - 0.5)); b.core.position.y += w * 0.14 * a * Math.sin(p * 2); each((q, L) => hand(b, L, w, 0.5 + 0.2 * a, -0.7 + 0.25 * Math.sin(p + q), -2.1 * a + 0.4 * Math.cos(p + q), 0.5, 0.3, 0.4, 0.2)); more('swirl', w * 0.4 * a); more('wide', w * 0.2 * a); };
   rig.clip('walk', glide(0.7)); rig.clip('run', glide(1.15));
@@ -198,7 +199,7 @@ export function build({ quality = 'med' } = {}) {
   const m = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qi = new THREE.Quaternion(), fz = V(), fy = V(), fx = V(), FZ = V(-0.2, 0.3, 2.5).normalize(), restI = { L: null, R: null }, up0 = V(0, 1, 0), P = V(), COR = V(0, 2.2, 0), CHE = V(0, 5.0, 0.08), D = V(), O = V();
   const hang = (z) => { fz.copy(z); fz.y *= 0.3; fz.normalize(); fy.copy(up0).addScaledVector(fz, -fz.y).normalize(); fx.crossVectors(fy, fz); return m.makeBasis(fx, fy, fz); }; each((q, L) => { restI[L] = hang(D.copy(FZ).setX(FZ.x * q)).clone().transpose(); });
   const ST = { body: new THREE.Color(0.42, 0.52, 0.72), hair: new THREE.Color(0.36, 0.4, 0.55), head: new THREE.Color(0.07, 0.11, 0.24), falls: new THREE.Color(0.5, 0.62, 0.85), flow: new THREE.Color(0.5, 0.66, 0.95) }, one = new THREE.Color(1, 1, 1), now = Object.fromEntries(Object.keys(ask).map((k) => [k, 0])), seed = Math.random() * 5, LIGHT = { bright: new THREE.Color(1.2, 1.08, 0.86), dark: new THREE.Color(0.7, 0.55, 1.2) }, SKIN = new THREE.Color(0xffdcc0), hue = new THREE.Color(1, 1, 1);
-  let next = 0, ph = 0, turn = 0, gy = 0;
+  let next = 0, ph = 0, turn = 0, gy = 0; const roll = { L: 0, R: 0 };
   rig.tick((t, dt, r) => {
     const B = r.bones, e = Math.min(1, dt * 7), to = want > 1 ? 1 : 0; calm += clamp(to - calm, -dt / 1.2, dt / 3); told += clamp(to - told, -dt / 0.8, dt / 3.6); for (const k in ask) { now[k] += (ask[k] - now[k]) * e; ask[k] = 0; } const S = 1 - calm, A = now, soft = 1 - 0.75 * A.still, tellK = r._tell || 0;
     // hair: whips while it is a storm, and drifts as if under water when it is not
@@ -208,6 +209,8 @@ export function build({ quality = 'med' } = {}) {
     B.back1.rotation.x -= hx * 0.8; B.back1.rotation.z -= hz * 0.6 * (1 - lie) + 0.75 * lie; for (let i = 1; i <= 4; i++) { B['back' + i].rotation.z += amp * 0.5 * Math.sin(ph * 0.7 - i * 0.8); B['back' + i].rotation.x += amp * 0.6 * Math.sin(ph * 0.9 - i); }
     // the waves go round her, one one way and one the other
     turn += dt * (0.14 + 0.16 * S + 0.5 * A.swirl) * soft; B.tier1.rotation.y += turn; B.tier2.rotation.y -= turn * 1.25; B.tier3.rotation.y += turn * 1.5; for (const i of [1, 2, 3]) { B['tier' + i].scale.y += 0.09 * Math.sin(ph * 1.3 - i * 1.1) + 0.3 * S; B['tier' + i].position.y += 0.07 * Math.sin(ph - i); } B.bank.rotation.y -= turn * 0.35; B.bank.position.y += 0.1 * Math.sin(ph * 0.5);
+    // a hand turns over with the forearm, not only at the wrist, or the wrist is wrung like a cloth: half way down, half the turn
+    each((q, L) => { const h = B['hand' + L].quaternion; D.copy(FZ).setX(FZ.x * q); let a = Math.atan2(h.x * D.x + h.y * D.y + h.z * D.z, h.w); a -= Math.PI * Math.round((a - roll[L]) / Math.PI); if (Math.abs(a) > 1.9) a -= Math.sign(a) * Math.PI; roll[L] += clamp(a - roll[L], -14 * dt, 14 * dt); B['roll' + L].quaternion.setFromAxisAngle(D, roll[L]); });   // a whole turn more or less is the same hand: take the nearer, and never flip
     // sleeves hang
     each((q, L) => { const f = B['fall' + L]; within(r, B['arm' + L + '2'], m, q0); fz.copy(FZ).setX(FZ.x * q).applyQuaternion(q0); D.copy(fz); qi.setFromRotationMatrix(hang(D).multiply(restI[L])); f.quaternion.copy(q0).invert().multiply(qi); f.rotation.x += 0.05 * Math.sin(ph * 1.4 + q); f.scale.y += 0.05 * Math.sin(ph * 2 + q); });
     // the shoal

@@ -1097,6 +1097,7 @@ export function makeFoe(id, { difficulty = 'normal', starter = 'drumlin', level 
   const team = f.team({ starter, pick, grown: GROWN[pick], final: FINAL[pick], hard: difficulty === 'hard', story: difficulty === 'story', told: grown });
   const party = team.map(([omen, lv, { ace, only, ...opts }]) => {
     if ('dm'.includes(id[0]) && far(id) && !f.rematch) omen = notYet(omen, lv + lift);
+    if (omen === FINAL[pick]) omen = notYet(omen, lv + lift);      // Juno's grows up when yours does
     const two = far(id) || later, mon = makeMon(later ? grownUp(omen, lv + lift) : omen, two && !later ? inShape(omen, lv + lift) : lv + lift, { grain: (two ? SECOND : GRAIN)[difficulty], rng, ...opts });
     if (ace) mon.ace = true;
     for (const m of mon.moves) if (only?.[m.id]) m.uses = only[m.id]; else if (MOVES[m.id].effects.heal || MOVES[m.id].effects.warm) m.uses = Math.min(m.uses, 2);      // a foe that mends turn after turn is a wall, not a fight

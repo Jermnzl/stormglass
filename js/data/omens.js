@@ -12,6 +12,7 @@ const b = (vigor, might, guard, focus, ward, pace) => ({ vigor, might, guard, fo
 /** learnset: [level, move]. evolve: {level, to}. catch: 0..1, how readily it answers a chime (0 = never).
  *  late: for the small ones that wait a long time for their next shape. Every stat gains this much a level between LATE.from and LATE.to, so that a friend from the first beach can still walk through the desert.
  *  later: the same for the desert's grown ones that have no next shape, between LATER.from and LATER.to, so that they can stand beside what lives in the fen and in the storm.
+ *  nearly: for the three first friends, who wait for their last shape until chapter four: from twenty-two on they come more and more like it, and what is left comes with it.
  *  What they gained that way is written into the base of the shape that comes after, so nobody gets weaker by growing up. */
 export const OMENS = {
   drumlin: {
@@ -21,9 +22,9 @@ export const OMENS = {
     entry: 'Shepherds nail their doors when the drumming starts, because it is only a lamb, and lambs should not have a heartbeat you can hear across two fields. Whatever it is keeping time for has not arrived yet.',
   },
   gorrumble: {
-    no: 2, name: 'Gorrumble', aspects: ['storm', 'stone'], height: 1.7, catch: 0.1, trait: 'kettleshoulders', evolve: { level: 24, to: 'thundermoor' },
+    no: 2, name: 'Gorrumble', aspects: ['storm', 'stone'], height: 1.7, catch: 0.1, trait: 'kettleshoulders', evolve: { level: 36, to: 'thundermoor' }, nearly: true,
     base: b(82, 86, 80, 80, 64, 54),
-    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker']],
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake'], [31, 'stonecircle']],
     entry: 'It walked at the head of an army that was buried where it stood, and it is still walking. On still nights the dead can be heard falling into step.',
   },
   tollkin: {
@@ -33,9 +34,9 @@ export const OMENS = {
     entry: 'Every drowned ship\'s bell is rung once more by something, and it is kinder not to look inside. If it follows you home it is counting your household, and it will be sad when the number changes.',
   },
   knellhulk: {
-    no: 4, name: 'Knellhulk', aspects: ['tide', 'echo'], height: 1.9, catch: 0.1, trait: 'threebells', evolve: { level: 24, to: 'steepletide' },
+    no: 4, name: 'Knellhulk', aspects: ['tide', 'echo'], height: 1.9, catch: 0.1, trait: 'threebells', evolve: { level: 36, to: 'steepletide' }, nearly: true,
     base: b(86, 80, 88, 78, 76, 40),
-    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating']],
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake'], [31, 'floodgate']],
     entry: 'Three wrecks went down in one night and one thing came up, wearing the best of each. The first bell is for the ship, the second is for the crew, and nobody has stayed to ask about the third.',
   },
   stokit: {
@@ -45,9 +46,9 @@ export const OMENS = {
     entry: 'Leave a cold house empty for a winter and one may move into the grate, and by spring there will be a fire you did not light. Feed it coal, never letters, for it remembers what it has read.',
   },
   hearthgar: {
-    no: 6, name: 'Hobgrim', aspects: ['ember', 'iron'], height: 1.6, catch: 0.1, trait: 'furnaceheart', evolve: { level: 24, to: 'grimforge' },
+    no: 6, name: 'Hobgrim', aspects: ['ember', 'iron'], height: 1.6, catch: 0.1, trait: 'furnaceheart', evolve: { level: 36, to: 'grimforge' }, nearly: true,
     base: b(82, 82, 82, 82, 64, 46),
-    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop']],
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath'], [31, 'knockknock']],
     entry: 'It swore to guard one hearth until the family came back, and it has kept that oath for longer than there has been a roof. Travellers who shelter there wake warm, and find the door has been held shut from the outside.',
   },
   gullrag: {
@@ -102,19 +103,19 @@ export const OMENS = {
   thundermoor: {
     no: 15, name: 'Thundermoor', aspects: ['storm', 'stone'], height: 2.6, catch: 0.08, trait: 'ownweather',
     base: b(104, 106, 100, 96, 82, 58),
-    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake'], [31, 'stonecircle'], [35, 'bogdown'], [39, 'bonewing'], [43, 'plinthfall'], [47, 'wholehillside'], [51, 'cloudbreach'], [53, 'stiltstep'], [55, 'snowedin'], [58, 'amberhour'], [59, 'holdtight'], [60, 'anvilfall'], [62, 'sixfathoms'], [64, 'treerings'], [66, 'trunkroute'], [67, 'pagestorm'], [69, 'onloan'], [70, 'moongong'], [74, 'hailandfarewell'], [77, 'lendahand'], [80, 'deadletter'], [83, 'bringdown'], [86, 'standingstone'], [90, 'broadside']],
+    learnset: [[1, 'ram'], [1, 'sparkstep'], [4, 'drumroll'], [7, 'forkcall'], [10, 'thunderhide'], [12, 'rockslip'], [15, 'staticveil'], [17, 'skybreaker'], [24, 'stormfront'], [27, 'slowquake'], [31, 'stonecircle'], [36, 'bogdown'], [39, 'bonewing'], [43, 'plinthfall'], [47, 'wholehillside'], [51, 'cloudbreach'], [53, 'stiltstep'], [55, 'snowedin'], [58, 'amberhour'], [59, 'holdtight'], [60, 'anvilfall'], [62, 'sixfathoms'], [64, 'treerings'], [66, 'trunkroute'], [67, 'pagestorm'], [69, 'onloan'], [70, 'moongong'], [74, 'hailandfarewell'], [77, 'lendahand'], [80, 'deadletter'], [83, 'bringdown'], [86, 'standingstone'], [90, 'broadside']],
     entry: 'There is a real moor on its back, with heather, a standing stone and a small black cloud that only ever rains on it. Walkers have put a tent up there by mistake. They woke up in a different county.',
   },
   steepletide: {
     no: 16, name: 'Steepletide', aspects: ['tide', 'echo'], height: 3, catch: 0.08, trait: 'sanctuary',
     base: b(110, 92, 108, 96, 92, 40),
-    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake'], [31, 'floodgate'], [35, 'curfew'], [39, 'moongong'], [43, 'namecall'], [47, 'squeezebox'], [51, 'spiralstair'], [53, 'brassband'], [55, 'mendlight'], [58, 'longgoodbye'], [59, 'fourparts'], [60, 'cloudbreach'], [62, 'undercurrent'], [64, 'amberhour'], [66, 'signhere'], [67, 'lamplighters'], [69, 'attraction'], [70, 'anvilfall'], [74, 'lendahand'], [77, 'broadside'], [80, 'deadletter'], [83, 'bringdown'], [86, 'returnpost'], [90, 'forkkick']],
+    learnset: [[1, 'nip'], [1, 'brinelash'], [4, 'aftersound'], [7, 'undertow'], [9, 'toll'], [11, 'hollowname'], [12, 'bellcrash'], [15, 'kingtide'], [18, 'plating'], [24, 'ninebells'], [27, 'slowquake'], [31, 'floodgate'], [36, 'curfew'], [39, 'moongong'], [43, 'namecall'], [47, 'squeezebox'], [51, 'spiralstair'], [53, 'brassband'], [55, 'mendlight'], [58, 'longgoodbye'], [59, 'fourparts'], [60, 'cloudbreach'], [62, 'undercurrent'], [64, 'amberhour'], [66, 'signhere'], [67, 'lamplighters'], [69, 'attraction'], [70, 'anvilfall'], [74, 'lendahand'], [77, 'broadside'], [80, 'deadletter'], [83, 'bringdown'], [86, 'returnpost'], [90, 'forkkick']],
     entry: 'The sea took a church one Sunday, and years later the steeple walked back out of it. Water pours from its windows and never runs dry. Its clock has no hands, so as far as it knows it is still Sunday.',
   },
   grimforge: {
     no: 17, name: 'Bellowgrim', aspects: ['ember', 'iron'], height: 2.4, catch: 0.08, trait: 'beateniron',
     base: b(98, 104, 98, 96, 78, 50),
-    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath'], [31, 'knockknock'], [35, 'bluejet'], [39, 'crucible'], [43, 'plinthfall'], [47, 'hottoast'], [51, 'runawaysledge'], [53, 'deadletter'], [55, 'everycandle'], [58, 'brassband'], [59, 'sixfathoms'], [60, 'moongong'], [62, 'holdtight'], [64, 'lamplighters'], [66, 'rubberstamp'], [67, 'stiltstep'], [69, 'spareparts'], [70, 'sunlance'], [74, 'snuffout'], [77, 'cloudbreach'], [80, 'slowquake'], [83, 'bringdown'], [86, 'wholehillside'], [90, 'hailandfarewell']],
+    learnset: [[1, 'ram'], [1, 'cindercough'], [4, 'stoke'], [7, 'rivet'], [9, 'grateslam'], [12, 'kilnburst'], [15, 'plating'], [18, 'anchordrop'], [24, 'anvilfall'], [27, 'slagbreath'], [31, 'knockknock'], [36, 'bluejet'], [39, 'crucible'], [43, 'plinthfall'], [47, 'hottoast'], [51, 'runawaysledge'], [53, 'deadletter'], [55, 'everycandle'], [58, 'brassband'], [59, 'sixfathoms'], [60, 'moongong'], [62, 'holdtight'], [64, 'lamplighters'], [66, 'rubberstamp'], [67, 'stiltstep'], [69, 'spareparts'], [70, 'sunlance'], [74, 'snuffout'], [77, 'cloudbreach'], [80, 'slowquake'], [83, 'bringdown'], [86, 'wholehillside'], [90, 'hailandfarewell']],
     entry: 'It is making a sword for everybody who ever asked it for help. None of them is finished, so it carries them all on its back. Lean on it on a cold night and it will pretend not to notice.',
   },
   shroudsail: {
@@ -785,10 +786,13 @@ const LATE = { from: 13, to: 25 }, LATER = { from: 27, to: 39 };
 const past = (level, { from, to }) => Math.max(0, Math.min(level, to) - from);
 const late = (mon) => (OMENS[mon.id].late || 0) * past(mon.level, LATE) + (OMENS[mon.id].later || 0) * past(mon.level, LATER);
 
+/** How far somebody has come towards the shape that comes after, 0..1. */
+const nearly = ({ id, level }) => (OMENS[id].nearly ? Math.min(0.6, 0.15 * Math.max(0, level - 21)) + 0.025 * Math.min(10, Math.max(0, level - 25)) : 0);
+
 export function statsOf(mon) {
-  const o = OMENS[mon.id], g = growth(mon.level), more = late(mon), out = {};
+  const o = OMENS[mon.id], g = growth(mon.level), more = late(mon), near = nearly(mon), next = near && OMENS[o.evolve.to].base, out = {};
   for (const s of STATS) {
-    const v = (o.base[s] + more + (mon.grain?.[s] ?? 5)) * g;
+    const v = (o.base[s] + (near ? near * (next[s] - o.base[s]) : 0) + more + (mon.grain?.[s] ?? 5)) * g;
     out[s] = s === 'vigor' ? Math.floor((v + 10 + mon.level) * (mon.hpScale || 1)) : Math.max(1, Math.floor((v + 4) * temperMod(mon.temper, s)));
   }
   return out;

@@ -139,7 +139,8 @@ export function createTeller(G, book) {
   /** Leave for another region as soon as this scene is over. The boat takes this whole story away with it. */
   const sail = (region) => { leaving = true; after(async () => { await G.travel?.(region); leaving = false; }); };
   let held = [], shots = 0; const hold = (...ids) => { held = ids; return true; }, holds = (id) => held.includes(id) || !!framed && [framed[0], ...framed[1]].some((q) => { const p = entities.find((e) => e.id === id && e.kind === 'npc' && e.visible())?.pos; return q && p && Math.hypot(q.x - p.x, q.z - p.z) < 0.6; });      // whom a picture of a chapter's own making already shows
-  const shot = (look, from, secs = 1.2, exact = false) => { framed = null; held = []; shots++; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs, exact }) : null; };
+  /** From one room into another the lens never slides: it would go through the wall. */
+  const shot = (look, from, secs = 1.2, exact = false) => { framed = null; held = []; shots++; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs: G.world?.apart?.(G.camera?.position, v3(from)) ? 0 : secs, exact }) : null; };
   /** You and somebody in one picture (and whoever else is named), faces clear of the words; far apart, it shows only them. See framing.js. */
   const frame = createFraming(G); let framed = null;
   const two = (b, secs = 1.2, ...more) => { const s = frame(G.player?.pos, v3(b), more.map(v3)); if (!s) return null; const done = shot(s.look, s.from, secs, true); framed = [b, more]; return done; };

@@ -57,6 +57,7 @@ export function createWorld(G) {
   let chill = 0, level = G.quality || 'med'; const want = { moon: 0.12, lift: 0 }, now = { ...want };
   const world = {
     group, layout, field, solids: phys.solids, bounds: place.bounds, points, zones: place.zones, updrafts: [], tallGrass: place.tallGrass, props, firm: place.firm, singers, courses: place.courses, rings: points.rings, slides: place.slides, lift: solids.lift, sieves: new Map(sieved.map((c) => [c.mesh, c.sieve])),
+    /** a and b are not in the same room: story/teller.js. */ apart: (a, b) => !!a && !!b && place.within(a) !== place.within(b),
     heightAt: place.heightAt, resolve: place.resolve, raycastCamera: place.raycastCamera, hides: place.hides, battleSpot: place.battleSpot, surfaceAt: place.surfaceAt, slick: place.slick, ice: place.ice, within: place.within, zoneAt: place.zoneAt, gates: solids.gates, inCave: false, beaconLit: false, /** 0 at noon, 1 at night. */ get dark() { return atmos.dark; }, get quality() { return level; },
     setTime(h) { atmos.setTime(h); }, setWeather(id, instant) { atmos.setWeather(id || 'clear', instant); }, setQuality(q) { level = q; atmos.setQuality(q); fx.setQuality(q); snow.setQuality(q); hill.setQuality(q); ferns.setQuality(q); },
     /** Things the story may move itself: snowman, hand, jars (js/rime/town.js). */ get things() { return kit.things || {}; },

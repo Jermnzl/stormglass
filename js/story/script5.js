@@ -160,7 +160,7 @@ export const SCENES = {
   night5: [
     ['@moon5'], [null, 'The moon comes up over the roofs. You can see the black smudge on it from here. It’s bigger than it was.'],
     ['@quiet5'], [null, 'You wake up in the middle of the night. You can’t think why. Then you know. The whole village has gone quiet.'],
-    [null, 'Even the stove has stopped ticking. Everybody’s awake, and everybody’s holding their breath.'],
+    ['@breath5'], [null, 'Even the stove has stopped ticking. Everybody’s awake, and everybody’s holding their breath.'],
     ['@knock1'], [null, 'It’s on the far side of the square. That’s the first house.'],
     [null, 'It knocks three times. Then it waits. Nobody goes to the window.'],
     ['@knock2'], [null, 'Now it’s at Granny Tunn’s. She’s Odd’s great-gran.'],
@@ -191,7 +191,7 @@ export const SCENES = {
     ['@bells5'], ['odd', 'The PENNY lady! It’s the PENNY lady! She’s got TOFFEES!'],
   ],
   sleigh5: [
-    ['@sleigh'], [null, 'There’s a golden sleigh in the square, and half of Muffle is queuing up in front of it.'],
+    ['@sleigh'], [null, 'You all run out after him. There’s a golden sleigh in the square, and half of Muffle is queuing for it.'],
     ['clemency', 'Good morning, good morning! Mind the step! Who’s next?'],
     ['@sale'], ['rimer', 'It’s me, miss. I’ve only got a small story. It’s about my uncle, and a goose.'],
     ['clemency', 'A GOOSE! Oh, how lovely! Whisper it in here, please. Take your time.'],

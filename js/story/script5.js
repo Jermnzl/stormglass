@@ -112,9 +112,15 @@ export const SCENES = {
     ['odd', 'Two! And a man with a pencil!'],
     ['tansy', 'Well, don’t leave them on the ROOF! They’ll catch their death! Bring them DOWN here!'],
   ],
+  down5: [
+    ['@ladder5'], [null, 'There’s a ladder. It goes down through the roof, and it comes out in somebody’s kitchen.'],
+    ['odd', 'This is our house. That’s our bread. Mind the rug.'],
+    ['@drips5'], ['tansy', 'Don’t stop THERE! You’re dripping on my floor! Out to the stove, the lot of you! Go ON!'],
+    ['@through5'], [null, 'So you go straight through the kitchen, and out of the front door.'],
+  ],
   muffle5: [
-    ['@village5'], [null, 'Down here, there’s a whole village. All the front doors look at the same thing.'],
-    ['@stove5'], [null, 'It’s a stove. It’s as tall as a house, and it’s ticking.'],
+    ['@village5'], [null, 'And there’s the sky again! The whole village is sitting in a big round hole in the snow.'],
+    ['@stove5'], [null, 'This is what melted the hole. It’s a stove. It’s as tall as a house, and it’s ticking.'],
     ['@tansy5'], ['tansy', 'That stove’s never been out. Not once. I look after it. I’m the stove-wife. It’s a proper job.'],
     ['tansy', 'Tansy Cobb. That’s my Odd. This is Muffle. And no, you can’t stay. …You’re in my kitchen, the red house.'],
     ['@byfire'], ['tansy', 'What have you done to those poor omens? Put them here, by the stove. No. CLOSER. There.'],

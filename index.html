@@ -38,6 +38,14 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #boot{position:absolute;inset:0;z-index:99;--k:.04;--hy:59cqh;--tx:64.5cqw;--foot:calc(var(--hy) + 5cqh);--mw:min(93cqw,58cqh,480px);--tip:calc(var(--st) + clamp(8px,2.8cqh,34px) + var(--mw)*.2875 + 1.4cqh);background:linear-gradient(#0b131f,#142535 24%,#1f384a calc(var(--hy) - 13%),#75736c calc(var(--hy) - 4%),#dba97a calc(var(--hy) - .3%),#7f8f94 var(--hy),#4c646f calc(var(--hy) + 5%),#25343f calc(var(--hy) + 14%),#141c25);font:500 17px/1.35 'Alegreya Sans','Gill Sans','Trebuchet MS',system-ui,sans-serif;transition:opacity .55s}
 #boot.fresh{--hy:64.2cqh}
 #boot .tower{--h:calc(var(--foot) - var(--tip));position:absolute;top:calc(var(--tip) - var(--h)*.0028);left:calc(var(--tx) - var(--h)*.5923);height:calc(var(--h)*1.212);width:calc(var(--h)*1.2259);fill:#182836;overflow:visible}
+/* From the end of chapter four on: the same broken causeway, and the moon, as much of it as is left, where the lighthouse was. Pictures in img/, painted by tools/moon. */
+#boot .luna{display:none}
+#boot.moon .tower{display:none}
+#boot.moon{background:linear-gradient(#071027,#12295a 60%,#0a1530)}
+#boot .luna{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}#boot .luna.in{opacity:1}
+@container stage (orientation:landscape){#boot.moon .l{display:block}}
+@container stage (orientation:portrait){#boot.moon .p{display:block}}
+#boot .say{text-wrap:balance}
 #boot .run{--a:calc(-101% + 101%*var(--k))}
 #boot .log{position:absolute;left:50cqw;transform:translateX(-50%);bottom:calc(7cqh + var(--sb));width:min(86cqw,360px);display:grid;gap:12px;justify-items:center;text-align:center}
 #boot p{margin:0;text-shadow:0 1px 5px #0b131f}
@@ -74,6 +82,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <canvas id="game" tabindex="0" aria-label="Game view"></canvas>
 <div id="boot" role="progressbar" aria-label="Omens of Stormglass is loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
   <svg class="tower" viewBox="-215 -2 445 440" aria-hidden="true"><path d="M-51 362v-9h5v-5h7.700L-25.600 114L-29 108H-40v-6h17V92H23v10H40v6H29l-3.400 6L38.300 348H46v5h5v9zM-22 62h2v31h-2zM-11 62h2v31h-2zM-1 62h2v31h-2zM9 62h2v31h-2zM20 62h2v31h-2zM-39 91H39v2H-39zM-39 91h2v11h-2zM-26 91h2v11h-2zM-13 91h2v11h-2zM11 91h2v11h-2zM24 91h2v11h-2zM37 91h2v11h-2zM-27 62v-3.500h1L-13 45L-4 34.500C-6 30-3 27.500-1 27.500V9L-2.700 5L0-1L2.700 5L1 9v18.500C3 27.500 6 30 4 34.500L13 45L26 58.500h1V62zM-236 1500L-222 700L-240 560L-214 470L-190 446L-184 404L-152 380L-118 370L-60 362H74L122 367L168 378L186 404L214 420L226 476L212 560L238 700L230 1500z"/></svg>
+  <svg class="luna l" viewBox="0 0 2000 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><clipPath id="oos-dl"><circle cx="1180" cy="365" r="225.5"/></clipPath><clipPath id="oos-cl"><path/></clipPath></defs><image width="2000" height="1000"/><g clip-path="url(#oos-dl)"><g transform="translate(1180 365) rotate(35) scale(226)"><image class="soot" x="-3" y="-1.5" width="6" height="3" preserveAspectRatio="none"/></g></g><g clip-path="url(#oos-cl)"><image width="2000" height="1000"/></g></svg>
+  <svg class="luna p" viewBox="0 0 1000 2060" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="oos-dp"><circle cx="600" cy="711" r="299.5"/></clipPath><clipPath id="oos-cp"><path/></clipPath></defs><image width="1000" height="2060"/><g clip-path="url(#oos-dp)"><g transform="translate(600 711) rotate(35) scale(300)"><image class="soot" x="-3" y="-1.5" width="6" height="3" preserveAspectRatio="none"/></g></g><g clip-path="url(#oos-cp)"><image width="1000" height="2060"/></g></svg>
   <div class="wordmark" aria-hidden="true"><svg viewBox="0 0 2400 690"><use href="#oos-back"/><g class="face"><use href="#oos-face"/></g></svg><div class="run"><div><svg viewBox="0 0 2400 690"><use href="#oos-lit"/></svg></div></div></div>
   <div class="log">
     <p class="say" id="bootsay">If a bell rings under the water, do not ring back.</p>
@@ -85,6 +95,14 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 // Real progress. Until js/main.js is running, that is how many of the game's files have arrived; after that, main.js says.
 (function(b){
   var say=['If a bell rings under the water, do not ring back.','Count the waves. Eleven mean it. The twelfth is making up its mind.','The rocks do not go away when the light does.','On Gannet\u2019s Rest, manners are free. Everything else is salt.','Never whistle at a gull you owe.'],k=.04,n=0,FILES=100;
+  // The second story. hend is the end of chapter four; each chapter after it brings one piece of the ladder home, and there is less of the moon.
+  try{var L=localStorage,K='oos.save.v1',who=L.getItem('oos.who'),V=JSON.parse(L.getItem(who?K+':'+who:K)),F=V.flags;if(F.hend){
+    var got=['rend','fend','dend','mend'].filter(function(x){return F[x]}).length,CUT={"l":[[1150,954,1250,956],[1155,843,1238,843],[1158,784,1231,784],[1160,725,1224,725],[1163,666,1218,665],[1165,607,1211,606],[1168,548,1204,547]],"p":[[658,1514,782,1514],[646,1359,747,1359],[640,1277,729,1277],[633,1195,711,1196],[627,1114,693,1114],[620,1032,675,1032],[614,950,657,950]]},stage=document.getElementById('stage'),paint=function(){
+      var t=stage.clientWidth>stage.clientHeight?'l':'p',v=b.querySelector('.luna.'+t),i=v.querySelectorAll('image'),c=CUT[t][got],k=(c[3]-c[1])/(c[2]-c[0]),W=t==='l'?2000:1000;if(v.on)return;v.on=1;
+      i[0].onload=function(){v.classList.add('in')};i[0].setAttribute('href','img/moon-'+t+(V.look==='B'?'B':'A')+'.webp');i[1].setAttribute('x',-3+1.12-2.24*[.16,.32,.45,.57,.68][got]);i[1].setAttribute('href','img/soot.webp');
+      if(got){v.querySelector('path').setAttribute('d','M0 '+(c[1]-k*c[0])+'L'+W+' '+(c[1]+k*(W-c[0]))+'V2100H0z');i[2].setAttribute('href','img/ladder-'+t+'.webp')}};
+    b.classList.add('moon');paint();addEventListener('resize',paint);
+    say=['There is a little less of the moon tonight. Nobody has said so out loud.','A ladder with one rung is only a very short ladder.','If somebody offers you a good price for a story, ask him what his was.','Count your stories before you go to bed.','Never sell a thing before you have asked what it is for.'];document.getElementById('bootmsg').textContent='Looking for the moon'}}catch(e){}
   document.getElementById('bootsay').textContent=say[Math.floor(Math.random()*say.length)];
   try{if(!localStorage.getItem('oos.save.v1'))b.classList.add('fresh')}catch(e){}
   window.oosBar=function(v,msg){if(msg)own=1;k=Math.max(k,Math.min(1,v));b.style.setProperty('--k',k.toFixed(3));b.setAttribute('aria-valuenow',Math.round(k*100));var m=document.getElementById('bootmsg');if(msg&&m)m.textContent=msg};

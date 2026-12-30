@@ -9,7 +9,7 @@ import { titlePart, titleLine } from './account.js';
 import { hereOf, lastChapter, regionOf } from '../region.js';
 import { landOf, NAMES } from './lore.js';
 
-export const VERSION = `Chapters one to ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][lastChapter() - 1]}, version 16.4`;
+export const VERSION = `Chapters one to ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][lastChapter() - 1]}, version 16.5`;
 const BOX = 'viewBox="0 0 2400 690" aria-hidden="true" focusable="false"', use = (id) => `<use href="#oos-${id}"/>`;
 /** The name at rest, and the light that runs along its split. Same markup as the loading screen's. */
 export const MARK = `<svg ${BOX}>${use('back')}<g class="face">${use('face')}</g></svg><div class="run"><div><svg ${BOX}>${use('lit')}</svg></div></div>`;

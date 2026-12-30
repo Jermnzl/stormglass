@@ -24,7 +24,7 @@ export function pack(e, o, t, p = 1, n = 0) {
     plank: (d, m, v = 1) => { k.till(d + 1.1); return e.plank(o, t + d, m + st, v); },
     goat: (d, m, v, cut = 6000) => { const c = e.ctx, l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; l.connect(o); k.till(d + 1.6); e.shot(e.buf(...GOAT), l, t + d, { rate: Math.pow(2, (m + st - 74) / 12), vol: v }); },
     drum: (d, c, v = 1, r = 1) => { k.till(d + (c === 'C' ? 1.6 : c === 'V' ? 2.7 : 0.95) / (r * p)); return e.drum(o, t + d, c, v, r * p); },
-    crackle: (d, n, span, v = 0.2, f0 = 1800, f1 = 6000) => { k.till(d + span + 0.03); for (let i = 0; i < n; i++) e.noise(o, t + d + R(0, span), { dur: R(0.008, 0.03), vol: v * R(0.4, 1), f: R(f0, f1) * p, q: 2, a: 0.001 }); },
+    crackle: (d, n, span, v = 0.2, f0 = 1800, f1 = 6000) => { k.till(d + span + 0.03); for (let i = 0; i < n; i++) e.noise(o, t + d + R(0, span), { dur: R(0.04, 0.1), vol: v * R(0.3, 0.75), f: R(f0, f1) * 0.7 * p, q: 1.6, a: 0.012 }); /* rounded: a dry tick of a hundredth of a second sounds like a broken loudspeaker on a phone */ },
     shatter: (d, n, span, v = 0.2, f0 = 2200, f1 = 7000) => { k.till(d + span + 0.3); for (let i = 0; i < n; i++) { const q = Math.pow(Math.random(), 1.6) * span; e.tone(o, t + d + q, { f: R(f0, f1) * p, dur: R(0.06, 0.3), vol: v * R(0.3, 1) * (1 - q / span * 0.6), a: 0.001 }); } },
   };
   return k;

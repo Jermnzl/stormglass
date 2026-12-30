@@ -49,7 +49,7 @@ const LEVEL = { title: 1.05, town: 1.15, route: 1.05, night: 1.25, battle: 0.86,
 const AHEAD = 0.35, UI = /^ui_|^text|^tap$|^back$|^open$|^close$|^save$|^voice|^xp$|^levelup|^salt$/;
 
 /** Looping weather beds; each returns { out, tick(t) , stop() }. */
-const due = (c, every, until) => { for (const q of every) { let n = 0; if (q.next < c.currentTime - 1) q.next = c.currentTime; while (q.next < until && n++ < 12) { q.fn(Math.max(q.next, c.currentTime)); q.next += q.gap[0] + Math.random() * (q.gap[1] - q.gap[0]); } } };
+const due = (c, every, until) => { for (const q of every) { let n = 0; if (q.next < c.currentTime - 1) q.next = c.currentTime; while (q.next < until && n++ < 12) { q.fn(Math.max(q.next, c.currentTime + 0.01)); q.next += q.gap[0] + Math.random() * (q.gap[1] - q.gap[0]); } } };
 function bed(e, id) {
   if (AIR[id]) { const out = e.G(0, e.amb), { k, every, more } = airOf(e, id, out); return { id, out, tick(until) { due(e.ctx, every, until); more?.(until, e.ctx.currentTime); }, stop: k.stop }; }
   const c = e.ctx, out = e.G(0, e.amb), src = [], every = [];
@@ -136,7 +136,7 @@ export function createAudio(G = {}) {
     unlock() {
       if (dead) return; if (!AC) { dead = true; return; }
       safe(() => {
-        if (!e) { let c; try { c = new AC({ latencyHint: 'interactive' }); } catch { c = new AC(); } e = new Engine(c, { reverb: G.quality === 'low' ? 1.1 : 1.9, later: true }); e.ui = e.G(1, e.master); work = prepare(made = region()); applyVol(); }
+        if (!e) { let c; try { c = new AC({ latencyHint: matchMedia('(pointer: coarse)').matches ? 0.06 : 'interactive' }); /* a phone that is busy needs a moment in hand, or the sound breaks up */ } catch { c = new AC(); } e = new Engine(c, { reverb: G.quality === 'low' ? 1.1 : 1.9, later: true }); e.ui = e.G(1, e.master); work = prepare(made = region()); applyVol(); }
         if (e.ctx.state !== 'running') e.ctx.resume?.()?.catch?.(() => {});
         if (unlocked) return; unlocked = true; timer = setInterval(() => safe(pump), 80); // the audio clock schedules notes; this only keeps the queue topped up
         document.addEventListener('visibilitychange', api._vis); syncAmb(); if (wantMusic) startMusic(wantMusic, wantPart);

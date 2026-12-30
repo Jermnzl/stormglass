@@ -125,7 +125,7 @@ export class Player {
       const q = ev[this.i], j = this.jump, t = this.t0 + (q ? q.t : len); if (j && t >= j.at - 1e-4) { if (j.at > until) return; this.t0 = j.at - j.from; this.i = j.i; this.jump = null; this.new = true; continue; }
       const turn = !this.new && this.flat.turns.find((x) => x.i === this.i); if (turn) { this.t0 += turn.by; this.i = turn.to; this.new = true; continue; }
       if (!q) { this.i = ev.findIndex((q) => q.t >= loopAt - 1e-6); if (this.i < 0) { this.i = ev.length; return; } this.t0 += len - loopAt; this.cycle++; continue; }
-      if (t > until) return; this.i++; this.new = false; if (t < now - 0.05) continue; this._fire(q, Math.max(t, now) + (q.inst === 'pluck' ? Math.random() * 0.006 : 0));
+      if (t > until) return; this.i++; this.new = false; if (t < now - 0.05) continue; this._fire(q, Math.max(t, now + 0.01) /* a note begun in the past loses its beginning: a click */ + (q.inst === 'pluck' ? Math.random() * 0.006 : 0));
     }
   }
   /** Carry on from another part, at the next bar line and without a break. */

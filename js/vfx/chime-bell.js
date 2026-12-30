@@ -13,6 +13,7 @@ export const BELLS = {
   brasschime: { n: 1, c: [0xffb648, 0xfff4cf, 0x6a2f0e], top: .94, pitch: .89 },
   deepchime: { n: 2, c: [0x3f9dff, 0xe2f4ff, 0x061d3c], top: .84, pitch: .75 },
   noonchime: { n: 3, c: [0xcbd654, 0xfffbd2, 0x4e5a1a], top: .94, pitch: 1.19 },
+  doorbell: { n: 1, c: [0x9fe8c8, 0xfffdf0, 0x1f6a54], top: .94, pitch: 1.12 },
 };
 
 // ---------------------------------------------------------------- shapes
@@ -84,6 +85,11 @@ const MAKE = {
     const spot = (a, y, s) => { const r = radius(P, y) + .008, n = new V3(Math.sin(a), .12, Math.cos(a)).normalize(), m = new THREE.Matrix4().compose(new V3(Math.sin(a) * r, y, Math.cos(a) * r), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), n), new V3(s, s, s)); out.push({ geo: new THREE.CylinderGeometry(.028, .058, .055, 7, 1, true).translate(0, .02, 0), color: 0xd9dfcc, m: ROUGH, matrix: m, flat: true }, { geo: new THREE.CircleGeometry(.03, 7).rotateX(-PI / 2).translate(0, .034, 0), color: 0x2a3a3c, m: ROUGH, matrix: m }); };
     for (const [a, y, s] of [[-.62, .4, 1.15], [-.78, .45, .85], [-.5, .46, .7], [-.74, .355, .7], [-.92, .39, 1], [.98, .6, 1], [.84, .56, .75], [1.12, .545, .8], [.2, .74, .8], [.34, .71, .6], [2.6, .5, 1.2], [2.9, .42, .9], [-2.4, .6, 1]]) spot(a, y, s);
     out.push(cord(1.27, 0x7a5e3c, .03), Out); return out;
+  },
+  /** From a very good address: polished every morning, with a button to press. */
+  doorbell() {
+    const all = MAKE.brasschime(), red = new Set([0x2f5a86, 0x1d3a5c, 0x2a5078]), at = (z, r, d, color, m = METAL) => ({ geo: new THREE.CylinderGeometry(r * .92, r, d, 22).rotateX(PI / 2), color, m, matrix: xf(0, .5, z) });
+    for (const p of all) if (red.has(p.color)) p.color = 0xc8342e; return [...all.slice(0, -1), at(.45, .15, .05, 0xeeb040), at(.475, .115, .04, 0xa8681c), { geo: new THREE.SphereGeometry(.085, 16, 10).scale(1, 1, .6), color: 0xfdf6e4, m: ROUGH, matrix: xf(0, .5, .495) }, all.at(-1)];
   },
   /** Desert glass from the Vitrine, blown and then ground flat: nine long faces, a lip of points, pale gold, a coral cord. */
   noonchime() {

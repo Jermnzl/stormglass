@@ -13,6 +13,8 @@ export function createInput(canvas) {
     hit(name) { return this.enabled && pressed.has(name); }, drop(name) { pressed.delete(name); },
     endFrame() { pressed.clear(); this.look.x = this.look.y = 0; },
     onDevice: null, onPad: null,
+    /** The controller shakes in your hands: strong and weak 0..1 (the slow motor and the quick one), for so many milliseconds. Only while a controller is what you play with, and rumble() says yes (Settings, js/main.js). A browser or a pad that cannot does nothing. */
+    rumble: () => true, shake(strong, weak, ms) { if (input.device !== 'gamepad' || !pad || !input.rumble()) return; let now; try { now = navigator.getGamepads?.()[pad.at]; } catch { return; } const top = (v) => Math.min(1, Math.max(0, v || 0)); try { now?.vibrationActuator?.playEffect?.('dual-rumble', { startDelay: 0, duration: Math.min(1500, ms || 0), strongMagnitude: top(strong), weakMagnitude: top(weak) })?.catch?.(() => {}); } catch { /* an old one */ } },
     /** What this button is called on the controller in your hands. */
     button: (n) => NAMES[n][make],
   };
@@ -48,7 +50,7 @@ export function createInput(canvas) {
   addEventListener('pointerup', () => { drag = null; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { input.zoom = (input.zoom || 0) + Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
-  const padWas = [];       // one list for each pad: some computers show a second one that nobody holds, and it must not let go of what the first one presses
+  let pad = null; const padWas = [];       // one list for each pad: some computers show a second one that nobody holds, and it must not let go of what the first one presses
   let was = false;
   input.poll = (dt = 1 / 60) => {
     if (was !== input.free) { was = input.free; if (!was && kept) { given = true; document.exitPointerLock(); } else if (was && wanted && !kept) keep(); }
@@ -64,7 +66,7 @@ export function createInput(canvas) {
     for (const [at, p] of [...pads].entries()) {
       if (!p) continue; const padPrev = (padWas[at] ||= []);
       const dz = (n) => (Math.abs(n || 0) > 0.18 ? n : 0);
-      const b = (i) => !!p.buttons[i]?.pressed, used = () => { if (input.device !== 'gamepad') known(p.id); setDevice('gamepad'); }, px = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), py = (b(12) ? 1 : 0) - (b(13) ? 1 : 0);
+      const b = (i) => !!p.buttons[i]?.pressed, used = () => { pad = { at }; if (input.device !== 'gamepad') known(p.id); setDevice('gamepad'); }, px = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), py = (b(12) ? 1 : 0) - (b(13) ? 1 : 0);
       if (dz(p.axes[0]) || dz(p.axes[1])) { x = dz(p.axes[0]); y = -dz(p.axes[1]); used(); } else if (px || py) { x = px; y = py; used(); }
       if (b(6) !== b(7)) { input.zoom = (input.zoom || 0) + (b(6) ? 6 : -6) * dt; used(); }      // the triggers: further away, closer in
       if (b(8) && !padPrev[8]) { pressed.add('map'); used(); } padPrev[8] = b(8);

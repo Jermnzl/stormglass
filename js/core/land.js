@@ -1,14 +1,14 @@
 // Which ground is the island proper: all that can be walked to from the town, the shore, the cliff top or the light without getting wet.
 // The sea carries a swimmer back to it, never to a rock in the surf, and a journey saved on such a rock goes on from the nearest firm ground.
 // The sea lies at height 0, and what counts as dry stands at least DRY above it; where the water comes and goes (layout.waterAt, the fen of Tapersea), above its highest.
-// Where you get about by wire or on the wind (world.wires, world.winds), any roof or floor clear of the water will do: there is always a way on from it, if only a jump into the street.
+// Where you get about by wire, on the wind or on the yellow way (world.wires, world.winds, world.strips), any roof or floor clear of the water will do: there is always a way on from it, if only a jump into the street.
 import * as THREE from 'three';
 import { REGIONS } from '../region.js';
 
 const DRY = 0.25, STEP = 1.1;
 /** firm: names of points that are certainly part of it (js/region.js). */
 export function createLand(world, firm = REGIONS.isle.firm) {
-  const { caveSdf, caveFloor, CAVE_TOP = -1e9, waterAt } = world.layout || {}, high = waterAt ? (x, z) => Math.max(0, waterAt(x, z, 1)) : () => 0, airy = !!(world.wires || world.winds || world.vines);
+  const { caveSdf, caveFloor, CAVE_TOP = -1e9, waterAt } = world.layout || {}, high = waterAt ? (x, z) => Math.max(0, waterAt(x, z, 1)) : () => 0, airy = !!(world.wires || world.winds || world.vines || world.strips);
   const { minX, maxX, minZ, maxZ } = world.bounds, nx = Math.floor(maxX - minX) + 1, nz = Math.floor(maxZ - minZ) + 1, h = new Float32Array(nx * nz), on = new Uint8Array(nx * nz), todo = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = world.heightAt(minX + i, minZ + j);
   // a cliff face is level from side to side, so ask how steep the ground is, not only how high the next cell stands
@@ -20,7 +20,7 @@ export function createLand(world, firm = REGIONS.isle.firm) {
 
   const v = new THREE.Vector3(), firmly = (x, z) => { const k = world.ice?.(x, z); return k !== 'white' && k !== 'grey' && has(x, z); };
   /** On the island proper, with your feet on its earth or on the paving and boards laid over it. */
-  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ if (world.deep && y !== undefined) return true; /* the bottom of the sea: wherever you can fall there are bubbles */ if (airy && y > high(x, z) + 0.4) return true; if (y !== undefined && world.within?.({ x, y, z })) return true;      /* a room under a hill: the ground there is far overhead */ return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
+  const has = (x, z, y) => { const c = at(x, z); if (caveSdf && y < CAVE_TOP && caveSdf(x, z) < 0 && Math.abs(y - caveFloor(x, z)) < 0.9) return y > -0.4; /* the cave opens on the beach */ if (world.deep && y !== undefined) return true; /* the bottom of the sea: wherever you can fall there are bubbles */ if (airy && (y > high(x, z) + 0.4 || y < -40 /* rooms that are built apart, far under everything */)) return true; if (y !== undefined && world.within?.({ x, y, z })) return true;      /* a room under a hill: the ground there is far overhead */ return c >= 0 && on[c] === 1 && (y === undefined || Math.abs(y - world.heightAt(x, z)) < 0.9); };
   return {
     has,
     /** Is there a dry way from here to the island proper, on foot, by hopping or by dropping down onto it? Feels its way out in short steps. */

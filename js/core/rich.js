@@ -1,9 +1,9 @@
 // What a thing is made of, drawn per pixel over the flat colours of a toon material: skin with pores and a wet shine, warts and wrinkles, stitches, rust, beaten brass, planks, stone.
-//   rich(material, kind, { scale = 1, bump = 1, gloss, shine, second })      kind: 'skin' | 'hide' | 'knit' | 'rib' | 'rust' | 'brass' | 'wood' | 'stone' | 'sand' | 'cloth' | 'bone'
+//   rich(material, kind, { scale = 1, bump = 1, gloss, shine, second })      kind: 'skin' | 'hide' | 'knit' | 'rib' | 'rust' | 'brass' | 'wood' | 'stone' | 'sand' | 'cloth' | 'bone' | 'fur' | 'enamel'
 // scale: how fine, per metre of the thing's own size; bump: how deep; gloss: how strong the highlight; second: the other colour of a knitted pattern (hex), round: more stitches round something wide.
 // It goes by where a point is on the thing itself, so it needs no texture coordinates, and it follows a skinned body. One noise lookup per octave and no textures: for whatever is big on the screen, not for a crowd.
 import * as THREE from 'three';
-export const KIND = { skin: [0.55, 60], hide: [0.3, 30], knit: [0, 1], rib: [0, 1], rust: [0.12, 14], brass: [0.95, 46], wood: [0.1, 18], stone: [0.06, 12], sand: [0, 1], cloth: [0, 1], bone: [0.6, 50] };
+export const KIND = { skin: [0.55, 60], hide: [0.3, 30], knit: [0, 1], rib: [0, 1], rust: [0.12, 14], brass: [0.95, 46], wood: [0.1, 18], stone: [0.06, 12], sand: [0, 1], cloth: [0, 1], bone: [0.6, 50], fur: [0.12, 10], enamel: [0.8, 70] };
 export const LIB = `
 float rh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 rh3(vec3 p){ return vec3(rh(p), rh(p + 17.3), rh(p + 41.7)); }
@@ -27,6 +27,10 @@ export const BODY = {
   // sand: ripples that wander, and grains
   sand: `float rp = sin(P.z * 5.5 + 2.2 * sin(P.x * .55 + rn(P * .4) * 3.) + rn(P * 1.1) * 2.); C *= .92 + .10 * rp; C *= .92 + .16 * rn(P * 26.); C *= .84 + .30 * rf(P * .5); h = rp * .035 + rn(P * 14.) * .01; m = 0.;`,
   cloth: `vec2 t = vec2(P.x + P.z * .6, P.y) * 26.; float wv = sin(t.x * 3.14159) * sin(t.y * 3.14159); C *= .9 + .12 * wv; C *= .9 + .2 * rf(P * 2.); h = wv * .012 + rf(P * 2.3) * .05; m = 0.;`,
+  // fur: strands that lie downwards, in clumps with a light tip and a dark root
+  fur: `vec3 q = vec3(P.x, P.y * .3, P.z) + .16 * rn(P * 1.3); vec3 w = rw(q * 3.1 + vec3(0., P.y * .12, 0.)); float cl = smoothstep(.0, .42, w.y - w.x), st = rn(q * vec3(34., 9., 34.)), s2 = rn(q * vec3(15., 5., 15.) + 7.); C *= mix(.80, 1.03, cl) * (.93 + .10 * w.z); C *= .84 + .20 * st + .12 * s2; h = cl * .035 + st * .022 + s2 * .02; m = .25 * cl;`,
+  // enamel on iron: glossy, a little uneven, chipped here and there down to the rust, which has run
+  enamel: `float a = rf(P * .8), b = rn(P * 5.5 + 3.), ch = smoothstep(.735, .76, rf(P * vec3(2.3, 2.3, 2.3) + 9.)), run = smoothstep(.62, .80, rf(vec3(P.x * 4.2, P.y * .55, P.z * 4.2) + 21.)); C *= .88 + .22 * a; C = mix(C, C * vec3(.94, .80, .68), run * .55); C = mix(C, vec3(.36, .18, .13) * (.7 + .6 * b), ch * .9); h = rn(P * 1.6) * .02 - ch * .03; m = 1. - ch;`,
   bone: `float a = rf(P * vec3(3., .8, 3.)), k = rn(P * vec3(16., 2., 16.)); C *= .84 + .24 * a; C *= .95 + .08 * k; h = k * .012 + a * .02; m = .8;`,
 };
 export function rich(mat, kind, { scale = 1, bump = 1, gloss = KIND[kind][0], shine = KIND[kind][1], second, round = 1 } = {}) {

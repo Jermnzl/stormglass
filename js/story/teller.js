@@ -104,7 +104,7 @@ export function createTeller(G, book) {
       const kept = await book.onLine?.(fill(node.text, more), node.who); if (!kept && book.follow && node.who) follow(node.who);
       { const g = (!node.who && gestureFor(fill(node.text, more))) || null, key = g?.[1] && g[1] + g[2]; if (!key || still?.key !== key) { rested(); if (key) still = gesture(g[1] === 'hero' ? G.player?.human : [...(G.props?.live?.values?.() || [])].find((q) => q.e.id === g[1] && q.root.visible)?.actor, g[2]); if (still) still.key = key; } }      // the same thing over two lines: once
       const mine = ++nth; for (const [id, vol = 1, after = 0, pitch = 1] of noisesFor(fill(node.text, more))) { const play = () => sfx(id, { vol, pitch }); if (after) ui().wait?.(after)?.then?.(() => mine === nth && busy && play()); else play(); }
-      const i = await ui().dialogue.say({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), choices: opts?.map((c) => fill(c.text, more)) });
+      const i = node.yes && ui().sayYes ? await ui().sayYes({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), rows: opts.map((c) => c.text) }) : await ui().dialogue.say({ who: node.who, name: node.who ? fill(CAST[node.who].name) : '', text: fill(node.text, more), choices: opts?.map((c) => fill(c.text, more)) });
       if (!opts) continue;
       const c = opts[i ?? 0]; if (!c) continue;
       if (c.set) flag(c.set, true);

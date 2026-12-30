@@ -17,6 +17,9 @@ export const SHOPPERS = [['underer', 'A'], ['underer', 'B'], ['underer', 'C'], [
 /** And for the bottom of the sea: Plumb and Sunk Cost (helm: true for whoever stands outside a bell or a deck). */
 export const PLUMBERS = [['plumber', 'A'], ['plumber', 'B'], ['plumber', 'C'], ['plumber', 'D'], ['drover', 'A'], ['wayfarer', 'C'], ['plumber', 'B'], ['pupil', 'B'], ['plumber', 'A'], ['drover', 'C'], ['plumber', 'D'], ['wayfarer', 'A'], ['plumber', 'C'], ['stayer', 'A'], ['drover', 'B'], ['plumber', 'B']];
 export const COSTERS = [['coster', 'A'], ['coster', 'B'], ['coster', 'C'], ['coster', 'D'], ['wayfarer', 'B'], ['stayer', 'B'], ['coster', 'C'], ['drover', 'B'], ['coster', 'A'], ['stayer', 'D'], ['coster', 'B'], ['underer', 'D'], ['coster', 'D'], ['wayfarer', 'C'], ['coster', 'C'], ['pupil', 'C']];
+/** And for the Mint: the platform, the queue and the two hundred chairs of Certainly; and Loose Change, right way up or not. */
+export const CERTAINLY = [['certain', 'A'], ['certain', 'B'], ['certain', 'C'], ['certain', 'D'], ['buyer', 'A'], ['certain', 'B'], ['stayer', 'B'], ['certain', 'C'], ['certain', 'D'], ['wayfarer', 'C'], ['certain', 'A'], ['buyer', 'B'], ['certain', 'B'], ['stayer', 'D'], ['certain', 'C'], ['certain', 'D']];
+export const CHANGERS = [['changer', 'A'], ['changer', 'B'], ['changer', 'C'], ['changer', 'D'], ['drover', 'A'], ['changer', 'B'], ['underer', 'B'], ['changer', 'C'], ['changer', 'D'], ['wayfarer', 'B'], ['changer', 'A'], ['underer', 'D'], ['changer', 'C'], ['drover', 'C'], ['changer', 'B'], ['changer', 'D']];
 
 const V3 = () => new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = V3(), Z = V3(), eye = V3(), ahead = V3();
 export function createCrowd(folk, { quality = 'med' } = {}) {

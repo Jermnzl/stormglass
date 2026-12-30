@@ -1,11 +1,11 @@
 // The regions of the coast, and everything that changes with them: which land is built, who lives there, what is heard, where you wake after a lost battle.
 // The rest of the game never asks "which chapter is this?". It asks
 //   G.region   the row of this table for where you are          G.here   what you have found, charted and opened where you are
-//   G.travel('isle' | 'vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf' | 'downwater')   to sail to another one (js/main.js)          portsOf(state)   where the boat goes from here, as far as the story is
+//   G.travel('isle' | 'vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf' | 'downwater' | 'mint')   to sail to another one (js/main.js)          portsOf(state)   where the boat goes from here, as far as the story is
 //
 // A row:
-//   chapter   1 to 7: which chapter is told there. js/core/yonder.js fetches what the later ones share (charts, moves, people) no earlier than it has to
-//   store     where what you find there is written down: null = in the journey itself (the isle, as in every old save), otherwise G.state[store]: 'two' | 'three' | 'four' | 'five' | 'six' | 'seven'
+//   chapter   1 to 8: which chapter is told there. js/core/yonder.js fetches what the later ones share (charts, moves, people) no earlier than it has to
+//   store     where what you find there is written down: null = in the journey itself (the isle, as in every old save), otherwise G.state[store]: 'two' | 'three' | 'four' | 'five' | 'six' | 'seven' | 'eight'
 //   beats     the chapter's flags in order          after, sailed   the flag after which Captain Finch may speak of the place, and the one that says you have agreed to go
 //   held      (flags) => true while no boat leaves from there          shut   true: the land does not exist yet. Nobody sails there, and a save that says so goes on on the isle
 //   world()   -> { createWorld(G) }     the land. Same interface as js/world/index.js (CONTRACT.md section 6, CONTRACT2.md section G); world.layout is its plan
@@ -137,17 +137,33 @@ export const REGIONS = {
     stranded: 'No way on from here. Look for bubbles: they lift you up again.',
     hail: ['Waking the legends', 'Blowing the glass', 'Hanging the bells', 'Counting the bubbles'], card: { title: 'The Downwater', sub: 'The Patient Anne, and then straight down' },
   },
+  mint: {
+    id: 'mint', name: 'The Mint', chapter: 8, store: 'eight', beats: ['msail', 'mland', 'mcertain', 'mtrain', 'mtopping', 'mloose', 'mnay', 'mcount', 'msecond', 'mcat', 'msterling', 'mmillipaid', 'mno', 'mend'], after: 'dend', sailed: 'msail',
+    world: () => import('./mint/index.js'),
+    story: () => import('./story/eight.js'),
+    title: () => import('./ui/title-mint.js'), zones: () => import('./mint/layout.js').then((m) => m.ZONES),
+    omens: ['chuffin', 'funnelmar', 'boltergeist', 'scraphantom', 'magnettle', 'magnifig', 'boarrow', 'tuskpayer', 'stampony', 'stampede', 'pigeonhole', 'trunkcall', 'cashmere', 'millipaid', 'nonesuch', 'limplet', 'limpossible', 'knockerby', 'forgetmeknot', 'clamour', 'posthaste'],
+    guests: ['helmitage', 'sprattalion', 'hullwarden', 'urchandelier', 'redactyl', 'palimpseer', 'reflectre', 'plinthwalker', 'shroudsail', 'harkenjack', 'briarbeau', 'seahearse', 'thundermoor', 'steepletide', 'grimforge'],
+    people: ['hero', 'juno', 'finch', 'biscuit', 'blott', 'clemency', 'ivo', 'topping', 'nay', 'sterling', 'tuppence', 'oyler', 'overy', 'inspector', 'bertie', 'buyer', 'certain', 'changer'], visitors: () => [], looks: { juno: 'H', clemency: 'C', blott: 'E' },
+    landing: 'landing', firm: ['landing', 'square', 'yesStreet'],
+    mends: { who: 'oyler', from: 'mloose', say: 'Your omens are hurt. Mrs. Oyler mends them for free, in the Halfway House, half way down the hole.' },
+    home: { point: 'halfwayRoom', who: 'oyler', name: 'Mrs. Oyler', lines: (lost) => ['You came down past my window, dear, so I put a hand out. A drop of oil, and you’re as good as new.', lost ? `Your omens are mended. ${lost} salt went on down without you.` : 'Your omens are mended. Mind the edge. Nobody ever does.'] },
+    song: (zone) => (zone === 'plughole' || zone === 'loosechange' || zone === 'undercity' ? 'mloose' : zone === 'counting' ? 'mcount' : 'mtown'),
+    fight: (foe) => (foe.kind === 'boss' ? 'mboss' : foe.human === 'topping' || foe.human === 'nay' || foe.human === 'sterling' ? 'mkeeper' : 'battle'), ambience: 'mint', still: 'mint', storm: 'squall',
+    stranded: 'No way on from here. Look for the yellow way: it leads up again.',
+    hail: ['Waking the legends', 'Polishing the penny', 'Oiling the lifts', 'Counting the change'], card: { title: 'The Mint', sub: 'The Patient Anne, bound for a penny on legs' },
+  },
 };
 
 /** Tunes the sound team has not delivered yet, and what plays meanwhile. Only ids the sound engine does not know are looked up here. */
-export const MEANWHILE = { wtown: 'vtown', wroof: 'vroute', wfen: 'night', woffice: 'vkiln', wdrain: 'vkiln', wkeeper: 'keeper', wboss: 'boss', wtell: 'vtell', hsail: 'title', htown: 'vtown', hfly: 'vroute', hisle: 'vnight', hkeeper: 'keeper', hboss: 'boss', hboss2: 'boss', htell: 'vtell', hend: 'title', rtown: 'htown', rwhite: 'hisle', rpenny: 'vtown', rstore: 'woffice', rnight: 'night', rkeeper: 'wkeeper', rflight: 'hfly', rboss: 'wboss', rend: 'hend', ftown: 'rtown', froad: 'hisle', fmarket: 'rpenny', fring: 'rstore', fkeeper: 'rkeeper', fclimb: 'rflight', fboss: 'rboss', ffall: 'htell', fend: 'hend', dtown: 'ftown', ddeep: 'hisle', dcost: 'rpenny', dhold: 'rstore', dkeeper: 'fkeeper', dchase: 'fclimb', dboss: 'fboss', dhelp: 'ffall', dend: 'fend' };
+export const MEANWHILE = { wtown: 'vtown', wroof: 'vroute', wfen: 'night', woffice: 'vkiln', wdrain: 'vkiln', wkeeper: 'keeper', wboss: 'boss', wtell: 'vtell', hsail: 'title', htown: 'vtown', hfly: 'vroute', hisle: 'vnight', hkeeper: 'keeper', hboss: 'boss', hboss2: 'boss', htell: 'vtell', hend: 'title', rtown: 'htown', rwhite: 'hisle', rpenny: 'vtown', rstore: 'woffice', rnight: 'night', rkeeper: 'wkeeper', rflight: 'hfly', rboss: 'wboss', rend: 'hend', ftown: 'rtown', froad: 'hisle', fmarket: 'rpenny', fring: 'rstore', fkeeper: 'rkeeper', fclimb: 'rflight', fboss: 'rboss', ffall: 'htell', fend: 'hend', dtown: 'ftown', ddeep: 'hisle', dcost: 'rpenny', dhold: 'rstore', dkeeper: 'fkeeper', dchase: 'fclimb', dboss: 'fboss', dhelp: 'ffall', dend: 'fend', mtown: 'dtown', mloose: 'dcost', mride: 'fclimb', mcount: 'dhold', mkeeper: 'dkeeper', mcat: 'vtown', mback: 'dchase', mboss: 'dboss', mno: 'dhelp', mend: 'dend' };
 
 const ALL = Object.values(REGIONS);
 /** The id of the region a save or a running state is in. Every save from chapter one says nothing, and means the isle. */
 export const regionOf = (s) => (s && Object.hasOwn(REGIONS, s.region) && !REGIONS[s.region].shut ? s.region : 'isle');
 /** A region's own counters on a new journey. charted, mirrors, race, splits, water and sung turn up when there is something to write in them. */
 export const freshHere = () => ({ shards: [], chests: [], stones: [], pos: null });
-/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two, three, four, five, six or seven elsewhere. */
+/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two, three, four, five, six, seven or eight elsewhere. */
 export const hereOf = (s, id = regionOf(s)) => (REGIONS[id].store ? (s[REGIONS[id].store] ||= freshHere()) : s);
 /** Has this journey ever been anywhere but the isle? */
 export const abroad = (s) => ALL.some((R) => R.store && s?.[R.store]);

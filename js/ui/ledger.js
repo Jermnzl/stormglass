@@ -13,6 +13,7 @@ import { SONGS } from './songs.js';
 import { FROST } from './frost.js';
 import { LEAVES } from './pressed.js';
 import { MITTENS } from './mittens.js';
+import { COLLARS } from './collars.js';
 import { ownPage, ragged, tornName, tornPage } from './own-page.js';
 
 export function createLedger(kit, { narrow, has }) {
@@ -27,6 +28,7 @@ export function createLedger(kit, { narrow, has }) {
     panes: { id: 'rime', if: 'rnight', icon: 'pane', name: 'The frost panes', pics: FROST, some: 'Five window frames stand out in the snow, with no house round them. The frost on the glass looks like somebody’s handwriting.', all: 'Five panes, and one story. Somebody has been trying to tell it for a long time.', not: 'A pane you haven’t read yet.' },
     leaves: { id: 'everleaf', if: 'fstay', icon: 'pressedleaf', name: 'The pressed leaves', pics: LEAVES, some: 'Five leaves, each in a frame of twigs. They’re brown and yellow and red, and nobody here has ever seen a leaf that colour.', all: 'Five leaves, and one story. That’s how you say goodbye to a summer.', not: 'A leaf you haven’t found yet.' },
     mittens: { id: 'downwater', if: 'dplumb', icon: 'mitten', name: 'The lost mittens', pics: MITTENS, some: 'Five mittens have been lost down here, far too big for anybody. Each has a line of words knitted round the cuff.', all: 'Five mittens, and one story. Somebody with a great many hands would like them back.', not: 'A mitten you haven’t found yet.' },
+    collars: { id: 'mint', if: 'mland', icon: 'collar', name: 'The five collars', pics: COLLARS, some: 'Five very big collars. People made them for somebody once, and each has a line on its tag. None of them has ever been worn.', all: 'Five collars, and one story. She never wore a single one of them.', not: 'A collar you haven’t found yet.' },
   };
   /** Pages that came back once a lamp had been told: which chapter wrote them, from which flag on, and the picture over them, from lost (1) to found again (0). */
   const TOLD = {
@@ -45,7 +47,7 @@ export function createLedger(kit, { narrow, has }) {
     const go = (id) => { state.leaf = id; if (narrow()) state.deep = true; ctx.redraw(); }, line = (id, ic, name) => h('button.row.cut', { 'aria-current': String(!narrow() && sel === id), onclick: () => go(id) }, h('span', { svg: icon(ic) }), h('span.grow', h('span.nm', name)));
     const row = (id) => { const o = OMENS[id], known = met(id), key = o.one ? '#' + id : id; /* the three that came home have a page of old stories as well, under their plain names */ return h('button.row.cut.entry-row', { 'aria-current': String(!narrow() && sel === key), onclick: () => go(key) }, pics.omen(id, { unseen: !known }), h('span.grow', h('span.nm', known ? o.name : 'Not yet met')), has(S().caught, id) ? h('span', { svg: icon('bell') }) : null, h('span.n', o.no)); };
     // each shore's omens have their pages once the boat goes there, or as soon as one of them turns up. The numbers say whose is whose
-    const kin = [['isle', 1, 14], ['vitrine', 15, 30], ['tapersea', 31, 46], ['eye', 47, 62], ['home', 63, 65], ['rime', 66, 80], ['everleaf', 81, 95], ['downwater', 96, 110]].map(([id, a, b]) => { const l = OMEN_ORDER.filter((k) => OMENS[k].no >= a && OMENS[k].no <= b); return id === 'home' ? (l.some(met) ? [h('h3.grp', 'Home again'), l.map(row)] : null) : id === 'isle' ? l.map(row) : l.length && (f[REGIONS[id]?.after] || l.some(met)) ? [h('h3.grp', NAMES[id]), l.map(row)] : null; });
+    const kin = [['isle', 1, 14], ['vitrine', 15, 30], ['tapersea', 31, 46], ['eye', 47, 62], ['home', 63, 65], ['rime', 66, 80], ['everleaf', 81, 95], ['downwater', 96, 110], ['mint', 111, 125]].map(([id, a, b]) => { const l = OMEN_ORDER.filter((k) => OMENS[k].no >= a && OMENS[k].no <= b); return id === 'home' ? (l.some(met) ? [h('h3.grp', 'Home again'), l.map(row)] : null) : id === 'isle' ? l.map(row) : l.length && (f[REGIONS[id]?.after] || l.some(met)) ? [h('h3.grp', NAMES[id]), l.map(row)] : null; });
     const old = Object.entries(OLD).filter(([, o]) => chapterOf(o.id) && (f[o.if] || found(o.id).stones?.length)).map(([id, o]) => line(id, o.icon, o.name)), again = f.wtell && TOLD.nightcoat.page(), own = torn() || (f.hname && !!TOLD.own.page());
     split.append(h('div.list.stack', h('p.owner', 'This Ledger is kept by ', torn() ? tornName() : h('b', mine())), line('story', 'ledger', 'The story so far'), line('lull', gone && !back ? 'none' : 'tide', gone && !back ? [h('span.sr', 'A struck page'), h('span.struck')] : one.LULL_PAGE.title), again ? line('nightcoat', 'coat', again.title) : null, own ? line('own', torn() ? 'none' : 'note', torn() ? [h('span.sr', 'A page torn out'), h('span.stubline')] : mine()) : null, old,
       kin, h('p.empty', 'The pages after this are still blank.')), h('div.detail', sel[0] === '#' ? leaf(sel.slice(1)) : sel === 'story' ? storyPage(ctx) : sel === 'lull' ? (back ? toldPage('lull') : lullPage(gone)) : sel === 'nightcoat' && again ? toldPage('nightcoat') : sel === 'own' && own ? ownLeaf() : OLD[sel] ? oldPage(OLD[sel]) : OMENS[sel] ? leaf(sel) : storyPage(ctx)));
@@ -77,7 +79,7 @@ export function createLedger(kit, { narrow, has }) {
     const book = [...begun].reverse().map((c) => { if (begun.length < 2) return tale(c); const open = state.open[c.id] ?? c === last, b = h('button.btn.cut.fold', { 'aria-expanded': String(open), onclick: () => { state.open[c.id] = !open; kit.sfx('ui_move'); ctx?.redraw(); } }, h('span', { svg: icon(open ? 'down' : 'up') }), h('span', `${c.title}: ${c.where}`)); return [b, open ? tale(c) : null]; });
     const folk = [...all].sort((a, b) => (b.id === at) - (a.id === at)).map((c) => [c, (c.PEOPLE || []).filter((p) => up(p.if))]).filter(([, l]) => l.length), words = new Map(); for (const c of all) for (const q of c.WORDS || []) if (up(q.if)) words.set(q.word, q.text);   // a later chapter knows better what a word means
     return h('div.leaf.story', h('h3', 'The story so far'), o ? h('div.now', h('b', o.text), how ? h('p', say(how.replace(' | ', ' '))) : null) : null, errands.length ? [h('h4.grp', 'Other things to do'), h('dl.facts.todo', errands)] : null, begun.length > 1 ? h('h4.grp', 'What has happened') : null, book,
-      folk.map(([c, l], i) => [h('h4.grp', i ? `And ${SHORES[c.id].in}` : 'People you know'), list(l.map((p) => [CAST[p.id].name, p.text]))]), h('h4.grp', 'What the words mean'), list([...words]));
+      folk.map(([c, l], i) => [h('h4.grp', i ? `And ${SHORES[c.id].in}` : 'People you know'), list(l.map((p) => [CAST[p.id]?.name || OMENS[p.id]?.name || '', p.text]))]), h('h4.grp', 'What the words mean'), list([...words]));
   }
 
   /* ================================================================ the page of the Lull */

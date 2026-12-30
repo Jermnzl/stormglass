@@ -9,9 +9,9 @@ import './props-i.js';
 
 const _a = v(), _b = v(), _d = v(), _s = v(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), UP = v(0, 1, 0), TAU = 6.2832, RUNES = [S.runeA, S.runeB, S.runeC, S.runeD], tiny = (k) => Math.max(.001, k);
 /** Away from the lens, level: where a backdrop belongs. */
-const behind = (c, out) => out.copy(c.right).multiplyScalar(-c.lens);
+export const behind = (c, out) => out.copy(c.right).multiplyScalar(-c.lens);
 /** Squash (s below 1) or stretch a body, its feet where they are. */
-const squash = (b, h, s, w = 1 + (1 - s) * .55) => b.omen.root.scale.set(h.s.x * w, h.s.y * s, h.s.z * w);
+export const squash = (b, h, s, w = 1 + (1 - s) * .55) => b.omen.root.scale.set(h.s.x * w, h.s.y * s, h.s.z * w);
 /** One instance with its nose (+z) along d. */
 const nose = (im, i, x, y, z, d, wag, sx, sy = sx, sz = sx) => { im.setMatrixAt(i, _m.compose(_s.set(x, y, z), _q.setFromEuler(_e.set(-Math.asin(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z) + wag, 0, 'YXZ')), _d.set(sx, sy, sz))); im.instanceMatrix.needsUpdate = true; };
 /** One instance whose fingers (+y) point along Y and whose palm (+z) looks along Z. */

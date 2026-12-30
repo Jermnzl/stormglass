@@ -10,7 +10,7 @@ import { ASPECTS, NOTHING, effectiveness } from '../data/aspects.js';
 import { OMENS, displayName, gainXp, canEvolve, evolveMon, statsOf, xpYield, xpProgress } from '../data/omens.js';
 import { BOSSES, GATHER } from '../data/foes.js';
 import {
-  makeRng, active, aspectsOf, hasTrait, traitN, charmOf, charmN, statNow, liveMove, effOn, hitDamage, accuracy, critStep, tuned,
+  makeRng, active, aspectsOf, hasTrait, traitN, charmOf, charmN, statNow, liveMove, effOn, hitDamage, accuracy, critStep, tuned, posted,
   usableSlots, statusBlocked, estimate, fooled, walled, sealed, firstBlow, snuffed, late, facing, peal, reckoned, CRIT, STAGE_CAP, SATCHEL,
 } from './logic-rules.js';
 import { think, thinkBoss, pickNext } from './logic-ai.js';
@@ -19,15 +19,20 @@ import { think, thinkBoss, pickNext } from './logic-ai.js';
 const HOLDS = {
   bogdown: { stuff: 'mud', stuck: 'up to its knees in the bog', free: (n) => `${n} gets its feet out of the bog.`, says: ['The ground has gone soft. Everybody is in it up to the knees.', 'The ground has gone soft. Nobody can be switched out until it sets.'] },
   snowedin: { stuff: 'snow', stuck: 'up to its shoulders in snow', free: (n) => `${n} digs itself out of the snow.`, says: ['Snow up to the shoulders. Nobody is going anywhere.', 'Snow up to the shoulders. Nobody can be switched out until somebody digs.'] },
+  lockstep: { stuff: 'pull', stuck: 'stuck fast to the ground', free: (n) => `The ground lets go of ${n}.`, says: ['The ground is one big magnet. Nobody is going anywhere.', 'The ground is one big magnet. Nobody can be switched out until it lets go.'] },
   hookandhug: { stuck: 'being hugged by a burr', free: (n) => `The burr lets go of ${n}, and waves.`, slips: (n) => `The burr finds nothing on ${n} to hold on to.` },
 };
 /** What is sent now and arrives later: the event it arrives as, what is said when it goes, and what is said when it comes. */
 const SENT = {
   slowquake: { as: 'quakewave', off: 'The ground carries it away. It will come up under {side} at the end of the next turn.', on: 'The ground lifts under {x}. Here is the wave!', wait: 'The last wave has not come up yet.' },
   deadletter: { as: 'delivered', off: 'Nothing happens. It is in the post, and will reach {side} two turns from now.', on: 'The post is here, and {x} has to sign for it!', wait: 'The last letter has not arrived yet.' },
+  ninth: { as: 'ninth', on: 'Now she would like to. {x} did not see it coming.', wait: 'She has not made up her mind about the last one yet.' },
 };
+const LATER = { turns: 2, off: '{x} looks at {side}, and washes a paw. She did hear.' }; // Because I Like: on its way, but in her own time
 /** Housewarming: the share of its vigor that whoever stands there mends each turn. */
 const WARM = 0.1;
+/** Return to Sender: the most of its own vigor that a blow can cost whoever sent it. */
+const BACK = 0.4;
 const ROOM = 0.1;
 const SKILL = { story: 'loose', normal: 'steady', hard: 'keen' };
 /** How much of all its vigor one blow may cost an omen of yours: nobody healthy goes down in one, and what it is made of has to show. Named foes strike with up to twice their might, and without this a weak hit fells you as surely as a strong one. On hard, anything goes. */
@@ -117,7 +122,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function setStatus(side, id, { quiet = false } = {}) {
     const mon = active(side), block = statusBlocked(state, side, id);
     if (block) {
-      if (!quiet && block === 'immune' && ['fastasleep', 'rainorshine', 'neverfull', 'threeshort'].some((id) => hasTrait(mon, id))) traitActs(side);
+      if (!quiet && block === 'immune' && ['fastasleep', 'rainorshine', 'neverfull', 'threeshort', 'neverbeenlate'].some((id) => hasTrait(mon, id))) traitActs(side);
       else if (!quiet) say(block === 'busy' ? `${nameAt(side)} is already ${STATUS[mon.status].name.toLowerCase()}.` : `It has no hold on ${nameAt(side)}.`);
       return false;
     }
@@ -137,10 +142,12 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     emit('status', { side: side.id, status: null });
     say(text || fill(STATUS[was].off, side));
   }
+  /** Nobody else can push this one down. */
+  const firm = (side) => { if (hasTrait(active(side), 'holdfast')) traitActs(side); else if (charmN(side, 'magnetsole')) say(`${nameAt(side)}'s Magnet Sole holds. It stands where it stands.`); else return false; return true; };
   function shift(side, changes, fromFoe = false) {
     const mon = active(side), rose = [], fell = [];
     if (mon.hp <= 0) return;
-    if (fromFoe && hasTrait(mon, 'holdfast') && Object.values(changes).some((n) => n < 0)) { traitActs(side); return; }
+    if (fromFoe && Object.values(changes).some((n) => n < 0) && firm(side)) return;
     if (fromFoe && changes.pace < 0 && charmN(side, 'kitestring')) {
       say(`${nameAt(side)}'s Kite String pulls it clear.`);
       changes = { ...changes, pace: 0 }; if (Object.values(changes).every((n) => !n)) return;
@@ -368,12 +375,18 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       say(`It does nothing to ${nameAt(foeSide)}. ${why || ''}`.trim());
       return;
     }
+    if (mv.effects.likes && !side.wave) { // now, next turn, or both
+      const r = rng();
+      if (r >= 1 / 3) side.wave = { turns: LATER.turns, mv, from: { ...side, stages: { ...side.stages }, vol: { ...side.vol }, telling: side.telling && { ...side.telling } } };
+      if (r >= 1 / 3 && r < 2 / 3) { emit('move', { ...base, hits: 0, later: true }); say(fill(LATER.off.replace('{side}', nameAt(foeSide)), side)); return; }
+    }
     strike(side, foeSide, mv, base, eff);
     if (!desperate) side.vol.tune = { id: moveId, n: side.vol.tune?.id === moveId ? side.vol.tune.n + 1 : 1 }; // for the Humming Shell: how many times running
     if (mv.effects.ache && up(side)) { // it cannot put itself out, but it never gets away with it either
       hurt(side, bossSafe(side, Math.min(mon.hp - 1, mon.stats.vigor * mv.effects.ache)), { source: 'recoil' });
       say(mv.id === 'bringdown' ? `Some of it lands on ${nameAt(side)} as well.` : `That hurt ${nameAt(side)} too. It does not make a sound.`);
     }
+    { const n = mv.power && charmN(side, 'overtimeslip'); if (n && up(side) && mon.hp > 1) { hurt(side, bossSafe(side, Math.min(mon.hp - 1, mon.stats.vigor * n.cost)), { source: 'recoil' }); if (!side.vol.overtime) { side.vol.overtime = true; say(`${nameAt(side)} is working late, and it shows.`); } } }
     if (desperate && up(side)) { hurt(side, bossSafe(side, mon.stats.vigor / 5), { source: 'recoil' }); say(`${nameAt(side)} is hurt by its own charge.`); }
     fall(foeSide);
     fall(side);
@@ -383,6 +396,13 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function strike(side, foeSide, mv, base, eff, far = false) {
     const mon = active(side), it = active(foeSide), max = it.stats.vigor;
     if (mv.effects.cling && !far && !side.vol.clung) { side.vol.cling = true; side.vol.clung = 2; }
+    if (posted(foeSide, mv)) { // every energy blow has a sender
+      const own = hitDamage(state, side, foeSide, mv).dmg * (mv.effects.hits ? (mv.effects.hits[0] + mv.effects.hits[1]) / 2 : 1);
+      emit('move', { ...base, hits: 0, back: true }); foeSide.vol.post = false; emit('post', { side: foeSide.id, on: false });
+      say(far ? 'Not at this address. There is nobody left to send it back to.' : `Not at this address. It goes back to ${nameAt(side)}!`);
+      if (!far) hurt(side, bossSafe(side, Math.min(own, mon.stats.vigor * BACK)), { source: 'post' });
+      return;
+    }
     const does = mv.effects, shield = mv.effects.pierce ? null : foeSide.vol.shield, ready = facing(foeSide, mv.aspect), slow = hasTrait(it, 'slowsand') && statNow(side, 'pace') > statNow(foeSide, 'pace');
     const plain = hitDamage(state, side, foeSide, mv).dmg, sharp = hitDamage(state, side, foeSide, mv, { crit: true }).dmg;
     // the lowest this blow may take it: a boss's half-way line, or the Last Wick
@@ -407,6 +427,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     }
     emit('move', { ...base, hits: blows.length });
     let dealt = 0;
+    if (blows.length) (foeSide.owed ||= {})[it.uid] = (foeSide.owed[it.uid] || 0) + 1; // for Pay Back: it keeps a list
     blows.forEach((h) => { dealt += hurt(foeSide, h.amt, { eff, crit: h.crit }); });
     if (bubble) burst(foeSide);
 
@@ -462,6 +483,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (fx.blot && !shield && chance(fx.blotChance ?? 1)) ink(foeSide, fx.blot + 1, fx.dust ? 'dust' : fx.soot ? 'soot' : 'ink');
       if (fx.snare && !shield && !foeSide.vol.snare) tie(foeSide, fx.snare + 1, mv.id);
       if (fx.plainly && Object.values(foeSide.stages).some((n) => n > 0)) { say(`${nameAt(foeSide)} hears its own name, and is only itself again.`); shift(foeSide, Object.fromEntries(Object.entries(foeSide.stages).filter(([, n]) => n > 0).map(([k, n]) => [k, -n]))); }
+      if (fx.push && !shield) { const [stat, n] = Object.entries(foeSide.stages).reduce((x, y) => (y[1] > x[1] ? y : x), [null, 0]); if (stat) { say('She looks straight at it, and pushes it off the edge.'); shift(foeSide, { [stat]: -n }, true); } }
+      if (fx.sign && !shield && !foeSide.vol.signed) foeSide.vol.signing = true; // the same: when the turn is over
       if (fx.shut && !shield) foeSide.vol.shut = true; // what it does last this turn: seen to when the turn is over
       if (fx.snuff && foeSide.telling) { say('The snuffer comes down on the story, and the story goes out.'); endTelling(foeSide, true); }
     }
@@ -570,13 +593,26 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     const fx = mv.effects, mon = active(side);
     let did = false;
     if (fx.cureSelf?.includes(mon.status)) { clearStatus(side); did = true; }
+    if (fx.spare) side.vol.spare = true;
     if (fx.heal) {
       const f = fx.heal * (mv.id === 'mendlight' && state.weather?.id === 'glare' ? 1.4 : 1);
       if (mend(side, mon.stats.vigor * f)) say(`${nameAt(side)} is mended.`); else say(`${nameAt(side)} is already whole.`);
       did = true;
     }
     if (fx.weather) { if (state.weather?.id === fx.weather) say('The water is already as high as it goes.'); setWeather(fx.weather); did = true; }
+    if (fx.loan) {
+      const got = Object.fromEntries(Object.entries(foeSide.stages).filter(([, n]) => n > 0));
+      if (!Object.keys(got).length) say(`${cap(nameAt(foeSide))} has raised nothing that could be borrowed.`);
+      else if (!firm(foeSide)) { say(`${nameAt(side)} borrows all of that, and puts it on.`); emit('loan', { side: side.id, stats: got }); shift(foeSide, Object.fromEntries(Object.entries(got).map(([k, n]) => [k, -n])), false); shift(side, got); }
+      did = true;
+    }
     if (fx.self) { shift(side, fx.self); did = true; }
+    if (fx.lead) { side.vol.lead = fx.lead + 1; say(`Everybody stands back. For three turns ${nameAt(side)} usually goes first.`); did = true; }
+    if (fx.post) {
+      if (side.vol.sent) say('The post has only just gone. Nothing happens.');
+      else { side.vol.post = true; side.vol.sent = 2; emit('post', { side: side.id, on: true }); say(`${nameAt(side)} is not at home. The next energy blow goes back to whoever sent it.`); }
+      did = true;
+    }
     if (fx.bench) {
       const waiting = bench(side).map((i) => side.party[i]).filter((m) => m.hp < m.stats.vigor); for (const m of waiting) m.hp = Math.min(m.stats.vigor, m.hp + Math.round(m.stats.vigor * fx.bench));
       if (waiting.length) say(side.id === 'mine' ? 'Everybody who is waiting sees the light, and mends a little.' : 'The ones who are waiting on the far side mend a little.'); did = true;
@@ -862,6 +898,13 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (v.lead) v.lead--;
       if (v.clung) v.clung--;
       if (v.wrapped) v.wrapped--;
+      if (v.sent) v.sent--;
+      if (v.only) { v.only = null; emit('signed', { side: side.id, on: false }); }
+      if (v.signing) {
+        v.signing = false;
+        if (v.last && !v.charging && !bossOf(side) && usableSlots(side).some((i) => mon.moves[i].id === v.last)) { v.only = { id: v.last }; v.signed = 2; emit('signed', { side: side.id, on: true }); say(`${cap(nameAt(side))} has signed for ${MOVES[v.last].name}. Next turn it can do nothing else.`); }
+      }
+      if (v.signed) v.signed--;
       if (v.shut) { v.shut = false; if (v.last && !v.lock && !bossOf(side) && !v.charging) { v.lock = { id: v.last, turns: 2 }; say(`The shell is shut on ${MOVES[v.last].name}. ${cap(nameAt(side))} cannot use it next turn.`); } }
       if (v.lock && --v.lock.turns <= 0) { say(`${nameAt(side)} remembers ${MOVES[v.lock.id].name}.`); v.lock = null; }
       v.shielded = !!v.shield; v.shield = null; v.justCame = false;
@@ -908,7 +951,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (a.type === 'move') {
       const s = mon.moves[a.slot], ok = usableSlots(side);
       if (!s) return 'There is no such move.';
-      if (ok.length && !ok.includes(a.slot)) return s.uses <= 0 ? `${MOVES[s.id].name} has no uses left.` : side.vol.lock?.id === s.id ? `${displayName(mon)} cannot remember ${MOVES[s.id].name}.` : side.vol.sewn && MOVES[s.id].cls === 's' ? `${displayName(mon)} is sewn shut. It can only attack.` : MOVES[s.id].effects.rewind ? 'The page is worn through. It only works once a battle.' : SENT[side.wave?.mv.id]?.wait || 'Not now.';
+      if (ok.length && !ok.includes(a.slot)) return s.uses <= 0 ? `${MOVES[s.id].name} has no uses left.` : side.vol.lock?.id === s.id ? `${displayName(mon)} cannot remember ${MOVES[s.id].name}.` : side.vol.sewn && MOVES[s.id].cls === 's' ? `${displayName(mon)} is sewn shut. It can only attack.` : MOVES[s.id].effects.spare && side.vol.spare ? 'There are no parts left. It only works once each time it comes out.' : side.vol.only && s.id !== side.vol.only.id ? `${displayName(mon)} has signed for ${MOVES[side.vol.only.id].name}. This turn it can do nothing else.` : MOVES[s.id].effects.rewind ? 'The page is worn through. It only works once a battle.' : SENT[side.wave?.mv.id]?.wait || 'Not now.';
       if (a.telling && side.tellingUsed) return 'A legend can only be told once a battle.';
       if (a.telling && !side.tellings.includes(a.telling)) return 'You do not know that version of the story.';
       return null;

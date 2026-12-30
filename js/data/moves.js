@@ -45,6 +45,15 @@
 //                   lend           the user goes back at the end of the turn, and whoever comes out next gets all it had raised
 //                   show           says which moves the foe knows
 //                   pat: k         an attack that also mends the user by this share
+// chapter eight adds: lead: n on a support move: for n turns the user goes first, among moves of the same haste
+//                   spare          only once each time the user comes out
+//                   metal: k       that much harder against iron
+//                   owed: {step,max}   that much harder for every blow the user has taken in this battle
+//                   loan           whatever the foe has raised, the user has now
+//                   sign           next turn the foe can only use what it used last (not two turns running)
+//                   post           the next energy blow at the user goes back to its sender (not two turns running)
+//                   likes          lands now, or at the end of the next turn, or both: nobody knows
+//                   push           whatever the foe has raised most goes back to normal
 
 const m = (name, aspect, cls, power, acc, uses, desc, more = {}) => ({
   name, aspect, cls, power, acc, uses, priority: 0, target: cls === 's' ? 'self' : 'foe', contact: false, effects: {}, desc, ...more,
@@ -198,6 +207,21 @@ export const MOVES = {
   sounding: m('Sounding', 'echo', 's', 0, null, 8, 'One ping, and it comes back. You hear every move the foe knows, and its guard and ward drop.', { target: 'foe', effects: { foe: { guard: -1, ward: -1 }, show: true } }),
   followthelight: m('Follow the Light', 'gloom', 'e', 150, null, 5, 'Everything goes dark, except for one lamp. A turn later there are teeth.', { priority: -3, effects: { charge: 1 } }),
   manyhands: m('Many Hands', 'tide', 'p', 14, 97, 6, 'Eight mittens, one after another. Seven of them hit, and the eighth pats the user on the head, and mends it a little.', { effects: { hits: [7, 7], pat: 1 / 12 } }),
+  // chapter eight
+  fullsteam: m('Full Steam', 'gale', 'p', 64, 96, 12, 'Head down, funnels up. Use it again straight away and it comes in harder, three times at most.', { contact: true, effects: { again: { step: 0.3, max: 3 } } }),
+  shorthop: m('Whistle Stop', 'gale', 's', 0, null, 8, 'One blast on the whistle, and everybody stands back. The user\'s might and focus rise, and for three turns it usually goes first.', { effects: { self: { might: 1, focus: 1 }, lead: 3 } }),
+  loosescrew: m('Loose Screw', 'iron', 'p', 72, 97, 10, 'Something small falls off the foe, and rolls away. The foe\'s guard drops.', { effects: { foe: { guard: -1 } } }),
+  spareparts: m('Spare Parts', 'iron', 's', 0, null, 4, 'The user puts itself together again, out of whatever is lying about. Mends half of its vigour. It only works once each time the user comes out.', { effects: { heal: 0.5, spare: true } }),
+  attraction: m('Attraction', 'bloom', 'e', 80, 96, 9, 'Everything metal comes flying: first the spoons, and then the foe. Half as hard again against iron.', { effects: { metal: 0.5 } }),
+  lockstep: m('Stuck Fast', 'iron', 's', 0, null, 6, 'The ground turns into one big magnet. For three turns nobody can be switched out, on either side. The user stands the firmer for it: its might and guard rise.', { target: 'foe', effects: { snare: 3, both: true, self: { might: 1, guard: 1 } } }),
+  payback: m('Pay Back', 'fang', 'p', 60, 97, 10, 'It has kept a list. It hits an eighth harder for every blow that the user has taken in this battle, six at most.', { contact: true, effects: { owed: { step: 0.125, max: 6 } } }),
+  onloan: m('On Loan', 'stone', 's', 0, null, 8, 'Takes everything that the foe has raised, and wears it. The user\'s guard and ward rise as well.', { target: 'foe', effects: { loan: true, self: { guard: 1, ward: 1 } } }),
+  rubberstamp: m('Rubber Stamp', 'ember', 'p', 76, 96, 10, 'PAID, in hot red wax, right across the foe. May scorch.', { contact: true, effects: { status: { id: 'scorch', chance: 0.3 } } }),
+  signhere: m('Sign Here', 'echo', 'e', 64, 97, 9, 'Here, and here, and once more here. Next turn the foe can only use the move that it used last. It cannot be made to sign two turns running.', { effects: { sign: true } }),
+  returnpost: m('Return to Sender', 'echo', 's', 0, null, 6, 'The user is not at home. The next energy blow at it goes back to whoever sent it. It cannot be posted two turns running.', { effects: { post: true } }),
+  trunkroute: m('Long Distance', 'storm', 'e', 60, null, 10, 'It rings, and the foe picks up. It never misses, and it usually strikes first.', { priority: 1 }),
+  allaboard: m('All Aboard', 'iron', 'p', 31, null, 5, 'The whistle blows. A turn later the whole train goes through, carriage by carriage: five of them.', { priority: -3, effects: { charge: 1, hits: [5, 5] } }),
+  ninth: m('Because I Like', 'fang', 'p', 84, 98, 8, 'She does it when she likes: now, or next turn, or both. And whatever the foe has raised the most, she pushes off the edge.', { contact: true, effects: { likes: true, push: true } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),

@@ -7,7 +7,8 @@ const FILES = ['drumlin', 'gorrumble', 'tollkin', 'knellhulk', 'stokit', 'hearth
   'brambleryx', 'cairnwright', 'shrinewing', 'hullwarden', 'douterel', 'curfewl', 'blotwink', 'redactyl', 'sluicetoad', 'sedgeotter', 'wickerwhelm', 'gaslynx', 'nobodkin', 'knockerby', 'peatwyrm', 'candelhart', 'harkenjack', 'crucibeetle', 'wayjackal', 'somebodkin', 'petrelic', 'archaeopetrel', 'hailfellow', 'errata', 'palimpseer', 'mizzle', 'cumulorca', 'strikewood', 'forgetmeknot', 'plinthwalker', 'aurorochs', 'saltmother', 'lull', 'tidewife', 'nightcoat',
   'mufflin', 'wrapscallion', 'snowdrip', 'avalanthus', 'tobogglin', 'tuskboggan', 'narwhelk', 'narwhorl', 'filigrebe', 'whitherwight', 'yakkordion', 'grimelet', 'beaconifer', 'slumberg', 'kettlewind',
   'clingle', 'briarbeau', 'mushlet', 'chanterelder', 'twigget', 'stiltimber', 'nibbet', 'motheaten', 'acornet', 'oakestra', 'posthaste', 'ambergast', 'lingerloth', 'neverwing', 'firstfall',
-  'lurelorn', 'limplet', 'limpossible', 'sprattle', 'sprattalion', 'clamour', 'hansom', 'manyhands', 'seahearse', 'helmit', 'helmitage', 'prickwick', 'urchandelier', 'polypip', 'choralle'];
+  'lurelorn', 'limplet', 'limpossible', 'sprattle', 'sprattalion', 'clamour', 'hansom', 'manyhands', 'seahearse', 'helmit', 'helmitage', 'prickwick', 'urchandelier', 'polypip', 'choralle',
+  'millipaid', 'nonesuch', 'chuffin', 'funnelmar', 'boltergeist', 'scraphantom', 'magnettle', 'magnifig', 'boarrow', 'tuskpayer', 'stampony', 'stampede', 'pigeonhole', 'trunkcall', 'cashmere'];
 // Omens whose own file is not here yet, and whose body each borrows until then: id -> id. Empty when nothing is on its way; tests/region.test.mjs says when an id can move up to FILES.
 const COMING = {};
 const builders = {}, borrowed = {}, from = (id) => import(`./${id}.js`).then((m) => { builders[id] = m.build; });

@@ -6,6 +6,7 @@ import { LOOPS4, FADE4, DEMO4, AIR4 } from './eye.js';
 import { LOOPS5, FADE5, DEMO5, AIR5 } from './rime.js';
 import { LOOPS6, FADE6, DEMO6, AIR6 } from './everleaf.js';
 import { LOOPS7, FADE7, DEMO7, AIR7 } from './downwater.js';
+import { LOOPS8, FADE8, DEMO8, AIR8 } from './mint.js';
 
 /* ------------------------------------------------------------------ buffers: [name, seconds, how, sample rate] */
 /** Sines that all come round again exactly at the end of the buffer, so it has no seam. list: [hz, level] */
@@ -90,10 +91,10 @@ export const LOOPS = {
 };
 /** How long each takes to come and to go, in seconds, and how much of the room it has. */
 export const LOOP_FADE = { board: [0.08, 0.22, 0.05], beam: [0.3, 0.5, 0.5], caravan: [1.2, 1.6, 0], dust: [2.5, 2.5, 0.1], lamp: [0.6, 0.8, 0.25] };
-Object.assign(LOOPS, LOOPS3, LOOPS4, LOOPS5, LOOPS6, LOOPS7); Object.assign(LOOP_FADE, FADE3, FADE4, FADE5, FADE6, FADE7);
+Object.assign(LOOPS, LOOPS3, LOOPS4, LOOPS5, LOOPS6, LOOPS7, LOOPS8); Object.assign(LOOP_FADE, FADE3, FADE4, FADE5, FADE6, FADE7, FADE8);
 export const LOOP_IDS = Object.keys(LOOPS);
 /** For the test pages: the knobs over a demonstration that goes from u = 0 to 1. */
-export const LOOP_DEMO = { board: (u) => ({ speed: 14 * Math.sin(Math.PI * Math.min(1, u * 1.05)), turn: u > 0.3 && u < 0.45 ? 1 : 0, air: u > 0.56 && u < 0.68 }), beam: (u) => ({ n: 1 + Math.floor(u * 5) }), caravan: (u) => ({ near: Math.min(1, u * 1.15) }), dust: (u) => ({ near: Math.sin(Math.PI * u) }), lamp: (u) => ({ life: 1 - Math.min(1, u * 1.1) }), ...DEMO3, ...DEMO4, ...DEMO5, ...DEMO6, ...DEMO7 };
+export const LOOP_DEMO = { board: (u) => ({ speed: 14 * Math.sin(Math.PI * Math.min(1, u * 1.05)), turn: u > 0.3 && u < 0.45 ? 1 : 0, air: u > 0.56 && u < 0.68 }), beam: (u) => ({ n: 1 + Math.floor(u * 5) }), caravan: (u) => ({ near: Math.min(1, u * 1.15) }), dust: (u) => ({ near: Math.sin(Math.PI * u) }), lamp: (u) => ({ life: 1 - Math.min(1, u * 1.1) }), ...DEMO3, ...DEMO4, ...DEMO5, ...DEMO6, ...DEMO7, ...DEMO8 };
 
 /* ------------------------------------------------------------------ the air of each place: (kit, now) with now(gap, fn) for things that happen now and then */
 const noise = (k, ...a) => k.hiss(...a);
@@ -120,6 +121,6 @@ export const AIR = {
   stars(k, now) { noise(k, 'lowpass', 240, 0.4, 0.14, [[0.05, 0.07]]); now([0.9, 3.6], (t) => { const f = R(3500, 4100), v = R(0.004, 0.014); for (const d of [0, 0.26]) k.e.tone(k.out, t + d, { f, dur: 0.2, vol: v, a: 0.03, hold: 0.1, trem: [31, 0.95] }); }); },
   dust(k, now, t) { const l = LOOPS.dust(k); l.set({ near: 0.8 }, t); return l.tick; },
 };
-Object.assign(AIR, AIR3, AIR4, AIR5, AIR6, AIR7);
+Object.assign(AIR, AIR3, AIR4, AIR5, AIR6, AIR7, AIR8);
 export const airOf = (e, id, out) => { const k = kit(e, out), c = e.ctx, every = [], now = (gap, fn) => every.push({ next: c.currentTime + Math.random() * gap[1], gap, fn }), more = AIR[id](k, now, c.currentTime); return { k, every, more }; };
 export const loopOf = (e, id, out) => { const k = kit(e, out); return { k, ...LOOPS[id](k) }; };

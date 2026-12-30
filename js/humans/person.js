@@ -18,6 +18,8 @@ import { layHelm, diving, wading } from './deep.js';
 import { layLight } from './helms.js';
 import { deepening } from './manners7.js';
 import { layBlades, laySledge, skating, BLADE } from './skates.js';
+import { layIron, hanging, IRON } from './iron.js';
+import { minting } from './manners8.js';
 
 const LR = ['L', 'R'], SIDE = { L: 1, R: -1 };
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, pos = (x) => Math.max(0, x), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -27,7 +29,7 @@ const HOLD = { jump: 0.42, defeat: 1.3 };
 const FLOW = { idle: 0.05, walk: 0.24, run: 0.8, jump: 0.1, fall: 0.15, glide: 1.05, talk: 0.05, command: 0.35, cheer: 0.1, defeat: 0.03, ring: 0.06, sit: 0.03, ride: 0.55, rideair: 0.5, rideglide: 0.95, hook: 0.6, kite: 0.9, drift: 0.35, surf: 0.4, swim: 0.4 };
 const LIFT = { jump: -0.25, fall: 1, cheer: 0.12, rideair: 0.35, sledgeair: 0.3 };
 // how firmly feet are planted: 1 = lowest point touches the floor, 0 = only pushed up out of it, null = airborne
-const PLANT = { idle: 1, walk: 0, run: 0, talk: 1, command: 1, ring: 1, defeat: 1, cheer: 0, sit: 0, sleepsit: 0, cell: 0, chair: 0, jump: null, fall: null, glide: null, drift: null, surf: null, swim: null, pedal: 0, bars: 0 };
+const PLANT = { idle: 1, walk: 0, run: 0, talk: 1, command: 1, ring: 1, defeat: 1, cheer: 0, sit: 0, sleepsit: 0, cell: 0, chair: 0, jump: null, fall: null, glide: null, drift: null, surf: null, swim: null, pedal: 0, bars: 0, chandelier: 0, piano: 0 };
 const MOOD = { command: 'fierce', cheer: 'joy', defeat: 'pain', jump: 'effort', ring: 'neutral', rideair: 'joy', laugh: 'laugh', hook: 'joy', kite: 'joy', surf: 'joy', drop: 'shock', hanky: 'sad', yawn: 'asleep', sleep: 'asleep', sleeplean: 'asleep', sleepsit: 'asleep', statue: 'asleep', bars: 'asleep', cling: 'effort', haul: 'effort' };
 /** On a slipboard these clips give way to riding ones, so whoever steers can go on asking for idle, run, jump, fall and glide. */
 const BOARDED = { idle: 'ride', walk: 'ride', run: 'ride', jump: 'rideair', fall: 'rideair', glide: 'rideglide' };
@@ -73,7 +75,7 @@ export class HumanRig extends Rig {
     this.hold = {}; for (const q of ['L', 'R', 'L2', 'R2']) this.hold[q] = { w: 0, on: 'hips', at: V(), elbow: V(), fingers: V(), thumb: V(), side: V(), palm: 0.06, out: 0.016, self: false };
     this.abs.body = V(); const A = d.arm * Math.PI / 180, c30 = C(A), s30 = S(A);
     this.joint('hips', 'body', 0, d.hipY + 0.03, 0); this.joint('spine', 'hips', 0, d.waistY, 0); this.joint('chest', 'spine', 0, d.chestY, -0.005);
-    this.joint('neck', 'chest', 0, d.neckY - 0.01, -0.012 + d.headZ * 0.5); this.joint('head', 'neck', 0, d.chin + 0.02, d.headZ - 0.01);
+    this.joint('neck', 'chest', 0, d.neckY - 0.01, -0.012 + d.headZ * 0.5); this.joint('head', 'neck', 0, d.chin + 0.02, d.headZ - 0.01); this.joint('mane', 'head', 0, d.chin + 0.5 * d.hd, d.headZ);
     for (const [q, s] of [['L', 1], ['R', -1]]) {
       const a = V(s * d.shX, d.shY, -0.008), e = V(a.x + s * s30 * d.up, a.y - c30 * d.up, a.z), h = V(e.x + s * s30 * d.fo, e.y - c30 * d.fo, a.z), T = s * A;
       this.joint('sh' + q, 'chest', s * 0.035, d.shY + 0.015, -0.01); this.joint('arm' + q, 'sh' + q, a.x, a.y, a.z, T); this.joint('fore' + q, 'arm' + q, e.x, e.y, e.z, T); this.joint('hand' + q, 'fore' + q, h.x, h.y, h.z, T); this.joint('elb' + q, 'arm' + q, e.x, e.y, e.z, T);
@@ -118,6 +120,9 @@ export class HumanRig extends Rig {
   setDeep(on) { this.deepOn = !!on; }
   /** The chain over the shoulder, on top of whatever else is done; to: the point in the world it comes from. See manners7.js. */
   setChain(on, to) { this.chainOn = !!on; if (to) (this.chainTo ||= V()).copy(to); }
+  /** Iron boots, and which way things fall: see iron.js. */
+  setBoots(on) { this.bootsOn = !!on; if (on && !this.iron) this.iron = this._late(layIron); this.iron?.setOn(this.bootsOn); }
+  setDown(v) { this.fall = v ? (this.fall || V()).copy(v) : null; }
   /** Blades under the boots, or off again; a sledge to sit on, or off it: see skates.js for what the engine may tell them. */
   setSkates(on) {
     on = !!on; if (on === this.skateOn) return; this.skateOn = on; this.lean = on ? null : 0; if (on && !this.skates) this.skates = this._late(layBlades);
@@ -167,6 +172,7 @@ export class HumanRig extends Rig {
       r.x += c.amt * (f * (0.62 - k * 0.2) + (0.03 + f * 0.16) * c.sway * gust) + c.lift * L * (0.5 + 0.08 * gust); r.z += c.sway * (0.03 + f * 0.13) * g2 + (this.turn + this.blow) * c.amt * 0.7 + c.side * (f + pos(L)) * 0.5;
       if (wet) { c.way ??= this.abs[c.names[0]].z > 0.045 ? -1 : 1; /* what hangs in front floats forwards */ const n = 1 / c.names.length ** 0.6; r.x += wet * (1 - 0.9 * this.prone) /* lying in the water, cloth trails along your back and does not stand on it */ * (c.float ?? 0.4) * c.way * n * (1 + 0.3 * gust); r.z += wet * ((c.rise || 0) * n + 0.1 * g2); }
     });
+    if (this.fall || this.sag?.on) hanging(this, dt);
     const cf = f * (1 - 0.8 * this.cloakK); b.coat.rotation.x += cf * 0.32 - 0.16 * this.cloakK + (0.012 + f * 0.05) * wave(w.c) + L * 0.1; b.coat.rotation.z += (0.012 + f * 0.02) * wave(w.d) + (this.turn + this.blow) * 0.4; b.coat.scale.x += pos(L) * 0.22 + f * 0.05; b.coat.scale.z += pos(L) * 0.22; if (wet) { b.coat.rotation.x += 0.08 * wet; b.coat.scale.x += (0.1 + 0.03 * wave(w.c)) * wet; b.coat.scale.z += (0.1 + 0.03 * wave(w.d)) * wet; }
     // gaze
     this.lookW += ((this.lookTarget && this.awake > 0.5 ? 1 : 0) - this.lookW) * Math.min(1, dt * 4);
@@ -274,7 +280,7 @@ export class HumanRig extends Rig {
   _weight(dt) {
     const b = this.bones.body, h = Math.min(dt, 0.033); if (this.air > 0.5) this.step *= Math.exp(-13 * dt); this.squashV += (-this.squash * 260 - this.squashV * 21) * h; this.squash = Math.max(-0.2, this.squash + this.squashV * h);
     this.thudV += (-this.thud * 196 - this.thudV * 28) * h; this.thud = clamp(this.thud + this.thudV * h, 0, 1.2);
-    b.position.y += this.hop + this.step + BLADE * sm(0, 1, this.skateK); if (CARRIED(this.cur.name) || this.rocking) return; b.rotation.z += this.bank; b.rotation.x += this.surge; if (Math.abs(this.squash) > 1e-3) { b.scale.y *= 1 + this.squash; b.scale.x *= 1 - this.squash * 0.45; b.scale.z *= 1 - this.squash * 0.45; }
+    b.position.y += this.hop + this.step + BLADE * sm(0, 1, this.skateK) + (this.bootsOn ? IRON : 0); if (CARRIED(this.cur.name) || this.rocking) return; b.rotation.z += this.bank; b.rotation.x += this.surge; if (Math.abs(this.squash) > 1e-3) { b.scale.y *= 1 + this.squash; b.scale.x *= 1 - this.squash * 0.45; b.scale.z *= 1 - this.squash * 0.45; }
   }
   dispose() { this.face?.dispose(); this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); super.dispose(); }
 }
@@ -562,6 +568,6 @@ function clips(r) {
     const late = ramp01(t, 0.25, 0.8); rest('R', w * late, 'shinR', [0.018, d.kneeY - 0.1 * size, 0.118 * size], [1, -0.25, 0.1], [-0.93, -0.28, 0.05], [0, 0.9, 0.4]); rest('L', w * late, 'shinR', [0.016, d.kneeY - 0.085 * size, 0.158 * size], [1, -0.25, 0.1], [-0.93, -0.24, -0.05], [0, 0.9, 0.4]);
   });
   // the people of the Vitrine, sitting down for good, and riding a slipboard
-  const tools = { r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools); leaving(tools); diving(tools); deepening(tools); wading(tools);
+  const tools = { behind, r, st, d, heavy, pep, A, thigh, shin, leg0, size, own, belt, high, POSE, SAY, THROW, add, arm, hand, leg, breathe, posture, ebb, habit, place, stand, clear, hang, spot, on, rest, clasped, glance, stance, speak, solve, track, twoBone, aim, carry, qh, J, F, E }; manners(tools); hooking(tools); kiting(tools); evening(tools); stillness(tools); skating(tools); winter(tools); leaving(tools); diving(tools); deepening(tools); minting(tools); wading(tools);
 }
 export { Face };

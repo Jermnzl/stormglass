@@ -47,6 +47,7 @@ const MAKE = {
   pencil: () => made([{ geo: cyl(0.0052, 0.0052, 0.1, 6), color: 0x2f8f8c, matrix: xf(0, 0.0, 0) }, { geo: cyl(0.0052, 0.0008, 0.018, 6), color: 0xf0d8a0, matrix: xf(0, -0.059, 0) }, { geo: cyl(0.0056, 0.0056, 0.014, 6), color: 0xe8788a, matrix: xf(0, 0.057, 0) }], 1),
 };
 
+export { MAKE, cyl, lathe, tube, made };
 export function deepening(k) {
   const { r, st, d, size, belt, thigh, shin, POSE, SAY, add, arm, hand, leg, stand, place, breathe, glance, habit, ebb, rest, on, hang, stance, carry, clear, qh, J, F, E } = k, up = (t) => lerp(d.hipY, d.neckY, t), T = () => r.time, talk = () => r.cur.name === 'talk';
   const fist = (b, w, q, c, p = c) => { const s = SIDE[q]; for (const [n, x] of [['curl', c], ['point', p]]) { const o = b[n + q].rotation; o.z += (-s * x * 2.05 - o.z) * w; } }, shut = (v) => { if (r.face) r.face.lid = Math.max(r.face.lid, v); }, gape = (v) => { if (r.face) r.face.gape = Math.max(r.face.gape, v); }, lift = (b, w, y) => { for (const q of LR) b['sh' + q].position.y += y * size * w; };

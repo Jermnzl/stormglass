@@ -17,12 +17,14 @@ export const HUMAN_IDS_5 = ['tansy', 'odd', 'tunn', 'sunniva', 'thorold', 'cleme
 export const HUMAN_IDS_6 = ['ivo', 'bram', 'burr', 'wilda', 'mosswell', 'nettie', 'farthing', 'mab', 'stayer', 'underer'];
 /** Chapter seven's (cast7.js: CAST7, SKIN7). plumber (Plumb), coster (Sunk Cost): four looks each, four quite different people. juno has G there, blott D. */
 export const HUMAN_IDS_7 = ['plimsoll', 'pip', 'haddow', 'crabb', 'ballast', 'florin', 'fathom', 'wyn', 'plumber', 'coster'];
+/** Chapter eight's (cast8.js: CAST8, SKIN8). certain (Certainly), changer (Loose Change): four looks each, four quite different people. juno has H there, clemency C, blott E. */
+export const HUMAN_IDS_8 = ['topping', 'nay', 'sterling', 'tuppence', 'oyler', 'overy', 'inspector', 'bertie', 'certain', 'changer'];
 // Those with a file and a rig of their own: id -> its module, whose make({ quality }) returns the rig.
 const OWN = { biscuit: () => import('./biscuit.js') }, own = {};
 /** Can makeHuman make them yet? */
 export const hasHuman = (id) => !!(own[id] || CAST[id]);
 /** The later chapters' people share a file each. It also holds the clothes that people from earlier chapters wear there. */
-const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5'], [HUMAN_IDS_6, () => import('./cast6.js'), 'CAST6', 'SKIN6'], [HUMAN_IDS_7, () => import('./cast7.js'), 'CAST7', 'SKIN7']];
+const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5'], [HUMAN_IDS_6, () => import('./cast6.js'), 'CAST6', 'SKIN6'], [HUMAN_IDS_7, () => import('./cast7.js'), 'CAST7', 'SKIN7'], [HUMAN_IDS_8, () => import('./cast8.js'), 'CAST8', 'SKIN8']];
 /** Fetch the files of those who have one of their own, and of the later chapters' people. Await it once before makeHuman is asked for them. */
 export const loadHumans = (ids) => { return Promise.all([...TROUPES.filter(([l]) => ids.some((id) => l.includes(id) && !CAST[id])).map(([, get, cast, skin]) => get().then((m) => { Object.assign(CAST, m[cast]); Object.assign(SKIN, m[skin]); for (const [id, looks] of Object.entries(m.WEAR || {})) WEAR[id] = { ...WEAR[id], ...looks }; })), ...ids.filter((id) => OWN[id] && !own[id]).map(async (id) => { const m = await OWN[id](); own[id] = m.make || m.makeBiscuit || m.build || m.default; })]); };
 export const OWN_FILES = Object.keys(OWN);
@@ -33,6 +35,8 @@ export const HUMAN_ANIMS_3 = ['hook', 'yawn', 'sleep', 'sleeplean', 'sleepsit', 
 export const HUMAN_ANIMS_6 = ['mend', 'hammer', 'wave', 'hanky', 'openhand', 'hands', 'holdon', 'hug', 'clutch', 'shoulder', 'sip', 'kneelhug'];
 /** And these, from manners7.js; those that need no more than two hands also as 'sit...' and 'chair...': pour, wring, lend, ask, nearly, fine, egg. */
 export const HUMAN_ANIMS_7 = ['chain', 'pedal', 'bars', 'haul', 'cling', 'crank', 'swim', 'pour', 'wring', 'lend', 'ask', 'nearly', 'fine', 'egg'];
+/** And these, from manners8.js; the first four also as 'sit...' and 'chair...'. Topping has hatchange and hatoff as well. */
+export const HUMAN_ANIMS_8 = ['crossed', 'clap', 'punch', 'longform', 'ladder', 'wash', 'pegup', 'button', 'armsout', 'chandelier', 'piano'];
 
 /** look: a letter, for whoever has more than one set of clothes. quality: low | med | high */
 export function makeHuman(id, { look = 'A', quality = 'med' } = {}) {
@@ -41,7 +45,7 @@ export function makeHuman(id, { look = 'A', quality = 'med' } = {}) {
   const l = WEAR[id]?.[look] ? look : c.looks ? (c.looks.includes(look) ? look : c.looks[0]) : 'A', t = c.tune || {}, style = typeof c.style === 'function' ? c.style(l) : c.style;
   const d = dims({ ...c.dims, ...t.dims }); d.fw = c.dims.fw; d.jaw = c.dims.jaw;
   const rig = new HumanRig(id, d, style, quality), b = new Body(rig, (c.skin || SKIN[id])(l));
-  c.build(b, l); b.done({ ...c.face(l), ...t.face }, `${id}_${l}_${quality}`); finish(rig, `${id}:${l}`, quality); rig.look_ = l; rig.radius = Math.max(0.3, d.shX + 0.16); shadowed(rig, c.shade === false); rig.update(0); return rig;
+  c.build(b, l); b.done({ ...c.face(l), ...t.face }, `${id}_${l}_${quality}`); finish(rig, `${id}:${l}`, quality); rig.look_ = l; rig.radius = Math.max(0.3, d.shX + 0.16); shadowed(rig, c.shade === false); if (c.iron) rig.setBoots(true); rig.update(0); return rig;
 }
 /** rig.setShadow(false): they throw no shadow, near or far, and the dark patch under their feet is left out as well (rig.shadow, read by js/core/ground.js).
  *  never: there is none to be given back, whatever is asked (the Registrar). */

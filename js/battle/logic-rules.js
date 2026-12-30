@@ -93,6 +93,8 @@ export function effOn(def, aspect, dark = def.telling?.mode === 'dark') {
 export const fooled = (def) => hasTrait(active(def), 'wrongone') && !def.vol.seen;
 export const walled = (def, mv) => !!def.vol.wall && !def.vol.bubble && !mv.effects.pierce;
 export const sealed = (def) => !!charmN(def, 'waxseal') && !def.once[`${active(def).uid}:waxseal`];
+/** Return to Sender: an energy blow goes back, all of it. */
+export const posted = (def, mv) => !!def.vol.post && mv.cls === 'e' && !mv.effects.pierce;
 /** The share of a move's first blow that arrives: a reflection, a wall or a wax seal may take the rest, and a bubble takes all of it. */
 export const firstBlow = (def, mv) => def.vol.bubble ? 0 : (fooled(def) ? traitN(active(def)).cut : 1) * (walled(def, mv) ? WALL : 1) * (sealed(def) ? ITEMS.waxseal.n.cut : 1);
 /** How a peal shares its power out: all of it small, and then the great bell. */
@@ -118,10 +120,13 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (eff > 1 && charmN(att, 'burninglens')) x *= ITEMS.burninglens.n.strong;
   if (charmN(att, 'leadsinker')) x *= ITEMS.leadsinker.n.hit;
   if (eff < 1 && charmN(att, 'holedpenny')) x *= ITEMS.holedpenny.n.weak;
+  if (charmN(att, 'overtimeslip')) x *= ITEMS.overtimeslip.n.hit;
   if (fx.pent) x *= 1 + fx.pent.step * Math.min(fx.pent.max, att.vol.out || 0);
   if (fx.again && att.vol.tune?.id === mv.id) x *= 1 + fx.again.step * Math.min(fx.again.max, att.vol.tune.n);
   if (fx.dark && (state.night || DIM.includes(state.weather?.id))) x *= 1 + fx.dark;
   if (fx.weight) x *= 1 + fx.weight * Math.min(1, Math.max(0, statNow(def, 'pace') / statNow(att, 'pace') - 1));
+  if (fx.metal && aspectsOf(d).includes('iron')) x *= 1 + fx.metal;
+  if (fx.owed) x *= 1 + fx.owed.step * Math.min(fx.owed.max, att.owed?.[a.uid] || 0);
   if (fx.mourn) x *= 1 + fx.mourn * att.party.filter((m) => m.hp <= 0).length;
   if (fx.rush) x *= 1 + fx.rush * Math.min(1, Math.max(0, statNow(att, 'pace') / statNow(def, 'pace') - 1));
   // attacker's trait
@@ -151,6 +156,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   if (hasTrait(d, 'slowsand') && statNow(att, 'pace') > statNow(def, 'pace')) x *= k.cut;
   if (hasTrait(d, 'fullofholes') && phys) x *= k.cut;
   if (charmN(def, 'teacosy')) x *= ITEMS.teacosy.n.soft;
+  if (!phys && charmN(def, 'goodbrolly')) x *= ITEMS.goodbrolly.n.soft;
   if (charmN(def, 'mossyhat')) x *= 1 - ITEMS.mossyhat.n.step * Math.min(ITEMS.mossyhat.n.max, def.vol.out || 0);
   if (def.vol.justCame && charmN(def, 'vinehook')) x *= ITEMS.vinehook.n.soft;
   if (crit) x *= CRIT.power;
@@ -194,16 +200,19 @@ export function estimate(state, att, def, moveId, telling = null) {
 }
 /** n blows of a move, counted in blows: the one that hits a reflection or a wall counts for less. */
 export function reckoned(def, mv, n) {
+  if (posted(def, mv)) return 0;
   return n - (1 - firstBlow(def, mv)) * (mv.effects.peal ? peal(mv.effects.peal)[0] : 1);
 }
 
-/** Which slots can be used: has uses left, is not locked by Hollow Name, is not a support move while the mouth is sewn shut, is not a second rubbing out, and is not a second wave while the first is still on its way. */
+/** Which slots can be used: has uses left, is not locked by Hollow Name, is not a support move while the mouth is sewn shut, is not a second rubbing out or a second lot of spare parts, and is not a second wave while the first is still on its way. Whoever has signed for its last move has no other choice, as long as it can still use that one. */
 export function usableSlots(side) {
   const mon = active(side);
-  return mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
+  const list = mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(MOVES[mon.moves[i].id].effects.spare && side.vol.spare) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
+  const signed = side.vol.only && list.filter((i) => mon.moves[i].id === side.vol.only.id);
+  return signed?.length ? signed : list;
 }
 
-const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull', 'threeshort'];
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull', 'threeshort', 'neverbeenlate'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';

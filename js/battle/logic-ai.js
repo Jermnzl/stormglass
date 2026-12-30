@@ -34,7 +34,7 @@ function supportWorth(state, me, foe, mv, incoming) {
     const quick = fx.self.pace && statNow(me, 'pace') < statNow(foe, 'pace') ? 6 : 0;
     if (hp > 0.6) v += room * 11 + quick;
   }
-  if (fx.snare) return ropeWorth(state, me, foe, mv);
+  if (fx.snare) return v + ropeWorth(state, me, foe, mv);
   if (hasTrait(it, 'hearslies') && hp < 0.8) v -= 14; // it will be hit harder for this
   if (mv.target === 'foe' && fx.foe && !hasTrait(it, 'holdfast')) v += Object.keys(fx.foe).every((s) => (foe.stages[s] || 0) > -1) ? (fx.lock ? 14 : 24) : 0;
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 26;
@@ -49,6 +49,9 @@ function supportWorth(state, me, foe, mv, incoming) {
   if (fx.bubble) v += me.vol.wrapped || me.vol.bubble ? 0 : foe.vol.charging ? 90 : 6 + Math.min(0.5, incoming / mon.stats.vigor) * 50;
   if (fx.warm && !me.warm) v += hp < 0.85 ? 24 : 8;
   if (fx.lend && living(me).length) v += 9 * Object.values(me.stages).reduce((n, x) => n + Math.max(0, x), 0) * (hp < 0.6 ? 1.3 : 0.6);
+  if (fx.loan) v += hasTrait(it, 'holdfast') ? 0 : 20 * Object.values(foe.stages).reduce((n, x) => n + Math.max(0, x), 0);
+  if (fx.lead && !me.vol.lead) v += statNow(me, 'pace') < statNow(foe, 'pace') ? 14 : 3;
+  if (fx.post && !me.vol.post && !me.vol.sent) { const b = bestHit(state, foe, me); if (b.slot >= 0 && MOVES[it.moves[b.slot].id].cls === 'e') v += 8 + Math.min(0.5, incoming / mon.stats.vigor) * 60; }
   if (fx.sight && !me.vol.sight) v += 6;
   if (fx.amber && !state.amber) { const sum = (s) => Object.values(s.stages).reduce((n, x) => n + x, 0), sore = (m) => (STATUS[m.status]?.tick ? 10 : 0); v += Math.max(-20, 11 * (sum(foe) - sum(me)) + sore(mon) - sore(it)); }
   if (fx.shield) v += me.vol.shielded ? 0 : foe.vol.charging ? 90 : 9;
@@ -90,7 +93,8 @@ function moveScore(state, me, foe, slot, keen, incoming, telling = null) {
   if (fx.hazard && !foe.hazard && living(foe).length > 1) v += 10;
   if (fx.blot && !kills && !foe.vol.inked) v += 9;
   if (foe.vol.bubble) v += 8; // somebody has to burst it
-  if (fx.shut && !kills && foe.vol.last) v += 6;
+  if ((fx.shut || fx.sign && !foe.vol.signed) && !kills && foe.vol.last) v += 6;
+  if (fx.push && !kills) v += 9 * Math.max(0, ...Object.values(foe.stages));
   if (fx.lead && !kills && statNow(me, 'pace') < statNow(foe, 'pace')) v += 7;
   if (fx.cling && !me.vol.clung && !kills && incoming.land >= mon.hp) v += 30;
   if (fx.pat) v += Math.min(1 - mon.hp / mon.stats.vigor, fx.pat) * 40;

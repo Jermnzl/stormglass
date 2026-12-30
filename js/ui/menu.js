@@ -159,6 +159,7 @@ export function createMenu(kit) {
         set('Battle speed', null, seg('battleSpeed', s.battleSpeed || 1, [[1, 'Steady'], [2, 'Double']])), set('Text speed', null, seg('textSpeed', s.textSpeed || 2, [[1, 'Slow'], [2, 'Even'], [3, 'Fast']])),
         set('Reduce flashes', 'Softens lightning and screen flashes', seg('reduceFlash', !!s.reduceFlash, [[false, 'Off'], [true, 'On']])),
         set('Camera', kit.nav.device === 'touch' ? 'How far a swipe turns it' : 'How fast it turns', slide('camera', s.camera ?? 1, 0.4, 2, 0.1, (v) => '×' + (+v).toFixed(1), 'Camera sensitivity')),
+        kit.nav.device === 'gamepad' && set('Controller shake', 'Blows, falls, presses and rails', seg('shake', s.shake !== false, [[true, 'On'], [false, 'Off']])),
         ctx?.close && G.unstick && set('Stuck somewhere?', 'Carries you to the nearest open ground', h('button.btn.cut', { onclick: () => { ctx.close(); setTimeout(() => G.unstick(), 80); } }, 'Carry me back')),
         G.site ? [installPart(kit, set), sharePart(kit, set)] : h('claude-share', { hidden: true }, h('button.btn.cut', 'Share the game'))))];
     },

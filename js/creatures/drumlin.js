@@ -332,7 +332,7 @@ export class Kit {
           if (P.skin) w = P.skin(v.x, v.y, v.z, al, ac);
           else if (P.chain) { const m = P.chain.length, s = clamp(al * m - 0.5, 0, m - 1), j = Math.min(m - 1, s | 0), f = s - j; w = f > 0 && j < m - 1 ? [[P.chain[j], 1 - f], [P.chain[j + 1], f]] : [[P.chain[j], 1]]; }
           const si = [0, 0, 0, 0], sw = [0, 0, 0, 0]; if (w) { let t = 0; w.slice(0, 4).forEach(([n, q], j) => { si[j] = id[n]; sw[j] = q; t += q; }); for (let j = 0; j < 4; j++) sw[j] /= t || 1; } else { si[0] = id[P.bone]; sw[0] = 1; }
-          if (S) { o.copy(v); if (S.from) o.applyMatrix4(S.from); L.own.push(o.x * S.scale, o.y * S.scale, o.z * S.scale, S.n); L.two.push(...S.two); } else if (L.own) { L.own.push(0, 0, 0, 0); L.two.push(1, 1, 1, -1); }
+          if (S) { o.copy(v); if (S.from) o.applyMatrix4(S.from); L.own.push(o.x * S.scale, o.y * S.scale, o.z * S.scale, S.n); L.two.push(...(S.field ? [...S.field(v.x, v.y, v.z, al, ac), 0, 1] : S.two)); } else if (L.own) { L.own.push(0, 0, 0, 0); L.two.push(1, 1, 1, -1); }
           v.applyMatrix4(M); L.p.push(v.x, v.y, v.z); L.c.push(c.r, c.g, c.b); L.si.push(...si); L.sw.push(...sw);
           if (P.ink) { const key = `${Math.round(v.x * 4e3)},${Math.round(v.y * 4e3)},${Math.round(v.z * 4e3)}`; let h = weld.get(key); if (h === undefined) { h = hull.p.length / 3; weld.set(key, h); hull.p.push(v.x, v.y, v.z); hull.si.push(...si); hull.sw.push(...sw); } remap.push(h); }
           v.fromBufferAttribute(A.normal, i + k).applyMatrix3(NM).normalize(); L.n.push(v.x, v.y, v.z);

@@ -7,6 +7,7 @@ import { createSky } from './sky-hud.js';
 import { createIce } from './ice-hud.js';
 import { createLeaf } from './leaf-hud.js';
 import { createDeepHud } from './deep-hud.js';
+import { createMintHud } from './mint-hud.js';
 import { view, pt } from '../core/view.js';
 import { turnButton } from './turn.js';
 import { mender } from './place.js';
@@ -14,14 +15,14 @@ import { OMENS } from '../data/omens.js';
 export function createHud(kit) {
   const { G } = kit;
   const slip = h('button.slip.cut', { hidden: true, tabindex: '-1' }), vials = h('div.vials', { 'aria-hidden': true });
-  const maps = createChart(kit), chart = maps.corner, run = createRun(kit), sky = createSky(kit), ice = createIce(kit), leaf = createLeaf(kit), deep = createDeepHud(kit);
+  const maps = createChart(kit), chart = maps.corner, run = createRun(kit), sky = createSky(kit), ice = createIce(kit), leaf = createLeaf(kit), deep = createDeepHud(kit), mint = createMintHud(kit);
   // asked for the slipboard where it cannot run: say so, or the key seems broken
   let sorry = -9e9; G.bus?.on?.('board', ({ why } = {}) => { const t = performance.now(); if (why !== 'nosand' || t - sorry < 4500) return; sorry = t; G.ui?.toast(...(G.world?.sledge ? ['A sledge only goes down. Find a slope with snow on it.', { icon: 'sledge' }] : ['The slipboard only runs on soft sand.', { icon: 'board' }])); });
   const menuBtn = h('button.iconbtn.cut', { 'aria-label': 'Open the menu', style: { 'pointer-events': 'auto' }, tabindex: '-1', svg: icon('menu') }); quick(menuBtn, () => { G.input?.tap?.('menu'); G.bus?.emit('ui:menu'); });
   const banner = h('div.banner', { role: 'status' }, h('span')), more = h('div.pull', { 'aria-hidden': true }), prompt = quick(h('button.prompt.cut', { hidden: true, tabindex: '-1' }), () => { G.input?.tap?.('interact'); G.bus?.emit('ui:press'); });
   const boardKey = h('div.boardkey', { 'aria-hidden': true }, h('span.key'), h('span.ride', 'Ride'), h('span.off', 'Get off'));   // for hands on keys or a pad; thumbs have a button of their own (touch.js, which also says what there is to ride)
   kit.ride = (kind, R) => { boardKey.children[1].textContent = R.on; boardKey.children[2].textContent = R.off; };
-  const el = h('div.hud.off', run.rush, ice.el, leaf.el, deep.el, h('div.tl', run.el, sky.el, slip, vials, banner), menuBtn, h('div.tr', chart, turnButton(kit)), run.count, boardKey, prompt); menuBtn.classList.add('menubtn');
+  const el = h('div.hud.off', run.rush, ice.el, leaf.el, deep.el, mint.el, h('div.tl', run.el, mint.sign, sky.el, slip, vials, banner), menuBtn, h('div.tr', chart, turnButton(kit)), run.count, boardKey, prompt); menuBtn.classList.add('menubtn');
   banner.firstChild.style.clipPath = torn('lrb', 5, 12, 4);
   // the corner chart opens the map. A tap, not a press: a swipe that happens to start on it still turns the camera
   let at = null; const open = () => { at = null; kit.mapped = true; G.openMenu?.('map'); };
@@ -97,7 +98,7 @@ export function createHud(kit) {
     minimap(pos, heading, seen) {
       const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t;
       let list = seen || []; maps.visit(pos);
-      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); ice.frame(dt); leaf.frame(dt); deep.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
+      away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); ice.frame(dt); leaf.frame(dt); deep.frame(dt); mint.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
       if (!Array.isArray(list)) {
         list = (seen.wilds || []).map((w) => ({ x: w.x, y: w.y, z: w.z, kind: 'omen' }));
         for (const e of seen.entities || []) { if (e.kind === 'trigger' || !e.visible() || !e.pos) continue; const near = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < 26, m = typeof e.marker === 'function' ? e.marker() : null, k = m || (near && !e.done() && (e.kind === 'chest' || e.kind === 'stone') ? e.kind : null); if (k) list.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, kind: k }); }

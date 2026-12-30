@@ -1,4 +1,4 @@
-// Third-person movement: run, coyote jumps, storm-cloak glide, updrafts, splash rescue, the slipboard or sledge (js/core/board.js), the wire-hook (js/core/wires.js), skates (js/core/skates.js), vines and bouncing caps (js/core/vines.js), floors that turn (js/core/rings.js), the bottom of the sea (js/core/deep.js). Plus the follow camera.
+// Third-person movement: run, coyote jumps, storm-cloak glide, updrafts, splash rescue, the slipboard or sledge (js/core/board.js), the wire-hook (js/core/wires.js), skates (js/core/skates.js), vines and bouncing caps (js/core/vines.js), floors that turn (js/core/rings.js), the bottom of the sea (js/core/deep.js), iron boots (js/core/boots.js), the ring train (js/core/ride.js). Plus the follow camera.
 import * as THREE from 'three';
 import { lensNear } from './toon.js';
 import { createBoard } from './board.js';
@@ -7,12 +7,13 @@ import { createKite } from './kite.js';
 import { createSkates } from './skates.js';
 import { createVines } from './vines.js';
 import { createDeep } from './deep.js';
+import { createBoots } from './boots.js';
 const G_ACC = 22, JUMP = Math.sqrt(2 * G_ACC * 1.45), RUN = 5.6, SPRINT = 7.4, WALK = 2.6, GLIDE = 8, GLIDE_FALL = 1.2, R = 0.4, SOFT = 0.17, SHOES = 0.62;   // SOFT: how much of your pace the loosest dune sand takes when you go on foot. SHOES: what is left of it in boots on ice
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export function createPlayer(G, human) {
   const pos = human.root.position, vel = new THREE.Vector3(), last = new THREE.Vector3(), safe = new THREE.Vector3();
-  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, openT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel), skates = createSkates(G, pos, vel), vines = createVines(G, pos, vel), brine = createDeep(G, pos, vel, human); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
+  let gy = 0, gv = 0, pace = 0, foot = 0, skid = 0, coyote = 0, buffer = 0, gliding = false, grounded = true, airT = 0, safeT = 0, anim = 'idle', linked = true, flown = false, fromY = 0, lostT = 0, openT = 0, hang = 0, soft = 0, runout = 0, swift = 0, opened = false, easing = 0; const held = new THREE.Vector3(), board = createBoard(G, pos, vel), wire = createWires(G, pos, vel), kite = createKite(G, pos, vel), skates = createSkates(G, pos, vel), vines = createVines(G, pos, vel), brine = createDeep(G, pos, vel, human), boots = createBoots(G, pos, vel); human.root.rotation.order = 'YXZ';   // linked: there is a dry way from here back to the island (js/core/land.js)
   /** Always back to somewhere you can walk on from. */
   /** Not on the very edge of a quay: whoever is carried back there with the stick still held would go straight in again. */
   const rim = new THREE.Vector3(), firm = () => { for (let i = 0; i < 4; i++) { rim.set(pos.x + [0.8, -0.8, 0, 0][i], pos.y + 0.3, pos.z + [0, 0, 0.8, -0.8][i]); const g = G.world.resolve(rim, 0.05, -1); if (g.water || g.ground < pos.y - 1 || skates.thin(rim.x, rim.z)) return false; } return true; };
@@ -21,7 +22,8 @@ export function createPlayer(G, human) {
   let trail = [], trailT = 0, caught = null; const DROP = 34, FAR = 30;
   function wander(dt) { if (G.world.cloud === undefined) return false; if (grounded || kite.on) { trail.length = 0; trailT = 0; return false; } if ((trailT -= dt) <= 0) { trailT = 0.07; trail.push(pos.clone()); } return !gliding && fromY - pos.y > DROP && G.world.heightAt(pos.x, pos.z) < G.world.cloud; }
   function rescue() {
-    if (G.world.cloud === undefined) { G.audio?.sfx('splash'); home(); G.bus.emit('splash'); return; } G.audio?.sfx('updraft'); G.bus.emit('splash'); const n = G.land && !G.land.linked(safe) ? G.land.near(safe.x, safe.z) : safe, top = trail[0] || pos;
+    const out = !G.race?.on && G.world.points?.[G.world.washed];      // where swimmers are fished out, if the land has such a place
+    if (G.world.cloud === undefined) { G.audio?.sfx('splash'); if (out) { p.place(new THREE.Vector3(out.x, out.y, out.z), out.ry ?? p.yaw); if (G.cam) { G.cam.yaw = p.yaw + Math.PI; G.cam.snap(p); } } else home(); G.bus.emit('splash'); return; } G.audio?.sfx('updraft'); G.bus.emit('splash'); const n = G.land && !G.land.linked(safe) ? G.land.near(safe.x, safe.z) : safe, top = trail[0] || pos;
     if (Math.hypot(top.x - n.x, top.z - n.z) > FAR && kite.ready) { p.yaw = Math.atan2(n.x - pos.x, n.z - pos.z); vel.set(Math.sin(p.yaw) * 8, 0, Math.cos(p.yaw) * 8); pos.y = Math.max(pos.y, G.world.cloud + 0.6); trail.length = 0; grounded = false; lift(true, 'thrown'); kite.toss(15); return; }
     const way = trail.slice().reverse(), end = new THREE.Vector3(n.x, n.y, n.z); if (Math.hypot(top.x - n.x, top.z - n.z) > FAR) way.length = 0; way.unshift(pos.clone()); way.push(end.clone().lerp(top, 0.5).setY(Math.max(n.y, top.y) + 1.9), end.clone().setY(end.y + 0.9), end); const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + way[i].distanceTo(way[i - 1])); caught = p.carried = { way, len, t: 0, secs: Math.min(1.9, 0.75 + len.at(-1) * 0.017), end }; gliding = false; human.setCloak?.(false); anim = ''; p.setAnim('fall');
   }
@@ -140,6 +142,31 @@ export function createPlayer(G, human) {
     const c = g.surface === 'cap' ? (G.world.caps || []).find((q) => Math.hypot(q.x - pos.x, q.z - pos.z) < q.r + 0.7 && Math.abs(q.y - g.ground) < 0.6) : null; if (!c || !(impact > 1.5 || buffer > 0 || c.to !== undefined || c.y < 3 /* low enough to step on: that will do */)) return false;
     pos.y = g.ground; vines.bounce(c, mag > 0.05 ? wx / mag : 0, mag > 0.05 ? wz / mag : 0, mag, buffer > 0); c.push = Math.min(1.6, 0.5 + impact / 12); buffer = coyote = 0; grounded = false; flown = true; airT = 0; fromY = pos.y; gliding = false; human.setCloak?.(false); human.land?.(4); human.play('jump'); anim = 'jump'; G.audio?.sfx('cap', { pitch: 1.25 - c.r * 0.12 }); G.vfx?.ambient?.dust?.(pos, 6); G.bus.emit('cap', { c }); return true;
   }
+  /** Legs that keep time with the ground, and a footstep for every strike of a heel. */
+  const keep = () => { const cur = human.cur; if (!cur || cur.name !== anim) return; if (anim === 'run') { human.pace = pace; cur.speed = pace > RUN ? 1 + (Math.min(pace, SPRINT) / RUN - 1) * 0.62 : 0.82 + 0.18 * pace / RUN; } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } };
+  const heel = (under) => { const cur = human.cur; if (!cur) return; const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n === foot) return; foot = n; const on = under(); G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); };
+  /** On to the yellow way, or off it (js/core/boots.js). Whoever comes off it upside down turns over in the air, round their own middle: `righting` is what is seen meanwhile, `real` where they are. */
+  let righting = null; const Q = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), BM = new THREE.Matrix4(), BX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), HIPS = 0.9;
+  const Q1a = new THREE.Vector3(), Q1b = new THREE.Vector3();
+  function click(got, look) {
+    gliding = false; human.setCloak?.(false); if (board.on) { board.leave(); show(false); } if (skates.on) strap(false); if (righting) { pos.copy(righting.real); righting = null; } const flat = got[0].row[Math.min(got[0].n, Math.round(got[1] / got[0].len * got[0].n))].u.y > 0.7; boots.take(got, look || BX.set(-Math.sin(G.cam?.yaw ?? p.yaw + Math.PI), 0, -Math.cos(G.cam?.yaw ?? p.yaw + Math.PI))); grounded = true; airT = 0; buffer = coyote = hang = 0; if (human.step !== undefined) human.step = 0; G.audio?.sfx('wire_on', { vol: flat ? 0.45 : 0.8 }); if (!flat && human.squashV !== undefined) human.squashV -= 1.4; G.bus.emit('boots', { on: true, id: boots.on, flat });
+  }
+  function unclick(why, id) {
+    human.setDown?.(null);
+    const flat = boots.up.y > 0.8, low = why === 'jump' || why === 'asked'; if (!flat) righting = { t: 0, q: human.root.quaternion.clone(), real: pos }; boots.leave(low); p.yaw = Math.hypot(boots.dir.x, boots.dir.z) > 0.25 ? Math.atan2(boots.dir.x, boots.dir.z) : p.yaw; human.bank = 0; if (righting) righting.real = pos.clone(); else { const e = human.root.rotation; e.set(0, p.yaw, 0); }
+    grounded = flat; fromY = gy = pos.y; gv = 0; airT = flat ? 0 : 0.2; coyote = 0; flown = !flat; if (!flat) { anim = ''; p.setAnim('fall'); } G.audio?.sfx('wire_off', { vol: flat ? 0.4 : 0.8 }); G.bus.emit('boots', { on: false, id, why, flat });
+  }
+  /** One frame on the iron. */
+  function striding(dt, free, mx, my) {
+    const inp = G.input, id = boots.on, m = Math.hypot(mx, my); if (m < 0.5 || !inp.run) inp.sprint = false; last.copy(pos); p.sprinting = !!inp.sprint && m > 0.8 && free; boots.landed = 0;
+    if (free && inp.hit('board')) return unclick('asked', id), void human.update(dt); if (free && inp.hit('jump')) { if (boots.hop()) { G.audio?.sfx('jump'); anim = ''; p.setAnim('jump'); if (human.squashV !== undefined) human.squashV += 1.6; } else if (airT > 0.12) { opened = true; return unclick('jump', id), void human.update(dt); } }
+    const how = boots.step(dt, free ? mx : 0, free ? my : 0, p.sprinting); if (boots.turned) { p.moved.copy(boots.moved); p.turned = boots.turned; human.root.quaternion.premultiply(Q1.setFromAxisAngle(UP, boots.turned)); } airT = boots.high > 0 ? airT + dt : 0; if (boots.landed > 1) { human.land?.(boots.landed); G.audio?.sfx('land'); G.audio?.sfx('step_metal', { vol: 0.5 }); }
+    pace += (boots.speed - pace) * (1 - Math.exp(-14 * dt)); p.setAnim(boots.high > 0 ? (vel.dot(boots.up) > 0 ? 'jump' : 'fall') : pace > (anim === 'run' ? 2.1 : 2.5) ? 'run' : pace > 0.35 ? 'walk' : 'idle'); keep(); if (boots.high <= 0 && (anim === 'run' || anim === 'walk')) heel(() => 'metal');
+    BX.crossVectors(boots.up, boots.dir); BM.makeBasis(BX, boots.up, boots.dir); human.root.quaternion.slerp(Q.setFromRotationMatrix(BM), 1 - Math.exp(-(boots.off.lengthSq() > 0.01 ? 12 : 26) * dt)); p.yaw = Math.hypot(boots.dir.x, boots.dir.z) > 0.25 ? Math.atan2(boots.dir.x, boots.dir.z) : p.yaw; grounded = boots.high <= 0; fromY = gy = pos.y;
+    if (how !== 'on') unclick(how, id); else human.setDown?.(DOWN); human.update(dt);
+  }
+  /** Turning over in the air. */
+  function right(dt) { const g = righting; g.real.copy(pos); if ((g.t += dt / 0.4) >= 1 || grounded) { righting = null; human.root.rotation.set(0, human.root.rotation.y, 0); return; } const e = g.t * g.t * (3 - 2 * g.t); Q1.setFromAxisAngle(UP, human.root.rotation.y); Q.copy(g.q).slerp(Q1, e); human.root.quaternion.copy(Q); BX.set(0, HIPS, 0).applyQuaternion(Q); pos.y += HIPS; pos.sub(BX); }
   /** The kite up over your head, or folded. Until the rig has one of its own it is the storm-cloak. */
   function lift(on, why = '') {
     gliding = on; if (on) { openT = 0; kite.open(p.yaw); struck = 0; flown = true; } else { kite.fold(); fromY = pos.y; } (human.setKite ? (v) => human.setKite(v) : (v) => human.setCloak?.(v))(on); if (!on) { const r = human.root.rotation; r.x = r.z = 0; } G.audio?.sfx(on ? 'kite_open' : 'kite_close'); G.bus.emit('kite', { on, why });
@@ -166,31 +193,38 @@ export function createPlayer(G, human) {
   }
   const tmp = new THREE.Vector3();
   const p = {
-    human, pos, vel, board, /** On the ice: js/core/skates.js. */ skates, /** On a floor that only knows straight on. */ get polished() { return polished; }, /** Gone through it, for a moment. */ get sunk() { return !!sunk; }, /** The hook and the wire it hangs on: on, speed, way, brake, near, owned (js/core/wires.js). */ wire, grab, /** Swinging: on, next, speed, list (js/core/vines.js). */ vines, /** The bottom of the sea: on, speed, kicked, FEEL (js/core/deep.js). */ deep: brine, /** The storm kite: on, speed, lift, turn, dive, road, at, owned (js/core/kite.js). */ kite, yaw: 0, locked: false, get gliding() { return gliding; }, get grounded() { return grounded; }, get safe() { return safe; }, get stranded() { return grounded && !linked; },
-    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; caught = p.carried = null; trail.length = 0; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } if (vines.on) { human.setHook?.(false); human.lean = human.brake = 0; } vines.forget(); wire.forget(); brine.forget(); sunk = thaw = null; G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); runout = 0; skates.fresh(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
+    human, pos, vel, board, /** On the ice: js/core/skates.js. */ skates, /** On a floor that only knows straight on. */ get polished() { return polished; }, /** Gone through it, for a moment. */ get sunk() { return !!sunk; }, /** The hook and the wire it hangs on: on, speed, way, brake, near, owned (js/core/wires.js). */ wire, grab, /** Swinging: on, next, speed, list (js/core/vines.js). */ vines, /** The bottom of the sea: on, speed, kicked, FEEL (js/core/deep.js). */ deep: brine, /** On the yellow way: on, up, dir, speed, high, way (js/core/boots.js). */ boots, /** The storm kite: on, speed, lift, turn, dive, road, at, owned (js/core/kite.js). */ kite, yaw: 0, locked: false, get gliding() { return gliding; }, get grounded() { return grounded; }, get safe() { return safe; }, get stranded() { return grounded && !linked; },
+    place(v, yaw = p.yaw) { pos.copy(v); vel.set(0, 0, 0); p.yaw = yaw; human.root.rotation.y = yaw; safe.copy(v); fromY = v.y; linked = true; if (kite.on) lift(false, 'placed'); flown = gliding = p.hold = false; caught = p.carried = null; trail.length = 0; lostT = easing = 0; human.setCloak?.(false); if (wire.on) { human.setHook?.(false); human.lean = human.brake = 0; } if (vines.on) { human.setHook?.(false); human.lean = human.brake = 0; } vines.forget(); wire.forget(); brine.forget(); if (boots.on) human.setDown?.(null); boots.forget(); p.aboard = null; righting = null; sunk = thaw = null; G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); runout = 0; skates.fresh(); if (board.on) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; },
     face(target) { p.yaw = Math.atan2(target.x - pos.x, target.z - pos.z); },
     /** A battle is starting: the cloak comes off your back and you stand straight, even if you flew into it. Call what this returns once you are back where you were, and you carry on as before. */
-    fold() { G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); if (kite.on) lift(false, 'battle'); if (vines.on) { vines.drop(); human.setHook?.(false); human.lean = human.brake = 0; } if (wire.on) { wire.drop(); human.setHook?.(false); human.lean = human.brake = 0; } const flew = gliding, rode = board.on, kept = safe.clone(); gliding = false; human.setCloak?.(false); if (rode) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; return () => { safe.copy(kept); if (rode && !flew && board.runs()) ride(true); if (!flew) return; if (rode) { board.on = true; show(true); } gliding = flown = true; grounded = false; human.setCloak?.(true); anim = 'glide'; human.play('glide'); }; },
+    fold() { if (boots.on) { unclick('battle', boots.on); righting = null; human.root.rotation.set(0, p.yaw, 0); } G.slides?.drop(); if (polished) off(); if (skates.on) strap(false); if (kite.on) lift(false, 'battle'); if (vines.on) { vines.drop(); human.setHook?.(false); human.lean = human.brake = 0; } if (wire.on) { wire.drop(); human.setHook?.(false); human.lean = human.brake = 0; } const flew = gliding, rode = board.on, kept = safe.clone(); gliding = false; human.setCloak?.(false); if (rode) { board.leave(); show(false); } human.root.rotation.x = human.root.rotation.z = 0; return () => { safe.copy(kept); if (rode && !flew && board.runs()) ride(true); if (!flew) return; if (rode) { board.on = true; show(true); } gliding = flown = true; grounded = false; human.setCloak?.(true); anim = 'glide'; human.play('glide'); }; },
     /** Get off the board, if you are on it: somebody wants to talk. */
-    alight(why) { easing = 0; if (skates.on) { const v = Math.hypot(vel.x, vel.z); if (v > 3.5) vel.multiplyScalar(3.5 / v); } if (kite.on) { lift(false, why); vel.x = vel.z = 0; } if (wire.on) { vel.set(0, 0, 0); unhook(why); } if (vines.on) { const id = vines.on; vel.set(0, 0, 0); unclasp('end', id); } if (board.on) { ride(false, why); runout = 0; } },
+    alight(why) { easing = 0; if (boots.on) unclick(why, boots.on); if (skates.on) { const v = Math.hypot(vel.x, vel.z); if (v > 3.5) vel.multiplyScalar(3.5 / v); } if (kite.on) { lift(false, why); vel.x = vel.z = 0; } if (wire.on) { vel.set(0, 0, 0); unhook(why); } if (vines.on) { const id = vines.on; vel.set(0, 0, 0); unclasp('end', id); } if (board.on) { ride(false, why); runout = 0; } },
     /** On to the board and standing still, for a race: hold until let go(). */
     hold: false, stand(plain) { if (plain === 'skate') strap(true, 'race'); else if (!board.on && !plain) ride(true); vel.set(0, 0, 0); p.hold = true; }, letGo(push = 3.2) { p.hold = false; if (skates.on) skates.yaw = p.yaw; if (board.on || skates.on) { vel.x = Math.sin(p.yaw) * push; vel.z = Math.cos(p.yaw) * push; } }, /** Slow down over a second, whatever the thumb does. */ ease() { easing = 1.2; },
     /** Up into the air with the cloak open, for whoever flies something that must not touch the ground. */ soar(v, yaw, up = 5) { const kept = safe.clone(); p.place(v, yaw); safe.copy(kept); gliding = flown = true; grounded = false; airT = 1; vel.set(Math.sin(yaw) * 7, up, Math.cos(yaw) * 7); human.setCloak?.(true); G.audio?.sfx('glide'); anim = 'glide'; human.play('glide'); },
+    /** On to a strip of the yellow way, so many metres along it, and which way is onwards: after a fall, a stamp, or for a course. */
+    clip(id, d, way = 1, q = 0) { const L = boots.any && boots.list.find((o) => o.c.id === id) || (boots.feel(0, { grounded: false, hx: 0, hz: 0 }), boots.list.find((o) => o.c.id === id)); if (!L) return false; const kept = safe.clone(); L.at(d, BX, Q1a, Q1b); const at = BX.clone(), dir = Q1a.clone().multiplyScalar(way); p.place(at, Math.hypot(dir.x, dir.z) > 0.25 ? Math.atan2(dir.x, dir.z) : p.yaw); safe.copy(kept); click([L, d, q], dir); boots.way = way; BX.crossVectors(boots.up, dir); BM.makeBasis(BX, boots.up, dir); human.root.quaternion.setFromRotationMatrix(BM); return true; },
+    /** Carried by something (js/core/ride.js): this is called instead of moving, every frame, and puts you where you are. null: on your own feet again; place() does that too. */
+    aboard: null, sit(fn) { p.alight('ride'); p.place(pos.clone()); p.aboard = fn; grounded = false; vel.set(0, 0, 0); p.setAnim('idle'); },
+    /** How far, and by what angle, whatever you stand on has taken you since the last picture: the lens comes along. */
+    moved: new THREE.Vector3(), turned: 0,
     /** Walks there by yourself while a scene has hold of you (js/story), and then turns to `face`. */
     walkTo(q, face) { p.way = { x: q.x, z: q.z, t: 7, face }; },
     setAnim(n) { if (n !== anim) { anim = n; human.play(n); } },
-    update(dt, cam) {
+    update(dt, cam) { if (righting) { pos.copy(righting.real); human.root.rotation.set(0, p.yaw, 0); } this.move(dt, cam); if (righting) right(dt); },
+    move(dt, cam) {
       p.sprinting = false;
       if (G.world.vines) vines.sway(dt); const tide = brine.tide(dt, !!caught);
-      if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
-      if (caught) return carrying(dt); if (sunk) return sinking(dt, cam);
+      if (p.hold && boots.on) return striding(dt, false, 0, 0); if (p.hold) { vel.set(0, 0, 0); if (board.on) human.climb = human.rush = 0; human.update(dt); return; }
+      if (p.aboard) { p.aboard(dt); human.update(dt); return; } if (caught) return carrying(dt); if (sunk) return sinking(dt, cam);
       const inp = G.input, free = !p.locked;
       if (free) p.way = null; const go = p.way, gx = go ? go.x - pos.x : 0, gz = go ? go.z - pos.z : 0, gd = Math.hypot(gx, gz); if (go && (gd < 0.15 || (go.t -= dt) < 0)) { p.way = null; if (go.face) p.face(go.face); }
       if (thaw && free) { const m = Math.hypot(inp.move.x, inp.move.y), was = Math.hypot(thaw.x, thaw.y); if (was < 0.12 || m < 0.2 || (thaw.t -= dt) < 0 || (inp.move.x * thaw.x + inp.move.y * thaw.y) / (m * was) < 0.75) thaw = null; }
       const mx = free && !thaw ? inp.move.x : 0, my = free && !thaw ? inp.move.y : 0, mag = p.way ? Math.min(0.5, 0.2 + gd * 0.4) : Math.hypot(mx, my);
       const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
       const wx = p.way ? gx / gd * mag : -sy * my + cy * mx, wz = p.way ? gz / gd * mag : -cy * my - sy * mx; // camera looks along (-sin yaw, -cos yaw)
-      if (wire.on) return sliding(dt, free, mag, wx, wz); if (vines.on) return swinging(dt, free, mag, wx, wz); const wet = brine.here, F = brine.FEEL; if (brine.on) return carried(dt, free, mag, wx, wz);
+      if (boots.on) return striding(dt, free && !p.way, mx, my); if (wire.on) return sliding(dt, free, mag, wx, wz); if (vines.on) return swinging(dt, free, mag, wx, wz); const wet = brine.here, F = brine.FEEL; if (brine.on) return carried(dt, free, mag, wx, wz);
       if (kite.on && flying(dt, free, mx, my)) return;
       // where there are wires, the same button is the hook: up to the one in reach
       if (free && grounded && wire.any && inp.hit('board')) p.grab(); if (wire.on) return void human.update(dt);
@@ -243,6 +277,7 @@ export function createPlayer(G, human) {
       if (g.water && !gliding || wander(dt)) { rescue(); if (caught || kite.on) return void human.update(dt); }
       if (G.world.vines) { const got = free && !p.scripted && G.race?.kind !== 'glide' ? vines.feel(dt, { grounded, gliding, hx: mag ? wx / mag : 0, hz: mag ? wz / mag : 0 }) : null; if (got) { cling(got); return void human.update(dt); } }
       if (free && !p.scripted && wire.any) { const got = wire.feel(dt, { grounded, gliding, hx: mag ? wx / mag : 0, hz: mag ? wz / mag : 0 }); if (got) { hook(got); return void human.update(dt); } }
+      if (G.world.strips && !gliding) { const got = free && !p.scripted && !p.way ? boots.feel(dt, { grounded, hx: mag ? wx / mag : 0, hz: mag ? wz / mag : 0 }) : null; if (got) { click(got); return void human.update(dt); } }
       if (wet) { const got = free && !p.scripted && !p.way ? brine.feel(dt) : null; if (got) { brine.take(got); G.audio?.sfx('current_on'); G.bus.emit('current', { on: true, id: brine.on, why: 'on' }); return void human.update(dt); } human.rise = vel.y; human.paddle = brine.kicked; const r = human.root.rotation; r.x += ((grounded ? 0 : Math.min(0.3, Math.hypot(vel.x, vel.z) * 0.035)) - r.x) * (1 - Math.exp(-5 * dt)); }
       // held in a cleft of the cliff: not standing, yet a second later no further on
       if (grounded || p.scripted) hang = 0; else { if (hang === 0) held.copy(pos); if ((hang += dt) > (wet ? 5 : 1.1)) { hang = 0; if (held.distanceToSquared(pos) < 0.3) home(); } }
@@ -251,10 +286,8 @@ export function createPlayer(G, human) {
       pace += (real - pace) * (1 - Math.exp(-14 * dt)); const stride = grounded && (anim === 'run' || anim === 'walk');
       if (free || !p.scripted) p.setAnim(leans ? 'holdon' : gliding ? 'glide' : !grounded ? (vel.y > 0 ? 'jump' : airT > 0.15 ? 'fall' : anim) : pace > (anim === 'run' ? 2.1 : 2.5) ? 'run' : pace > 0.35 ? 'walk' : 'idle');
       // legs keep time with the ground, so feet never slide; every strike is a footstep
-      const cur = human.cur; if (cur && cur.name === anim) { if (anim === 'run') { human.pace = pace; cur.speed = pace > RUN ? 1 + (Math.min(pace, SPRINT) / RUN - 1) * 0.62 : 0.82 + 0.18 * pace / RUN; } else if (anim === 'walk') { human.pace = pace; cur.speed = Math.max(0.5, human.durs.walk * pace * 0.58 / Math.min(0.68, 0.4 + 0.11 * pace)); } }
-      if (stride && cur) {
-        const n = Math.floor(cur.t / (human.durs[cur.name] || 1) * 2 + 0.02); if (n !== foot) { foot = n; const on = tread(g); G.audio?.sfx('step_' + on, { vol: anim === 'run' ? 0.35 : 0.22 }); if (anim === 'run' && (on === 'sand' || on === 'grass')) G.vfx?.ambient?.dust?.(pos, pace > 4.5 ? 2 : 1); }
-      }
+      keep();
+      if (stride) heel(() => tread(g));
       // body language: bank into turns, lean with a burst of speed, sit back into a stop
       if (human.bank !== undefined) {
         let dy = p.yaw - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const e = 1 - Math.exp(-10 * dt), fwd = ((vel.x - ox) * Math.sin(p.yaw) + (vel.z - oz) * Math.cos(p.yaw)) / Math.max(dt, 1e-3), on = grounded && !gliding && free ? 1 : 0;
@@ -268,7 +301,7 @@ export function createPlayer(G, human) {
   return p;
 }
 
-const ASIDE = 0.46;                                            // how far round to the side the lens hangs back while you are on a wire (radians)
+const UP = new THREE.Vector3(0, 1, 0), ASIDE = 0.46;                                            // how far round to the side the lens hangs back while you are on a wire (radians)
 export function createFollowCam(G) {
   const cam = G.camera, back = { p: new THREE.Vector3(), q: new THREE.Quaternion(), t: 1 }, look = new THREE.Vector3(), want = new THREE.Vector3(), dir = new THREE.Vector3(), edge = new THREE.Vector3(), room = [99, 99]; let side = 1, dist = 6, cur = 6, fov = 52, patience = 0, rush = 0, tilt = 0, aside = 0, aside_ = 1;
   /** The heading nearest to this one from which you can be seen from a few steps away: nobody wants to start with a wall in their neck. */
@@ -276,9 +309,11 @@ export function createFollowCam(G) {
     const ray = G.world?.raycastCamera, full = dist * (cam.aspect < 1 ? 1.25 : 1); if (!ray) return yaw; let best = yaw, most = 0;
     for (let i = 0; i < 18; i++) { const a = yaw + Math.ceil(i / 2) * (i % 2 ? 0.35 : -0.35), s = Math.sin(a), q = Math.cos(a); let d = full; look.copy(p.pos).y += 1.4; for (const e of [0, 0.7, -0.7]) { want.set(look.x + s * full * 0.96 + q * e, look.y + full * 0.28, look.z + q * full * 0.96 - s * e); d = Math.min(d, ray(look, want)); } if (d > most + 0.05) { most = d; best = a; } if (d > 3.4) break; } return best;
   }
+  const lead = new THREE.Vector3(); let swing = 0;      // on the yellow way: a little ahead of you, and how fast the lens is going round: never faster than SWING, and it takes its time to start and to stop, or people feel sick
+  const SWING = 1.15, ZOOM = 5;
   const c = {
     yaw: Math.PI, pitch: 0.28, shot: null,
-    snap(p) { look.copy(p.pos).y += 1.35; cur = dist; c.shot = null; back.t = 1; },
+    snap(p) { lead.set(0, 0, 0); look.copy(p.pos).y += 1.35; cur = dist; c.shot = null; back.t = 1; },
     /** Scripted shot: {from,to,look,secs}. Resolves at the end; the camera holds until release(). */
     play(s) { return new Promise((ok) => { c.shot = { ...s, t: 0, ok, a: (s.from ? new THREE.Vector3().copy(s.from) : cam.position.clone()), l0: look.clone() }; }); },
     /** Hand the view back: it glides home behind the hero rather than jumping there. */
@@ -294,7 +329,7 @@ export function createFollowCam(G) {
       c.yaw -= G.input.look.x * sens; c.pitch = THREE.MathUtils.clamp(c.pitch + G.input.look.y * sens, -0.35, 1.15);
       if (G.input.zoom) { dist = THREE.MathUtils.clamp(dist + G.input.zoom * 0.7, 3, 10); G.input.zoom = 0; }
       // drift behind the hero while running so one-thumb play on a phone still works
-      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, blades = !!p.skates?.on, hung = !!p.wire?.on, swings = !!p.vines?.on || (p.vines?.aimed > 0), streams = !!p.deep?.on, dives = !!p.deep?.here && !p.grounded, flies = !!p.kite?.on, hall = G.world?.rings && G.rings?.lens(p.pos), sawn = G.world?.deep && G.holds?.lens(p.pos), steep = G.race?.lens?.(p.pos); if (!hung) aside = 0; patience = G.input.look.x ? 1.2 : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : blades ? THREE.MathUtils.smoothstep(v, 4, 12) * 0.8 : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : swings ? THREE.MathUtils.smoothstep(v, 5, 14) * 0.7 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : streams ? THREE.MathUtils.smoothstep(p.deep.speed, 5, 14) * 0.85 : p.sprinting ? 0.32 : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
+      const v = Math.hypot(p.vel.x, p.vel.z), rides = !!p.board?.on && !p.gliding, blades = !!p.skates?.on, hung = !!p.wire?.on, swings = !!p.vines?.on || (p.vines?.aimed > 0), streams = !!p.deep?.on, dives = !!p.deep?.here && !p.grounded, flies = !!p.kite?.on, hall = G.world?.rings && G.rings?.lens(p.pos), sawn = G.world?.deep && G.holds?.lens(p.pos), steep = G.race?.lens?.(p.pos), car = !!p.aboard && G.ride?.lens, iron = p.boots?.lens || car, count = G.halls?.lens(p.pos); if (p.turned || p.moved?.lengthSq() > 0) { if (p.moved.lengthSq() < 900) look.add(p.moved); if (iron) c.yaw += p.turned; p.moved.set(0, 0, 0); p.turned = 0; } if (!iron) swing = 0; if (!hung) aside = 0; patience = G.input.look.x ? (car ? 4 : 1.2) : patience - dt; rush += ((rides ? THREE.MathUtils.smoothstep(v, 5, 15) : blades ? THREE.MathUtils.smoothstep(v, 4, 12) * 0.8 : hung ? THREE.MathUtils.smoothstep(p.wire.speed, 4, 13) * 0.9 + 0.25 : swings ? THREE.MathUtils.smoothstep(v, 5, 14) * 0.7 : flies ? THREE.MathUtils.smoothstep(p.kite.speed, 8, 22) : streams ? THREE.MathUtils.smoothstep(p.deep.speed, 5, 14) * 0.85 : p.sprinting ? 0.32 : 0) - rush) * (1 - Math.exp(-2.4 * dt)); 
       let lift = 0; if (rides) { // down a dune the lens rides high enough to see over the sand behind you, and up one it stays low
         lift = THREE.MathUtils.clamp(-p.board.ahead * 0.34, -0.14, 0.26); const far = dist * (cam.aspect < 1 ? 1.25 : 1) * (1 + 0.22 * rush); for (const k of [0.35, 0.7, 1]) lift = Math.max(lift, Math.atan2(G.world.heightAt(p.pos.x + Math.sin(c.yaw) * far * k, p.pos.z + Math.cos(c.yaw) * far * k) + 0.9 - p.pos.y - 1.4, far * k) - c.pitch); lift = Math.min(lift, 1 - c.pitch);
       }
@@ -302,6 +337,8 @@ export function createFollowCam(G) {
       else if (p.polished) { c.yaw = lerpAngle(c.yaw, Math.round(c.yaw / (Math.PI / 2)) * (Math.PI / 2), patience <= 0 ? 1 - Math.exp(-3 * dt) : 0); lift = Math.max(0, 0.8 - c.pitch); }      // from above, and square to the floor: it is a map, and you have to read it
       else if (hall) { c.yaw = lerpAngle(c.yaw, hall.yaw, (1 - Math.exp(-3.5 * dt)) * hall.sure); lift = Math.max(0, 1 - c.pitch); }      // high, so that no fence hides you, and always towards the middle
       else if (sawn) { if (patience <= 0) c.yaw = lerpAngle(c.yaw, sawn.yaw, 1 - Math.exp(-4 * dt)); lift = patience <= 0 ? sawn.pitch - c.pitch : 0; }      // in the Holds: straight in through the ship's side
+      else if (iron) { const to = patience <= 0 ? THREE.MathUtils.clamp(Math.atan2(Math.sin(iron.yaw - c.yaw), Math.cos(iron.yaw - c.yaw)) * 3.4, -SWING, SWING) : 0; swing += (to - swing) * (1 - Math.exp(-7 * dt)); c.yaw += swing * dt; lift = patience <= 0 ? iron.pitch - c.pitch || 1e-4 : 0; }      // on the yellow way: from where the land says, and always level
+      else if (count) { if (patience <= 0) c.yaw = lerpAngle(c.yaw, count.yaw, 1 - Math.exp(-2.6 * dt)); }      // in the Counting House the way leads on, straight ahead
       else if (blades) { if (v > 1.2 && patience <= 0) c.yaw = lerpAngle(c.yaw, Math.atan2(p.vel.x, p.vel.z) + Math.PI, 1 - Math.exp(-(0.7 + v * 0.1) * (1 - 0.85 * p.skates.brake) * dt)); lift = 0.12 * rush; }      // behind the skater, a little higher the faster it goes: the colour of the ice ahead is what you have to see
       else if (hung) { // beside the wire, never on it: a rope that runs into the lens hides everything. Over whichever shoulder there is more room
         const way = p.wire.yaw + Math.PI; if (!aside) { let most = -1; for (const s of [Math.abs(Math.atan2(Math.sin(c.yaw - way), Math.cos(c.yaw - way))) > 0.05 ? Math.sign(Math.sin(c.yaw - way)) : 1, 0]) { const k = s || -aside_, a = way + k * ASIDE, far = dist * (cam.aspect < 1 ? 1.25 : 1); aside_ = k; edge.copy(p.pos).y += 1.4; want.set(edge.x + Math.sin(a) * far * 0.96, edge.y + far * 0.28, edge.z + Math.cos(a) * far * 0.96); const d = G.world.raycastCamera ? G.world.raycastCamera(edge, want) : far; if (d > most + 0.6) { most = d; aside = k; } } }
@@ -311,21 +348,21 @@ export function createFollowCam(G) {
       else if (streams) { if (patience <= 0) c.yaw = lerpAngle(c.yaw, p.deep.yaw + Math.PI, 1 - Math.exp(-2.8 * dt)); lift = THREE.MathUtils.clamp(-p.vel.y * 0.035, -0.3, 0.4); }      // behind whoever rides a current, over them on the way down
       else if (flies) { if (patience <= 0) c.yaw = lerpAngle(c.yaw, p.kite.yaw + Math.PI, 1 - Math.exp(-(p.kite.road ? 2.6 : 2) * dt)); lift = THREE.MathUtils.clamp(-p.vel.y * 0.03, -0.3, 0.34); }      // behind the kite: over it in a dive, from below on the way up
       else if (!G.input.look.x && v > 2 && G.input.device !== 'keyboard') c.yaw = lerpAngle(c.yaw, p.yaw + Math.PI, (p.gliding ? 1.2 : 0.55) * dt);
-      if (!lift && p.grounded && !hung && !flies && !sawn && G.world.heightAt(p.pos.x, p.pos.z) < p.pos.y - 0.6) { // down a stair, away from the lens: it climbs up behind you, and the lens has to stay over it and not end up underneath
+      if (!lift && p.grounded && !iron && !hung && !flies && !sawn && G.world.heightAt(p.pos.x, p.pos.z) < p.pos.y - 0.6) { // down a stair, away from the lens: it climbs up behind you, and the lens has to stay over it and not end up underneath
         const floor = (d) => G.world.resolve(edge.set(p.pos.x + Math.sin(c.yaw) * d, p.pos.y + d + 0.3, p.pos.z + Math.cos(c.yaw) * d), 0.05, -1).ground, a = floor(0.8), rise = Math.min(a - p.pos.y, floor(1.6) - a) / 0.8;
         if (rise > 0.3 && rise < 1.2) lift = THREE.MathUtils.clamp(Math.atan(rise) - c.pitch, 0, 0.45);
       }
-      tilt += (lift - tilt) * (1 - Math.exp(-(lift > tilt ? 5 : 2.2) * dt));
+      { const d = (lift - tilt) * (1 - Math.exp(-(lift > tilt ? 5 : 2.2) * dt)), most = count && !iron ? 0.6 * dt : 9; tilt += THREE.MathUtils.clamp(d, -most, most); }
       const portrait = cam.aspect < 1 ? 1.25 : 1;
-      want.copy(p.pos).y += 1.4 + (p.human.step || 0); if (p.vines?.on) { const r = p.vines.rope.v; want.x += (r.a[0] - want.x) * 0.25; want.z += (r.a[2] - want.z) * 0.25; want.y += 0.4; } if (sawn) { want.x = sawn.x; want.y = sawn.y; } look.lerp(want, 1 - Math.exp(-(swings ? 7 : dives && !streams ? 9 : 14 + 6 * rush) * dt)); const pitch = Math.min(1.2, c.pitch + tilt);
+      want.copy(p.pos).y += 1.4 + (p.human.step || 0); if (p.vines?.on) { const r = p.vines.rope.v; want.x += (r.a[0] - want.x) * 0.25; want.z += (r.a[2] - want.z) * 0.25; want.y += 0.4; } if (sawn) { want.x = sawn.x; want.y = sawn.y; } lead.lerp(edge.copy(p.vel).addScaledVector(p.boots?.up ?? edge, p.boots?.on ? -p.vel.dot(p.boots.up) : 0).multiplyScalar(iron ? 0.24 : 0), 1 - Math.exp(-3 * dt)); if (iron) want.copy(p.pos).addScaledVector(car ? UP : p.boots.up, iron.over - (car ? 0 : p.boots.high * 0.7)); want.add(lead); look.lerp(want, 1 - Math.exp(-(iron ? 9 : count && !p.grounded ? 5 : swings ? 7 : dives && !streams ? 9 : 14 + 6 * rush) * dt)); const pitch = Math.min(1.2, c.pitch + tilt);
       dir.set(Math.sin(c.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(c.yaw) * Math.cos(pitch));
-      const full = dist * portrait * (p.polished ? 1.5 : hall ? 1.45 : sawn ? sawn.far : flies ? 1.4 + 0.2 * rush : swings ? 1.3 + 0.12 * rush : streams ? 1.2 + 0.1 * rush : dives ? 1.18 : p.gliding ? 1.25 : 1 + 0.22 * rush); want.copy(look).addScaledVector(dir, full);
-      const hit = G.world.raycastCamera ? Math.min(full, G.world.raycastCamera(look, want)) : full;
+      const full = dist * portrait * (p.polished ? 1.5 : hall ? 1.45 : sawn ? sawn.far : iron ? iron.far : flies ? 1.4 + 0.2 * rush : swings ? 1.3 + 0.12 * rush : streams ? 1.2 + 0.1 * rush : dives ? 1.18 : p.gliding ? 1.25 : 1 + 0.22 * rush); want.copy(look).addScaledVector(dir, full);
+      const hit = G.world.raycastCamera && !iron ? Math.min(full, G.world.raycastCamera(look, want)) : full;
       // feel a shoulder's width to either side as well, so eaves and rock faces beside the lens do not swallow the picture
       // (one side a frame is plenty)
-      if (G.world.raycastCamera) { side = -side; edge.set(want.x + Math.cos(c.yaw) * 0.8 * side, want.y, want.z - Math.sin(c.yaw) * 0.8 * side); const d = G.world.raycastCamera(look, edge); room[side > 0 ? 1 : 0] = d < Math.sqrt(full * full + 0.64) - 0.1 ? Math.max(1.8, d) : 99; }
+      if (iron) room[0] = room[1] = 99; else if (G.world.raycastCamera) { side = -side; edge.set(want.x + Math.cos(c.yaw) * 0.8 * side, want.y, want.z - Math.sin(c.yaw) * 0.8 * side); const d = G.world.raycastCamera(look, edge); room[side > 0 ? 1 : 0] = d < Math.sqrt(full * full + 0.64) - 0.1 ? Math.max(1.8, d) : 99; }
       const slim = Math.min(hit, room[0], room[1]);
-      cur = hit < cur ? hit : cur + (slim - cur) * (1 - Math.exp(-(slim < cur ? 9 : 4) * dt));
+      if (iron) cur += THREE.MathUtils.clamp((full - cur) * 3, -ZOOM, ZOOM) * dt; else cur = hit < cur ? hit : cur + (slim - cur) * (1 - Math.exp(-(slim < cur ? 9 : 4) * dt));
       cam.position.copy(look).addScaledVector(dir, Math.max(0.2, cur)); cam.lookAt(look); lensNear.value = 1; // with a wall right behind you the lens is where your head is, and your head makes way: js/core/toon.js, veil
       if (back.t < 1) { back.t = back.p.distanceToSquared(cam.position) > 200 ? 1 : Math.min(1, back.t + dt / 0.55); const k = 1 - back.t * back.t * (3 - 2 * back.t); cam.position.lerp(back.p, k); cam.quaternion.slerp(back.q, k); }
       const f = flies ? 60 + 12 * rush : p.gliding ? 62 : 52 + 13 * rush; fov += (f - fov) * (1 - Math.exp(-4 * dt)); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }

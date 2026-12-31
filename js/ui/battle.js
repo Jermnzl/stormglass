@@ -7,7 +7,7 @@ import { h, clear, every, tween, clamp } from './dom.js';
 import { view } from '../core/view.js';
 import { icon, aspectIcon, ASPECT_INK } from './icons.js';
 import { ASPECTS, effectiveness } from '../data/aspects.js';
-import { MOVES } from '../data/moves.js';
+import { MOVES, OATH } from '../data/moves.js';
 import { OMENS, displayName, xpProgress } from '../data/omens.js';
 import { ITEMS } from '../data/items.js';
 import { BOSSES } from '../data/foes.js';
@@ -72,6 +72,9 @@ export function createBattleUI(kit) {
       const tell = h('div.telling', { 'data-pick': '', role: 'group', 'aria-label': 'Tell its legend' }, [['bright', 'b', 'Bright', 'Bright telling: hit harder'], ['dark', 'd', 'Dark', 'Dark telling: hold firm and drain']].map(([id, c, name, sub]) => h('button.cut.' + c, { 'aria-pressed': 'false', 'aria-label': sub, title: sub, disabled: !tells.includes(id), 'data-id': id, onclick: () => {
         mode = mode === id ? null : id; kit.sfx(mode ? 'telling_' + mode : 'ui_back', { vol: 0.5 }); tell.dataset.pick = mode || ''; cmdEl.classList.toggle('bright', mode === 'bright'); cmdEl.classList.toggle('dark', mode === 'dark'); for (const b of tell.children) b.setAttribute('aria-pressed', String(b.dataset.id === mode)); draw(); fit(); } }, h('span', { svg: icon(id) }), h('span', name))));
       if (!tells.length) tell.hidden = true;
+      // the oath: it fills while the two of you fight; full, it is your turn whatever is going on; and while the light lasts, the one move that goes with it
+      const w = can.oath, mv = w?.strike && MOVES[OATH.strike[me.id]], sub = w && (mv ? `${mv.name}. ${mv.desc}` : w.turns ? `The oath holds for ${w.turns} more ${w.turns > 1 ? 'turns' : 'turn'}` : w.ready ? 'Keep your promise. It’s your turn, no matter what' : `The bond is ${Math.round(w.fill * 100)} percent full`);
+      const oath = w ? h('div.telling.vow' + (mv ? '.strikes' : w.ready ? '.ready' : ''), h('button.cut.o', { 'aria-label': `Oath: ${sub}`, title: sub, disabled: !mv && !w.ready, style: { '--f': (w.turns ? w.turns / OATH.turns : w.fill) * 100 + '%' }, onclick: () => { kit.sfx('ui_ok'); end(mv ? { type: 'move', slot: 'oath' } : { type: 'oath' }); } }, h('span', { svg: icon('star') }), h('span', mv ? 'Strike' : w.turns ? `${w.turns} left` : 'Oath'))) : null; if (oath) for (const ev of ['focus', 'pointerenter']) oath.firstChild.addEventListener(ev, () => clear(desc, sub));
       const util = (ic, name, on, act, sub) => h('button.btn.cut', { disabled: !on, onclick: act, 'aria-label': sub ? `${name}, ${sub[0]}` : name, title: sub ? `${name}: ${sub[0]}` : name }, h('span', { svg: icon(ic) }), h('span', name), sub && h('span.pips', { 'aria-hidden': true }, [1, 2, 3].map((k) => h('i' + (k <= sub[1] ? '.on' : '')))));
       const bag = st.mine.bag || {}, chimes = Object.keys(bag).filter((id) => ITEMS[id]?.kind === 'chime' && bag[id] > 0);
       // what an ordinary ring of each bell would do right now. Below a fifth it is only worth wearing the omen down further if there is something left to wear down
@@ -80,9 +83,9 @@ export function createBattleUI(kit) {
         util('satchel', 'Satchel', can.items?.length, () => satchel(st, can).then((a) => a && end(a))),
         kind === 'wild' ? util('chime', 'Chime', can.chime, async () => { let id = chimes[0]; if (chimes.length > 1) { const k = await G.ui.menu.pick('Which chime?', chimes.map((c) => { const r = G.ui.menu.itemRow(c, bag[c]), w = chance(oddsOf(c))[0]; r.querySelector('.sub')?.prepend(`${w[0].toUpperCase()}${w.slice(1)}. `); return r; })); if (k == null) return; id = chimes[k]; } end({ type: 'chime', id }); }, can.chime ? chance(Math.max(...chimes.map(oddsOf))) : ['none left', 0]) : null,
         kind === 'wild' ? util('flee', 'Flee', can.flee, () => end({ type: 'flee' })) : null);
-      cmdEl = h('div.cmd', { role: 'group', 'aria-label': `What should ${displayName(me)} do?` }, desc, mvs, h('div.tools', tell, utils)); draw(); el.append(cmdEl);
+      cmdEl = h('div.cmd' + (w?.turns ? '.sworn' : ''), { role: 'group', 'aria-label': `What should ${displayName(me)} do?` }, desc, mvs, h('div.tools', oath, tell, utils)); draw(); el.append(cmdEl);
       fit(); refit = fit;
-      const shut = nav.open({ el: cmdEl, first: () => mvs.querySelector('button:not([disabled])') || utils.querySelector('button:not([disabled])'), key: (e) => { const b = mvs.children[+e.key - 1]; if (b && !b.disabled) { b.click(); return true; } if (e.code === 'KeyB' && tells.length) { tell.children[0].click(); return true; } if (e.code === 'KeyN' && tells.length) { tell.children[1].click(); return true; } return false; }, pad: (n) => { if (n === 'l' && tells.includes('bright')) tell.children[0].click(); if (n === 'r' && tells.includes('dark')) tell.children[1].click(); return false; } });
+      const shut = nav.open({ el: cmdEl, first: () => mvs.querySelector('button:not([disabled])') || utils.querySelector('button:not([disabled])'), key: (e) => { const b = mvs.children[+e.key - 1]; if (b && !b.disabled) { b.click(); return true; } if (e.code === 'KeyV' && oath) { oath.firstChild.click(); return true; } if (e.code === 'KeyB' && tells.length) { tell.children[0].click(); return true; } if (e.code === 'KeyN' && tells.length) { tell.children[1].click(); return true; } return false; }, pad: (n) => { if (n === 'y' && oath) { oath.firstChild.click(); return true; } if (n === 'l' && tells.includes('bright')) tell.children[0].click(); if (n === 'r' && tells.includes('dark')) tell.children[1].click(); return false; } });
     });
   }
   async function satchel(st, can) {

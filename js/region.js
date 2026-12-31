@@ -153,6 +153,17 @@ export const REGIONS = {
     stranded: 'No way on from here. Look for the yellow way: it leads up again.',
     hail: ['Waking the legends', 'Polishing the penny', 'Oiling the lifts', 'Counting the change'], card: { title: 'The Mint', sub: 'The Patient Anne, bound for a penny on legs' },
   },
+  applause: {      // only a ground to ride on, so far: PLAN9.md. The lead takes `shut` and `uncharted` away when the chapter is ready to be played
+    id: 'applause', name: 'Mount Applause', chapter: 9, shut: true, uncharted: true, store: 'nine', beats: [], after: null, sailed: 'ksail',
+    world: () => import('./applause/index.js'),
+    story: () => import('./story/nine.js'),
+    title: null, zones: () => import('./applause/layout.js').then((m) => m.ZONES),
+    omens: ['brambleryx', 'stampede', 'thundermoor', 'aurorochs'], people: ['hero'], visitors: () => [], looks: {},
+    landing: 'landing', firm: ['spawn'],
+    mends: { who: 'nobody', from: 'kland', say: '' }, home: { point: 'spawn', who: 'juno', name: 'Juno', lines: (n) => ['Your omens are mended.', `You find ${n} salt in the sand.`] },
+    song: () => 'vtown', fight: () => 'battle', ambience: 'tapersea', still: 'tapersea', storm: 'squall', stranded: 'Follow the flags: they lead back.',
+    hail: ['Waking the legends', 'Raking the sand', 'Lighting the lanterns', 'Finding everybody a seat'], card: { title: 'Mount Applause', sub: 'Chapter nine' },
+  },
 };
 
 /** Tunes the sound team has not delivered yet, and what plays meanwhile. Only ids the sound engine does not know are looked up here. */

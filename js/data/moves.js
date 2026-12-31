@@ -222,6 +222,10 @@ export const MOVES = {
   trunkroute: m('Long Distance', 'storm', 'e', 60, null, 10, 'It rings, and the foe picks up. It never misses, and it usually strikes first.', { priority: 1 }),
   allaboard: m('All Aboard', 'iron', 'p', 31, null, 5, 'The whistle blows. A turn later the whole train goes through, carriage by carriage: five of them.', { priority: -3, effects: { charge: 1, hits: [5, 5] } }),
   ninth: m('Because I Like', 'fang', 'p', 84, 98, 8, 'She does it when she likes: now, or next turn, or both. And whatever the foe has raised the most, she pushes off the edge.', { contact: true, effects: { likes: true, push: true } }),
+  // special: what an omen does while it is Oathlit, once (OATH, further down). Nobody learns these
+  oneheartbeat: m('One Heartbeat', 'storm', 'p', 140, null, 1, 'Its heart, and yours, and then the whole sky, all in the same beat. The foe is jolted.', { effects: { pierce: true, status: { id: 'jolt', chance: 1 } } }),
+  mondaymorning: m('Monday Morning', 'echo', 'e', 140, null, 1, 'All nine bells ring at once, for the first time since the sea came in. Everybody on your side mends a fifth.', { effects: { pierce: true, party: 0.2 } }),
+  everysword: m('Every Last Sword', 'iron', 'p', 19, null, 1, 'Nine swords, for nine people who once asked for help. All of them hit, one after another.', { effects: { pierce: true, hits: [9, 9] } }),
   // special
   halcyonfall: m('Halcyonfall', 'glass', 'e', 150, null, 5, 'The rain stops in the air. A turn later, it all comes down as glass.', { priority: -3, effects: { charge: 1 } }),
   legendstrike: m('Legend Strike', 'storm', 'p', 100, null, 1, 'The omen does, for one moment, exactly what the legend said it did.', { effects: {} }),
@@ -233,6 +237,25 @@ export const TELLING = {
   bright: { name: 'Bright telling', offence: 1.3, main: 1.2, strike: 126 },
   dark: { name: 'Dark telling', defence: 1.15, drain: 0.12, strike: 66 },
 };
+
+/** Oathlit: the omen that you began with, fully grown, keeps the promise from the first page (js/battle/engine.js). A bond fills while the two of you fight. Then, once in a battle, it is your turn, whatever is going on.
+ *  fill: at the start; every turn it stands there; for all of its vigor lost, in proportion; for a blow of its own; when somebody else on your side falls.
+ *  hit, pace: might and focus, and pace, times this. takes: the share of a blow that gets through. mend: how much of its vigor comes back at once. strike: the one move it has for it, once. */
+export const OATH = {
+  turns: 3, firm: 0.92 /* sworn foes know about it: whoever brings an oath hits them this much softer all the time */, hit: 1.4, pace: 1.5, takes: 0.4, mend: 0.4, fill: { start: 0.15, turn: 0.17, hurt: 0.9, blow: 0.08, fall: 0.3 },
+  strike: { thundermoor: 'oneheartbeat', steepletide: 'mondaymorning', grimforge: 'everysword' },
+  words: { vowRemember: '“I’ll remember you.”', vowKeep: '“I’ll keep you safe.”', vowFair: '“Don’t bite, and we’ll get on.”' },
+};
+
+/** The three you can begin with, small to grown. */
+const FIRST = { drumlin: ['drumlin', 'gorrumble', 'thundermoor'], tollkin: ['tollkin', 'knellhulk', 'steepletide'], stokit: ['stokit', 'hearthgar', 'grimforge'] };
+/** The omen that this journey began with, whatever it has become since, with you or resting; its last shape; and what you promised it. */
+export function firstOf({ flags = {}, party = [], box = [] }) {
+  const id = Object.keys(FIRST).find((k) => flags['took_' + k]); if (!id) return null; const kin = [...party, ...box].filter((m) => FIRST[id].includes(m?.id)); if (!kin.length) return null;
+  return { mon: kin.find((m) => m.uid?.startsWith(id + '-')) || kin.sort((a, b) => b.level - a.level)[0], full: FIRST[id][2], vow: OATH.words[Object.keys(OATH.words).find((k) => flags[k])] || OATH.words.vowRemember };
+}
+/** For a battle: { uid, vow } once the two of you have found out about it and it is there and grown, or null. */
+export function oathOf(state) { const f = state.flags?.oathlit && firstOf(state); return f && f.mon.id === f.full && state.party.includes(f.mon) ? { uid: f.mon.uid, vow: f.vow } : null; }
 
 /** Which status a dark Legend Strike leaves behind, by aspect. */
 export const DARK_MARK = {

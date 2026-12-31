@@ -44,3 +44,5 @@ export function dress(rig, on) {
   rig.root.traverse((o) => { if (o.isMesh && o.geometry.attributes.color?.itemSize === 3 && (o.userData.isOutline || r[5] || !o.material.isMeshBasicMaterial)) o.geometry = on ? other(o.geometry, r) : o.geometry.userData.plain || o.geometry; });
   return rig;
 }
+/** Any other row of colours, for a while (js/creatures/oathlit.js); null: back to what it wears. */
+export function tint(rig, row) { const r = row || (rig.rare ? RARE[rig.id] || PLAIN : null); rig.root.traverse((o) => { if (o.isMesh && o.parent?.name !== 'oath' && o.parent?.parent?.name !== 'oath' && o.geometry.attributes.color?.itemSize === 3 && (o.userData.isOutline || !o.material.isMeshBasicMaterial)) { const g = o.geometry.userData.plain || o.geometry; o.geometry = r ? other(g, r) : g; } }); }

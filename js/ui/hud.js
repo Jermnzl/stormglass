@@ -96,7 +96,7 @@ export function createHud(kit) {
     /** Call every frame if you like: it redraws ten times a second at most, and remembers where you have been. seen: { objective:{x,z}|null, entities:story.entities, wilds:[{x,z}] } or a plain
      *  list [{x,z,kind:'story'|'ask'|'errand'|'omen'|'chest'}]. Chests and stones show only once you are close enough to have spotted them. */
     minimap(pos, heading, seen) {
-      const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t;
+      const t = performance.now(); if (t - last < 100 || el.classList.contains('off') || !pos) return; last = t; chart.style.visibility = G.region?.uncharted ? 'hidden' : ''; if (G.region?.uncharted) return;
       let list = seen || []; maps.visit(pos);
       away ||= every((dt) => { if (!el.classList.contains('off') && !kit.nav.open_) { maps.spin(); point(); tag(); warn(); swing(); run.frame(dt); sky.frame(dt); ice.frame(dt); leaf.frame(dt); deep.frame(dt); mint.frame(dt); } return true; });       // the picture turns with the camera every frame; it is only drawn again here
       if (!Array.isArray(list)) {

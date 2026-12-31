@@ -52,8 +52,8 @@ export function createPortraits(G) {
   /** now: do not wait for a frame of its own. The loading screen has none to give. */
   /** A picture that came out empty is not remembered (a phone may still be busy with its shaders): the next to ask tries again. */
   const keep = (key, work) => { const p = work.catch((e) => { console.warn('picture', key, e?.message); return null; }).then((c) => { if (!c && cache.get(key) === p) cache.delete(key); return c; }); cache.set(key, p); return p; };
-  const get = ({ key, make, frame }, now) => {
-    if (!cache.has(key)) keep(key, mods.then(async () => { if (key[0] === 'o') await omens.loadOmens([key.slice(2)]); else await humans.loadHumans([key.slice(2, -1)]); if (!now) await turn(); return paint(key, make, frame); }));
+  const get = ({ key, make, frame, first }, now) => {
+    if (!cache.has(key)) keep(key, mods.then(async () => { if (key[0] === 'o') await omens.loadOmens([key.slice(2).replace(/!$/, '')]); else await humans.loadHumans([key.slice(2, -1)]); await first?.(); if (!now) await turn(); return paint(key, make, frame); }));
     return cache.get(key);
   };
   let waiting = [], since = 0; const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > -60 && r.top < innerHeight + 60 && r.right > 0 && r.left < innerWidth; };
@@ -76,6 +76,11 @@ export function createPortraits(G) {
     omen(id, { unseen = false, cls = '' } = {}) {
       const el = h('span.pic' + (cls ? '.' + cls : '') + (unseen ? '.unseen' : ''), { 'aria-hidden': true });
       return fit(el, { key: 'o:' + id, make: () => omens.makeOmen(id, { quality: 'med' }), frame: frameOmen }, mark(stamp(unseen ? 'none' : 'bell', unseen ? '#8694a3' : '#7ff0dc')));
+    },
+    /** The one you began with, as it is when it keeps its promise. Until you have seen that, ink. */
+    oath(id, { unseen = false } = {}) {
+      const el = h('span.pic' + (unseen ? '.unseen' : ''), { 'aria-hidden': true }); let dress = null;
+      return fit(el, { key: 'o:' + id + '!', make: () => { const m = omens.makeOmen(id, { quality: 'med' }), o = dress.oathlit(m, { quality: 'low' }); o.set(1); m.root.getObjectByName('vow').visible = false; return m; }, frame: frameOmen, first: async () => { dress = await import('../creatures/oathlit.js'); } }, mark(stamp('none', '#8694a3')));
     },
     /** The same, to be tapped: then you hear it. key: how it looks (lookOf). */
     voiced(id, key = id) { return h('button.heard', { 'aria-label': 'Hear its voice', title: 'Hear its voice', onclick: () => G.audio?.cry?.(id) }, this.omen(key), h('span.ear', { svg: icon('voice') })); },

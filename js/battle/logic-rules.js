@@ -1,6 +1,6 @@
 // Battle arithmetic with no side effects: stats in play, move details, damage and estimates. Used by the engine and the AI.
 
-import { MOVES, TELLING, DARK_MARK, avgHits } from '../data/moves.js';
+import { MOVES, TELLING, OATH, DARK_MARK, avgHits } from '../data/moves.js';
 import { OMENS } from '../data/omens.js';
 import { TRAITS } from '../data/traits.js';
 import { ITEMS } from '../data/items.js';
@@ -49,6 +49,8 @@ export const charmOf = (side) => {
 const charmN = (side, id) => { const c = charmOf(side); return c?.id === id ? c.n : null; };
 export { charmN };
 
+/** Oathlit just now: the omen you began with, for as long as it lasts. */
+export const sworn = (side) => side.oath?.turns > 0 && active(side).uid === side.oath.uid;
 /** A stat as it stands this moment. floorAtZero ignores drops, capAtZero ignores rises (crits use both). */
 export function statNow(side, stat, { floorAtZero = false, capAtZero = false } = {}) {
   const mon = active(side);
@@ -62,6 +64,7 @@ export function statNow(side, stat, { floorAtZero = false, capAtZero = false } =
   const t = side.telling;
   if (t?.mode === 'bright' && (stat === 'might' || stat === 'focus')) v *= TELLING.bright.offence;
   if (t?.mode === 'dark' && (stat === 'guard' || stat === 'ward')) v *= TELLING.dark.defence;
+  if (sworn(side)) v *= stat === 'pace' ? OATH.pace : stat === 'might' || stat === 'focus' ? OATH.hit : 1;
   return Math.max(1, v);
 }
 
@@ -70,7 +73,7 @@ export function liveMove(side, moveId, telling = null, foe = null) {
   const mon = active(side); let base = MOVES[moveId];
   if (base.effects.parts && foe) base = { ...base, aspect: aspectsOf(mon).reduce((a, x) => (effOn(foe, x) > effOn(foe, a) ? x : a)) };
   const mode = telling || (side.telling?.strike ? side.telling.mode : null);
-  if (!mode || base.cls === 's' || base.effects.charge) return { ...base, id: moveId, legend: null, ...eyes(side) };
+  if (!mode || base.cls === 's' || base.effects.charge || Object.values(OATH.strike).includes(moveId)) return { ...base, id: moveId, legend: null, ...eyes(side) };
   const aspect = aspectsOf(mon)[0], dark = mode === 'dark';
   return {
     ...MOVES.legendstrike, id: 'legendstrike', from: moveId, legend: mode, aspect, priority: base.priority,
@@ -112,6 +115,7 @@ export function hitDamage(state, att, def, mv, { crit = false, telling = null } 
   let x = mv.power * (0.125 + 0.0125 * a.level) * (A / D);
   if (aspectsOf(a).includes(mv.aspect)) x *= SAME_ASPECT;
   x *= eff;
+  if (sworn(def)) x *= OATH.takes;
   const w = WEATHER[state.weather?.id];
   if (w) x *= (w.boost[mv.aspect] || 1) * (w.cut[mv.aspect] || 1);
   if ((telling || att.telling?.mode) === 'bright' && mv.aspect === aspectsOf(a)[0]) x *= TELLING.bright.main;
@@ -206,7 +210,7 @@ export function reckoned(def, mv, n) {
 
 /** Which slots can be used: has uses left, is not locked by Hollow Name, is not a support move while the mouth is sewn shut, is not a second rubbing out or a second lot of spare parts, and is not a second wave while the first is still on its way. Whoever has signed for its last move has no other choice, as long as it can still use that one. */
 export function usableSlots(side) {
-  const mon = active(side);
+  const mon = active(side); if (sworn(side)) { const all = mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && !(side.wave && MOVES[mon.moves[i].id].effects.wave)); if (all.length) return all; }
   const list = mon.moves.map((s, i) => i).filter((i) => mon.moves[i].uses > 0 && side.vol.lock?.id !== mon.moves[i].id && !(side.vol.sewn && MOVES[mon.moves[i].id].cls === 's') && !(MOVES[mon.moves[i].id].effects.rewind && side.once[`${mon.uid}:rewind`]) && !(MOVES[mon.moves[i].id].effects.spare && side.vol.spare) && !(side.wave && MOVES[mon.moves[i].id].effects.wave));
   const signed = side.vol.only && list.filter((i) => mon.moves[i].id === side.vol.only.id);
   return signed?.length ? signed : list;
@@ -216,6 +220,7 @@ const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fast
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';
+  if (sworn(side)) return 'sworn';
   if (mon.status) return 'busy';
   if (STATUS[id].immune.some((a) => aspectsOf(mon).includes(a))) return 'immune';
   if (GREAT.includes(mon.trait) && (id === 'drowse' || id === 'vitrify')) return 'immune';

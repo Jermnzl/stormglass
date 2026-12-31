@@ -17,6 +17,8 @@ export function createTouch(kit) {
   const RIDES = {
     board: { icon: 'board', of: (p) => (G.world?.sledge ? null : p.board), near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25, on: 'Ride', off: 'Get off', tells: ['Ride the slipboard', 'Get off the slipboard'], top: 14, seen: 'rode', hint: 'board' },
     sledge: { icon: 'sledge', of: (p) => (G.world?.sledge ? p.board : null), near: (p) => (G.world?.slick?.(p.pos.x, p.pos.z) ?? 0) > 0.25 && !p.skates?.on, on: 'Ride', off: 'Get off', tells: ['Ride the sledge', 'Get off the sledge'], top: 18, seen: 'rode', hint: 'ride' },
+    mount: { icon: 'mount', of: (p) => p.mount, near: (p) => !!p.mount.near, on: 'Get on', off: 'Get off', tells: ['Get on its back', 'Get off'], top: 12, seen: 'mounted', hint: 'mount' },
+    call: { icon: 'mount', of: (p) => (p.mount?.on ? null : p.mount), near: (p) => !p.mount.near && !!p.mount.id, on: 'Call', off: 'Get off', tells: ['Call the omen you rode', 'Get off'], top: 12, seen: 'called', hint: 'call' },
     hook: { icon: 'wirehook', of: (p) => p.wire, near: (p) => !!p.wire.near, on: 'Hook on', off: 'Let go', tells: ['Hook on to the wire', 'Let go of the wire'], top: 13, seen: 'hooked', hint: 'hook' },
   };
   let kind = 'board'; const board = btn('board', 'board', 'Slipboard', () => G.input?.tap('board')), say = h('b', 'Ride'); board.append(say); board.setAttribute('aria-pressed', 'false');

@@ -125,7 +125,7 @@ export function createChart(kit) {
   }
   // the slow part, got over with one job a frame as soon as there is a land, while the loading bar is still up; and again when the boat puts you ashore somewhere else
   let jobs = [], seen = null; const work = () => [land, () => region().washes(land(), 0, region().state?.(G)), () => mint(), ...(region().storeys ? [1, 2].map((s) => () => mint(s)) : []), () => view.w < view.h && region().washes(land(), -Math.PI / 2, region().state?.(G))];
-  const note = () => { if (G.world && G.world !== seen) { seen = G.world; last = mask = null; jobs = work(); } };
+  const note = () => { if (G.world && G.world !== seen) { seen = G.world; last = mask = null; jobs = G.region?.uncharted ? [] : work(); } };
   every(() => { note(); if (jobs.length) try { jobs.shift()(); } catch (e) { console.warn('chart:', e.message); jobs = []; } return true; });
   /** All of it now, a job at a time with a breath between, for whoever is holding a loading page up. */
   async function ready() { note(); while (jobs.length) { try { jobs.shift()(); } catch (e) { console.warn('chart:', e.message); jobs = []; } await new Promise((ok) => setTimeout(ok, 0)); } }

@@ -2,7 +2,7 @@
 import { h, clear, clock, wait } from './dom.js';
 import { icon, stamp, aspectIcon } from './icons.js';
 import { ITEMS } from '../data/items.js';
-import { MOVES } from '../data/moves.js';
+import { MOVES, firstOf } from '../data/moves.js';
 import { TRAITS } from '../data/traits.js';
 import { TEMPERS } from '../data/tempers.js';
 import { STATUS } from '../data/conditions.js';
@@ -68,7 +68,7 @@ export function createMenu(kit) {
       cur = id; sub = live = null; if (!keep) kit.sfx('ui_move');
       for (const t of tabs.children) t.dataset?.tab && t.setAttribute('aria-selected', String(t.dataset.tab === id));
       clear(purse, h('span', h('span', { svg: icon('salt') }), `${S().salt || 0} salt`), h('span', clock(S().playSecs)));
-      clear(page, ...PAGES[id]({ redraw: () => show(id, true), setSub: (f) => (sub = f), live: (o) => (live = o), page, close }), shutBtn);
+      clear(page, ...(id === 'map' && G.region?.uncharted ? () => [h('div.body', h('h2', 'Map'), h('p', 'Nobody has drawn a map of this place yet.'))] : PAGES[id])({ redraw: () => show(id, true), setSub: (f) => (sub = f), live: (o) => (live = o), page, close }), shutBtn);
       page.setAttribute('aria-label', face(id)); if (!keep) { page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; }
       nav.refocus();
     }
@@ -98,11 +98,16 @@ export function createMenu(kit) {
     return h('div.omen',
       h('div.headline', pics.voiced(m.id, lookOf(m)), h('h3', displayName(m)), h('p.lv', star(m), `Level ${m.level} `, kit.aspects(o.aspects)), h('div.tubeline', kit.tube(m.hp / m.stats.vigor), `${m.hp} of ${m.stats.vigor}`, kit.tube(xpProgress(m), 'xp'), m.level >= MAX_LEVEL ? 'top level' : `to level ${m.level + 1}`), o.evolve ? h('p.grows', 'Evolves into ', h('b', OMENS[o.evolve.to].name), ` at level ${o.evolve.level}`) : null),
       h('div.acts', i < 0 && h('button.btn.cut.dark.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), party.length < 6 ? 'Bring along' : 'Swap into the party'), i > 0 && h('button.btn.cut.dark', { onclick: () => shift(-1) }, h('span', { svg: icon('up') }), i === 1 ? 'Lead with this one' : 'Move up'), i >= 0 && S().box?.length > 0 && h('button.btn.cut.trade', { onclick: () => trade(m, ctx) }, h('span', { svg: icon('swap') }), `Swap with ${nurse()}`), i >= 0 && i < party.length - 1 && h('button.btn.cut', { onclick: () => shift(1) }, h('span', { svg: icon('down') }), 'Move down')),
-      h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', '+10%') : t.down === s ? h('b.down', '−10%') : ''))))),
+      vowed(m), h('table.tides', h('tbody', STATS.slice(1).map((s) => h('tr', h('th', s[0].toUpperCase() + s.slice(1)), h('td.v', m.stats[s]), h('td', h('div.wave', h('i', { style: { '--v': m.stats[s] / best } }))), h('td', t.up === s ? h('b.up', '+10%') : t.down === s ? h('b.down', '−10%') : ''))))),
       h('dl.facts', h('div', h('dt', 'Trait'), h('dd', h('b', TRAITS[m.trait].name), '. ', TRAITS[m.trait].desc)), h('div', h('dt', 'Temper'), h('dd', h('b', t.name), '. ', t.desc)),
         h('div', h('dt', 'Tellings'), h('dd', m.tellingSeen?.bright && m.tellingSeen?.dark ? 'You have told this one both ways.' : m.tellingSeen?.bright ? 'You have told the bright version.' : m.tellingSeen?.dark ? 'You have told the dark version.' : 'Not yet told in battle.'))),
       h('button.row.cut', { onclick: setCharm }, h('span', { svg: icon('charm') }), h('span.grow', h('span.pl', charm ? charm.name : 'No charm'), h('span.sub', charm ? charm.desc : 'Give it something to hold. It helps in every battle.'))),
       spare.length ? h('p', 'Choose a move to swap it for one it remembers.') : null, moves);
+  }
+  /** Only on the page of the one you began with, from the first day: a dark shape, until the promise is kept. Then what it looks like and how it is done. */
+  function vowed(m) {
+    const f = firstOf(S()); if (f?.mon !== m) return null; const on = !!S().flags?.oathlit;
+    return h('div.vowed.cut.night', pics.oath(f.full, { unseen: !on }), h('div', h('b', on ? `Oathlit ${OMENS[f.full].name}` : '???'), on ? h('p', 'In battle, your bond fills up as it fights, and faster when things go badly. When it’s full, press Oath. It’s your turn no matter what, and for three turns hardly anything can hurt it. Once in a battle.') : h('p', m.id === f.full ? 'It’s keeping something back. It has to do with what you promised it, on the very first day.' : 'There’s more to this one than growing up. Only the omen you made your first promise to has it.')));
   }
   const moveCard = (s, act, on) => { const mv = MOVES[s.id], a = kit.aspect(mv.aspect); return h(on ? 'button.row.cut' : 'div.row.cut', on ? { onclick: act } : null, h('span.grow', h('span.pl.sp', mv.name, a), h('span.sub', h('b', `${mv.cls === 's' ? 'Support' : `Power ${mv.power}, ${mv.cls === 'p' ? 'might' : 'focus'}`}, ${s.uses} of ${mv.uses} left`)), h('span.sub', mv.desc))); };
   /** Asks who should hold a charm from the satchel. Resolves to that omen, or null. */
@@ -156,6 +161,7 @@ export function createMenu(kit) {
         kit.nav.device === 'touch' && set('Screen', 'If turning the phone does nothing, turn the game', seg('turn', view.side ? 'side' : 'auto', [['auto', 'Follow phone'], ['side', 'Sideways']])),
         kit.nav.device === 'touch' && document.fullscreenEnabled && set('Full screen', 'Hides the bars around the game. If they come back, tap the game', seg('full', view.full, [['side', 'Sideways'], ['always', 'Always'], ['never', 'Never']])),
         set('Graphics', kit.nav.device === 'touch' ? 'Low is kindest to a phone' : 'Go lower if the picture stutters', seg('quality', s.quality || 'med', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']])),
+        kit.nav.device !== 'touch' && (s.quality || 'med') === 'high' && set('Soft light', 'Lamps, moves and the low sun glow. Turn it off if the picture stutters', seg('glow', s.glow !== false, [[true, 'On'], [false, 'Off']])),
         set('Battle speed', null, seg('battleSpeed', s.battleSpeed || 1, [[1, 'Steady'], [2, 'Double']])), set('Text speed', null, seg('textSpeed', s.textSpeed || 2, [[1, 'Slow'], [2, 'Even'], [3, 'Fast']])),
         set('Reduce flashes', 'Softens lightning and screen flashes', seg('reduceFlash', !!s.reduceFlash, [[false, 'Off'], [true, 'On']])),
         set('Camera', kit.nav.device === 'touch' ? 'How far a swipe turns it' : 'How fast it turns', slide('camera', s.camera ?? 1, 0.4, 2, 0.1, (v) => '×' + (+v).toFixed(1), 'Camera sensitivity')),

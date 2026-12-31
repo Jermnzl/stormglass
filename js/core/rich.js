@@ -1,9 +1,9 @@
 // What a thing is made of, drawn per pixel over the flat colours of a toon material: skin with pores and a wet shine, warts and wrinkles, stitches, rust, beaten brass, planks, stone.
-//   rich(material, kind, { scale = 1, bump = 1, gloss, shine, second })      kind: 'skin' | 'hide' | 'knit' | 'rib' | 'rust' | 'brass' | 'wood' | 'stone' | 'sand' | 'cloth' | 'bone' | 'fur' | 'enamel'
+//   rich(material, kind, { scale = 1, bump = 1, gloss, shine, second })      kind: 'skin' | 'hide' | 'knit' | 'rib' | 'rust' | 'brass' | 'wood' | 'stone' | 'sand' | 'cloth' | 'bone' | 'fur' | 'shag' | 'lava' | 'enamel'
 // scale: how fine, per metre of the thing's own size; bump: how deep; gloss: how strong the highlight; second: the other colour of a knitted pattern (hex), round: more stitches round something wide.
 // It goes by where a point is on the thing itself, so it needs no texture coordinates, and it follows a skinned body. One noise lookup per octave and no textures: for whatever is big on the screen, not for a crowd.
 import * as THREE from 'three';
-export const KIND = { skin: [0.55, 60], hide: [0.3, 30], knit: [0, 1], rib: [0, 1], rust: [0.12, 14], brass: [0.95, 46], wood: [0.1, 18], stone: [0.06, 12], sand: [0, 1], cloth: [0, 1], bone: [0.6, 50], fur: [0.12, 10], enamel: [0.8, 70] };
+export const KIND = { skin: [0.55, 60], hide: [0.3, 30], knit: [0, 1], rib: [0, 1], rust: [0.12, 14], brass: [0.95, 46], wood: [0.1, 18], stone: [0.06, 12], sand: [0, 1], cloth: [0, 1], shag: [0.10, 10], lava: [0.35, 24], bone: [0.6, 50], fur: [0.12, 10], enamel: [0.8, 70] };
 export const LIB = `
 float rh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 rh3(vec3 p){ return vec3(rh(p), rh(p + 17.3), rh(p + 41.7)); }
@@ -29,6 +29,10 @@ export const BODY = {
   cloth: `vec2 t = vec2(P.x + P.z * .6, P.y) * 26.; float wv = sin(t.x * 3.14159) * sin(t.y * 3.14159); C *= .9 + .12 * wv; C *= .9 + .2 * rf(P * 2.); h = wv * .012 + rf(P * 2.3) * .05; m = 0.;`,
   // fur: strands that lie downwards, in clumps with a light tip and a dark root
   fur: `vec3 q = vec3(P.x, P.y * .3, P.z) + .16 * rn(P * 1.3); vec3 w = rw(q * 3.1 + vec3(0., P.y * .12, 0.)); float cl = smoothstep(.0, .42, w.y - w.x), st = rn(q * vec3(34., 9., 34.)), s2 = rn(q * vec3(15., 5., 15.) + 7.); C *= mix(.80, 1.03, cl) * (.93 + .10 * w.z); C *= .84 + .20 * st + .12 * s2; h = cl * .035 + st * .022 + s2 * .02; m = .25 * cl;`,
+  // a long rough coat: strands only, no clumps (the clumps are modelled)
+  shag: `vec3 q = vec3(P.x, P.y * .3, P.z) + .3 * rn(P * 1.1); float st = rn(q * vec3(30., 7., 30.)), s2 = rn(q * vec3(12., 3.4, 12.) + 7.); C *= .82 + .20 * st + .18 * s2; h = st * .02 + s2 * .03; m = .3 * s2;`,
+  // cold lava in plates, still hot between them
+  lava: `vec3 w = rw(P * .9 + .30 * rn(P * 2.1)); float e = w.y - w.x, hot = smoothstep(.40, .60, rf(P * .45 + 3.)), b = rf(P * 3.1); C *= (.72 + .50 * w.z) * (.76 + .44 * b); C = mix(C * .35, C, smoothstep(.03, .16, e)); richE = (vec3(1., .20, .08) * smoothstep(.13, .02, e) + vec3(.6, .5, .2) * smoothstep(.05, .0, e)) * hot * 1.25; h = smoothstep(.0, .22, e) * .12 + b * .05; m = smoothstep(.10, .3, e) * .8;`,
   // enamel on iron: glossy, a little uneven, chipped here and there down to the rust, which has run
   enamel: `float a = rf(P * .8), b = rn(P * 5.5 + 3.), ch = smoothstep(.735, .76, rf(P * vec3(2.3, 2.3, 2.3) + 9.)), run = smoothstep(.62, .80, rf(vec3(P.x * 4.2, P.y * .55, P.z * 4.2) + 21.)); C *= .88 + .22 * a; C = mix(C, C * vec3(.94, .80, .68), run * .55); C = mix(C, vec3(.36, .18, .13) * (.7 + .6 * b), ch * .9); h = rn(P * 1.6) * .02 - ch * .03; m = 1. - ch;`,
   bone: `float a = rf(P * vec3(3., .8, 3.)), k = rn(P * vec3(16., 2., 16.)); C *= .84 + .24 * a; C *= .95 + .08 * k; h = k * .012 + a * .02; m = .8;`,
@@ -39,11 +43,12 @@ export function rich(mat, kind, { scale = 1, bump = 1, gloss = KIND[kind][0], sh
     prev?.call(mat, s, r); Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vRich;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRich = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRich; uniform vec4 uRich; uniform vec3 uSecond; uniform vec2 uTwo;' + LIB)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      float richM = 0.; vec3 richN = normal; { vec3 P = vRich * uRich.x, C = diffuseColor.rgb; float h = 0., m = 0.; ${BODY[kind]} diffuseColor.rgb = C; richM = m;
+      float richM = 0.; vec3 richE = vec3(0.), richN = normal; { vec3 P = vRich * uRich.x, C = diffuseColor.rgb; float h = 0., m = 0.; ${BODY[kind]} diffuseColor.rgb = C; richM = m;
         vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); h *= uRich.y / uRich.x; float hx = clamp(dFdx(h), -length(dx) * 1.4, length(dx) * 1.4), hy = clamp(dFdy(h), -length(dy) * 1.4, length(dy) * 1.4); normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`)
       .replace('float rimF =', `#if NUM_DIR_LIGHTS > 0
         { vec3 v0 = normalize(vViewPosition), hv = normalize(directionalLights[0].direction + v0); float sp = pow(max(dot(normalize(mix(richN, normal, .3)), hv), 0.), uRich.w); outgoingLight += (directionalLights[0].color * .35 + diffuseColor.rgb * .25) * smoothstep(.30, .62, sp) * uRich.z * min(richM, 1.3); }
         #endif
+        outgoingLight += richE;
         float rimF =`);
   };
   mat.customProgramCacheKey = () => k0 + 'rich-' + kind; return mat;

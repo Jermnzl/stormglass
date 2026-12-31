@@ -16,7 +16,9 @@ import { createFps } from './ui/fps.js';
 import { createPool } from './core/pool.js';
 import { createGround } from './core/ground.js';
 import { createLand } from './core/land.js';
+import { oathOf } from './data/moves.js';
 import { createGrow } from './core/grow.js';
+import { createGlow } from './core/glow.js';
 import { createRace, FOOT } from './core/race.js';
 import { createMirrors } from './core/mirrors.js';
 import { createSluices } from './core/sluices.js';
@@ -54,7 +56,9 @@ const G = globalThis.G = {
   get here() { return hereOf(this.state); },
 };
 
-let pace = null;
+let pace = null, glow = null;
+/** The picture, and on a PC that has the strength for it the soft light over it. */
+const draw = () => { renderer.render(G.scene, G.camera); if (phone || G.quality !== 'high' || G.state.settings.glow === false || (pace?.scale ?? 1) < 1) return; (glow ||= createGlow(renderer)).draw(G, G.battles?.active ? .6 : 1); };
 function resize() {
   layout(); const w = view.w, h = view.h, cap = { low: 1, med: 1.5, high: 2 }[G.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, cap) * (pace?.scale ?? 1)); renderer.setSize(w, h, false);
@@ -220,7 +224,7 @@ async function boot() {
     G.bus.emit('battle:back', { result }); tune(songNow()); await G.ui.fade(0, 0.4); autosave = 1;      // still dark: the story may move people about
     return result;
   }
-  const bagOf = () => ({ name: G.state.name, party: G.state.party, bag: G.state.bag });
+  const bagOf = () => ({ name: G.state.name, party: G.state.party, bag: G.state.bag, oath: oathOf(G.state) });
   const songNow = () => G.region.song(zone, G.state.time, story.flag), tune = (id) => G.audio.music(G.audio.ids && !G.audio.ids.music.includes(id) ? MEANWHILE[id] || id : id);
   const falls = () => (G.state.falls ||= {});      // how often somebody has just beaten you, one time after another. Kept with the journey: whoever tries again tomorrow does not start over
   G.startBattle = (id) => {
@@ -350,12 +354,12 @@ async function boot() {
   }
   function frame() {
     const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(raw, 1 / 15); lastT = now; if (lost) return; fps(raw);
-    try { step(dt); if (!afloat) renderer.render(G.scene, G.camera); stumbles = 0; } catch (e) { // one bad frame must not stop the clock
+    try { step(dt); if (!afloat) draw(); stumbles = 0; } catch (e) { // one bad frame must not stop the clock
       if (stumbles++ % 60 === 0) console.error(e); if (stumbles === 240) { G.save(); G.ui.notice('Something came loose', 'The game hit a problem it could not shake off. Your last save is safe.'); } return;
     }
     if (!afloat && !going && (playing || G.time > 4)) pace.frame(raw);
   }
-  G.step = step; G.begin = begin; G.render = () => renderer.render(G.scene, G.camera); G.wildBattle = wildBattle;
+  G.step = step; G.begin = begin; G.render = draw; G.wildBattle = wildBattle;
   addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); else lookAgain(); });      // the title may have stood open since yesterday, too
   addEventListener('pagehide', () => G.save(true));
   // phones take the graphics away from pages they think are idle: hold the game still and say so until they come back

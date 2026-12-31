@@ -2,7 +2,7 @@
 // `mine.party` and `mine.bag` are changed in place (hp, uses, xp, levels, evolution, spent items), so the caller just saves them.
 // The foe's party is copied first and never touched.
 
-import { MOVES, TELLING } from '../data/moves.js';
+import { MOVES, TELLING, OATH } from '../data/moves.js';
 import { ITEMS, CHIME_IDS } from '../data/items.js';
 import { TRAITS } from '../data/traits.js';
 import { STATUS, WEATHER, WEATHER_TURNS, HAZARDS } from '../data/conditions.js';
@@ -11,7 +11,7 @@ import { OMENS, displayName, gainXp, canEvolve, evolveMon, statsOf, xpYield, xpP
 import { BOSSES, GATHER } from '../data/foes.js';
 import {
   makeRng, active, aspectsOf, hasTrait, traitN, charmOf, charmN, statNow, liveMove, effOn, hitDamage, accuracy, critStep, tuned, posted,
-  usableSlots, statusBlocked, estimate, fooled, walled, sealed, firstBlow, snuffed, late, facing, peal, reckoned, CRIT, STAGE_CAP, SATCHEL,
+  usableSlots, statusBlocked, sworn, estimate, fooled, walled, sealed, firstBlow, snuffed, late, facing, peal, reckoned, CRIT, STAGE_CAP, SATCHEL,
 } from './logic-rules.js';
 import { think, thinkBoss, pickNext } from './logic-ai.js';
 
@@ -47,6 +47,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     id, name: src.name || (id === 'mine' ? 'You' : null), party, bag: src.bag || {}, active: 0,
     stages: {}, vol: { out: 0 }, telling: null, tellingUsed: false,
     tellings: src.tellings || (id === 'mine' ? ['bright', 'dark'] : src.telling ? [src.telling] : []),
+    oath: id === 'mine' && src.oath ? { uid: src.oath.uid, vow: src.oath.vow, fill: OATH.fill.start, used: false, turns: 0, strike: false } : null, // js/data/moves.js: OATH
     hazard: null, once: {}, lost: [], boss: null, opened: 0, wave: null, // wave: a Slowquake this side has sent, still under the ground
   });
   const few = Math.min(2, Math.max(0, (foe.crew || 5) - mine.party.length));
@@ -58,6 +59,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     mine: makeSide('mine', mine, mine.party),
     foe: makeSide('foe', { ...foe, bag: { ...(foe.bag || {}) } }, JSON.parse(JSON.stringify(foe.party))),
   };
+  if (mine.oath && kind !== 'wild') state.tempo = [(state.tempo?.[0] ?? 1) * OATH.firm, state.tempo?.[1] ?? 1];
   if (!mine.bag) mine.bag = state.mine.bag;
   const packed = { ...mine.bag }; // what the satchel held going in
   for (const m of mine.party) if (!m.stats) m.stats = statsOf(m);
@@ -95,14 +97,15 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   /* ---------- small changes ---------- */
   function hurt(side, amount, info = {}) {
     const mon = active(side);
-    const amt = Math.min(side.vol.cling ? mon.hp - 1 : mon.hp, Math.max(0, Math.round(amount)));
+    const amt = Math.min(side.vol.cling || sworn(side) ? mon.hp - 1 : mon.hp, Math.max(0, Math.round(amount)));
     mon.hp -= amt;
     emit('damage', { side: side.id, amount: amt, hp: mon.hp, max: mon.stats.vigor, eff: info.eff ?? 1, crit: !!info.crit, source: info.source || 'move' });
+    if ((info.source || 'move') !== 'move' && mon.uid === side.oath?.uid) bond(side, OATH.fill.hurt * amt / mon.stats.vigor);
     return amt;
   }
   // Halcyr's extra vigor does not count towards what a status or the weather takes, and only partly towards a foe's trait: bells carry
   function chip(side, frac, source) {
-    const mon = active(side), big = mon.hpScale || 1;
+    const mon = active(side), big = mon.hpScale || 1; if (sworn(side)) return 0;
     return hurt(side, bossSafe(side, Math.max(1, mon.stats.vigor * frac / (source === 'trait' ? Math.sqrt(big) : big))), { source });
   }
   /** Where the first part of a boss battle ends: half its vigor, or the very last of it for one that stands up a second time. */
@@ -143,7 +146,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     say(text || fill(STATUS[was].off, side));
   }
   /** Nobody else can push this one down. */
-  const firm = (side) => { if (hasTrait(active(side), 'holdfast')) traitActs(side); else if (charmN(side, 'magnetsole')) say(`${nameAt(side)}'s Magnet Sole holds. It stands where it stands.`); else return false; return true; };
+  const firm = (side) => { if (sworn(side)) say(`Nothing can push ${nameAt(side)} back now.`); else if (hasTrait(active(side), 'holdfast')) traitActs(side); else if (charmN(side, 'magnetsole')) say(`${nameAt(side)}'s Magnet Sole holds. It stands where it stands.`); else return false; return true; };
   function shift(side, changes, fromFoe = false) {
     const mon = active(side), rose = [], fell = [];
     if (mon.hp <= 0) return;
@@ -193,6 +196,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   const slack = (side) => untie(side, `The string round ${nameAt(side)} falls slack.`);
   /** by: the move that does the holding, if it was not string. */
   function tie(side, turns, by) {
+    if (sworn(side)) { say(`It has no hold on ${nameAt(side)}.`); return; }
     if (charmN(side, 'kitestring')) { say(!by ? `The knot slips off ${nameAt(side)}.` : HOLDS[by].slips?.(nameAt(side)) || `${nameAt(side)}'s Kite String holds it up out of the ${HOLDS[by].stuff}.`); return; }
     if (!side.vol.snare) emit('snare', { side: side.id, on: true, ...(by && { by }) });
     side.vol.snare = { turns, ...(by && { by }) };
@@ -200,10 +204,31 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   }
   /** Ink in the eyes, soot off the moon, or dust off a moth. */
   function ink(side, turns, grime = 'ink') {
-    if (!up(side)) return;
+    if (!up(side) || sworn(side)) return;
     const was = side.vol.inked; side.vol.inked = Math.max(was || 0, turns);
     if (!was) { side.vol.grime = grime; emit('ink', { side: side.id, on: true, ...(grime === 'dust' && { dust: true }) }); say(`There is ${side.vol.grime} in ${nameAt(side)}'s eyes. It will miss more often.`); }
   }
+
+  /* ---------- the oath ---------- */
+  /** The bond: it fills for as long as the one you began with is there to feel it. */
+  function bond(side, more) {
+    const o = side.oath, mon = o && side.party.find((m) => m.uid === o.uid); if (!mon || o.used || o.fill >= 1 || more <= 0 || mon.hp <= 0) return;
+    o.fill = Math.min(1, o.fill + more); emit('bond', { side: side.id, fill: o.fill }); if (o.fill >= 1) say(`You can feel ${displayName(mon)}'s heart, right through the ground. The oath is ready.`);
+  }
+  /** Whatever anybody has done to it falls off. */
+  function shakeOff(side) {
+    const v = side.vol, mon = active(side); if (mon.status) { mon.status = null; mon.statusTurns = 0; emit('status', { side: side.id, status: null }); } untie(side);
+    if (v.inked) { v.inked = 0; emit('ink', { side: side.id, on: false }); } if (v.sewn) { v.sewn = 0; emit('sewn', { side: side.id, on: false }); } if (v.yawn) { v.yawn = 0; emit('yawn', { side: side.id, on: false }); } if (v.only) { v.only = null; emit('signed', { side: side.id, on: false }); } v.signing = v.shut = false; v.lock = null;
+    for (const [stat, n] of Object.entries(side.stages)) if (n < 0) { side.stages[stat] = 0; emit('stage', { side: side.id, stat, delta: -n }); }
+  }
+  /** It does not cost a turn. It is one. */
+  function keepOath(side) {
+    const o = side.oath, mon = active(side); o.used = true; o.turns = OATH.turns; o.strike = true; side.vol.charging = null; say(`You say it again, out loud: ${o.vow}`); emit('oath', { side: side.id, on: true, omen: mon.id, vow: o.vow }); shakeOff(side);
+    say(`${nameAt(side)} never forgot. It is Oathlit!`); mend(side, mon.stats.vigor * OATH.mend);
+  }
+  function endOath(side, quiet) { const o = side.oath; if (!o?.turns) return; o.turns = 0; o.strike = false; emit('oath', { side: side.id, on: false }); if (!quiet && up(side)) say(`The light goes back into the words. ${cap(nameAt(side))} is itself again.`); }
+  /** The move in a slot, or 'oath': the one that it only has while the light lasts. */
+  const slotOf = (side, slot) => (slot === 'oath' ? (side.oath?.strike && sworn(side) ? { id: OATH.strike[active(side).id], uses: 1 } : undefined) : active(side).moves[slot]);
 
   /* ---------- coming and going ---------- */
   function sendOut(side, index) {
@@ -233,7 +258,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   }
   function swap(side, index) { stepBack(side); sendOut(side, index); }
   function stepBack(side) {
-    endTelling(side, false);
+    endTelling(side, false); endOath(side, true);
     untie(side); slack(other(side));
     say(side.id === 'mine' ? `${nameAt(side)}, step back.` : `${side.name || 'The far side'} calls ${displayName(active(side))} back.`);
     leaveKnot(side);
@@ -248,7 +273,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     side.vol.down = true;
     mon.status = null; mon.statusTurns = 0;
     if (side.telling) endTelling(side, false);
-    untie(side);
+    endOath(side, true); untie(side); bond(side, OATH.fill.fall);
     emit('faint', { side: side.id });
     say(great(mon) ? fill(great(mon).fall, side) : `${nameAt(side)} falls.`);
     leaveKnot(side);
@@ -294,7 +319,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   /* ---------- moves ---------- */
   function canAct(side, moveId) {
     const mon = active(side), st = STATUS[mon.status];
-    if (!st) return true;
+    if (!st || sworn(side)) return true;
     if (mon.status === 'drowse' || mon.status === 'vitrify') {
       if (MOVES[moveId]?.effects.cureSelf?.includes(mon.status)) return true;
       const free = mon.statusTurns <= 0 || (st.thaw && chance(st.thaw));
@@ -319,8 +344,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
 
   function useMove(side, slotIndex) {
     const foeSide = other(side), mon = active(side), it = active(foeSide);
-    const desperate = !usableSlots(side).length;
-    const entry = mon.moves[slotIndex], moveId = desperate ? 'ram' : entry.id;
+    const oath = slotIndex === 'oath', desperate = !oath && !usableSlots(side).length;
+    const entry = slotOf(side, slotIndex), moveId = desperate ? 'ram' : entry.id;
     const charging = side.vol.charging;
     if (!charging && !canAct(side, moveId)) return;
     if (!charging && !desperate && side.vol.sewn && MOVES[moveId].cls === 's') { say(`${nameAt(side)} opens its mouth, and the thread holds.`); return; } // it was sewn up while it was making up its mind
@@ -338,8 +363,8 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       side.vol.charging = null;
       if (bossOf(side)) side.boss.sinceFall = 0;
       if (charging.broken) mv.halved = true;
-    } else if (!desperate) entry.uses--;
-    side.vol.last = moveId;
+    } else if (oath) side.oath.strike = false; else if (!desperate) entry.uses--;
+    if (!oath) side.vol.last = moveId;
 
     if (desperate) say(`${nameAt(side)} has nothing left, and throws itself forward!`);
     else if (mv.legend) {
@@ -414,6 +439,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
 
     const bells = mv.effects.peal ? peal(mv.effects.peal) : null, want = bells ? bells.length : mv.effects.hits ? between(...mv.effects.hits) : 1, blows = [], bubble = foeSide.vol.bubble, fake = !bubble && fooled(foeSide), wall = walled(foeSide, mv), wax = !bubble && sealed(foeSide), first = firstBlow(foeSide, mv);
     { const most = foeSide.id === 'mine' && (kind === 'boss' ? GREAT_BLOW : ONE_BLOW)[difficulty], keep = most ? it.hp - Math.ceil(max * most * plainly(eff)) : 0; if (keep > floor) { floor = keep; floorBy = 'mercy'; } }
+    if (sworn(foeSide) && floor < 1) { floor = 1; floorBy = 'oath'; }
     let hp = it.hp, blocked = 0, floored = false;
     if (bubble && want < 2) { emit('move', { ...base, hits: 0 }); burst(foeSide); return; }
     for (let i = bubble ? 1 : 0; i < want && hp > 0 && !floored; i++) {
@@ -451,6 +477,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (!far && hasTrait(mon, 'toomanyteeth') && (it.hp + dealt) / max < traitN(mon).at) traitOnce(side); // nobody smiles who has already left
     if (floored && floorBy === 'wick') { once(foeSide, 'lastwick'); say(`${nameAt(foeSide)}'s Last Wick gutters, and does not go out.`); }
     if (floored && floorBy === 'cling') say(`${cap(nameAt(foeSide))} holds on. Nothing can make it fall just now.`);
+    if (floored && floorBy === 'oath') say(`${cap(nameAt(foeSide))} gave its word. It does not fall.`);
     if (floored && floorBy === 'yet') { once(foeSide, 'notjustyet'); traitActs(foeSide); }
     if (shield && blocked >= 1) {
       say(far ? `${nameAt(foeSide)}'s mirror turns some of it aside.` : `${nameAt(foeSide)}'s mirror throws some of it back!`);
@@ -498,6 +525,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     if (mv.effects.hazard && !foeSide.hazard && bench(foeSide).length) lay(foeSide, mv.effects.hazard);
     if (mv.effects.steal && chance(mv.effects.steal)) lift(side, foeSide);
     if (mv.effects.sweep && side.hazard) { say(fill(HAZARDS[side.hazard].off, side)); side.hazard = null; emit('hazard', { side: side.id, id: null }); }
+    if (dealt) { bond(foeSide, active(foeSide).uid === foeSide.oath?.uid ? OATH.fill.hurt * dealt / max : 0); if (!far && mon.uid === side.oath?.uid) bond(side, OATH.fill.blow * (eff > 1 ? 2 : 1)); }
     struck(foeSide, side, mv, eff);
     if (floored && floorBy === 'phase') secondWind(foeSide);
   }
@@ -777,7 +805,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   /* ---------- the end ---------- */
   function finish(res) {
     if (result) return;
-    result = res;
+    result = res; endOath(state.mine, true);
     let salt = 0;
     const last = active(state.foe);
     if (res === 'win') {
@@ -842,7 +870,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     const movers = plan.filter(([, a]) => a.type === 'move');
     movers.sort((x, y) => quickness(y[0]) - quickness(x[0]));
     for (const [side, a] of movers) if (a.telling && !side.tellingUsed && side.tellings.includes(a.telling) && up(side)) tell(side, a.telling);
-    const order = movers.map(([side, a]) => ({ side, a, pr: usableSlots(side).length || side.vol.charging ? liveMove(side, active(side).moves[a.slot].id).priority + (charmN(side, 'oddskate') && !side.vol.moved ? ITEMS.oddskate.n.first : 0) + (side.vol.lead ? 1 : 0) + (MOVES[active(side).moves[a.slot].id].cls === 's' && charmN(side, 'unusedwhistle')?.first || 0) : 0, q: quickness(side), r: rng() }));
+    const order = movers.map(([side, a]) => ({ side, a, pr: a.slot === 'oath' || usableSlots(side).length || side.vol.charging ? liveMove(side, slotOf(side, a.slot).id).priority + (sworn(side) ? 99 : 0) + (charmN(side, 'oddskate') && !side.vol.moved ? ITEMS.oddskate.n.first : 0) + (side.vol.lead ? 1 : 0) + (MOVES[slotOf(side, a.slot).id].cls === 's' && charmN(side, 'unusedwhistle')?.first || 0) : 0, q: quickness(side), r: rng() }));
     order.sort((x, y) => y.pr - x.pr || y.q - x.q || y.r - x.r);
     for (const { side, a } of order) {
       if (!up(side) || !up(other(side)) || result) continue;
@@ -909,6 +937,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       if (v.lock && --v.lock.turns <= 0) { say(`${nameAt(side)} remembers ${MOVES[v.lock.id].name}.`); v.lock = null; }
       v.shielded = !!v.shield; v.shield = null; v.justCame = false;
       if (side.telling && --side.telling.turns <= 0) endTelling(side, true);
+      if (sworn(side)) { shakeOff(side); if (--side.oath.turns <= 0) { side.oath.turns = 1; endOath(side); } } else if (side.oath && mon.uid === side.oath.uid) bond(side, OATH.fill.turn);
       if (bossOf(side)) { side.boss.sinceFall++; side.boss.sincePhase++; }
     }
     waves();
@@ -948,9 +977,10 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
       return null;
     }
     if (state.mustSwitch) return 'Somebody has to step forward first.';
+    if (a.type === 'oath') { const o = side.oath; return !o || mon.uid !== o.uid ? 'You have not known this one long enough.' : o.used ? 'That much light only comes once a battle.' : o.fill < 1 ? 'The bond is not full yet.' : null; }
     if (a.type === 'move') {
-      const s = mon.moves[a.slot], ok = usableSlots(side);
-      if (!s) return 'There is no such move.';
+      const s = slotOf(side, a.slot), ok = usableSlots(side);
+      if (!s) return 'There is no such move.'; if (a.slot === 'oath') return null;
       if (ok.length && !ok.includes(a.slot)) return s.uses <= 0 ? `${MOVES[s.id].name} has no uses left.` : side.vol.lock?.id === s.id ? `${displayName(mon)} cannot remember ${MOVES[s.id].name}.` : side.vol.sewn && MOVES[s.id].cls === 's' ? `${displayName(mon)} is sewn shut. It can only attack.` : MOVES[s.id].effects.spare && side.vol.spare ? 'There are no parts left. It only works once each time it comes out.' : side.vol.only && s.id !== side.vol.only.id ? `${displayName(mon)} has signed for ${MOVES[side.vol.only.id].name}. This turn it can do nothing else.` : MOVES[s.id].effects.rewind ? 'The page is worn through. It only works once a battle.' : SENT[side.wave?.mv.id]?.wait || 'Not now.';
       if (a.telling && side.tellingUsed) return 'A legend can only be told once a battle.';
       if (a.telling && !side.tellings.includes(a.telling)) return 'You do not know that version of the story.';
@@ -980,13 +1010,14 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
     list.chime = of('chime').length > 0;
     list.flee = of('flee').length > 0;
     list.tellings = result || state.mustSwitch || side.tellingUsed ? [] : [...side.tellings];
+    list.oath = !result && side.oath && !state.mustSwitch && active(side).uid === side.oath.uid && (!side.oath.used || side.oath.turns) ? { fill: side.oath.fill, ready: !problem({ type: 'oath' }), turns: side.oath.turns, strike: side.oath.strike } : null;
     list.mustSwitch = state.mustSwitch;
     return list;
   }
 
   /** What a move button should show: {move, aspect, eff, min, max, acc, usable, why, legend}. Damage is in vigor. */
   function preview(slot, telling = null) {
-    const s = active(state.mine).moves[slot];
+    const s = slotOf(state.mine, slot);
     if (!s) return null;
     const e = estimate(state, state.mine, state.foe, s.id, telling), one = e.mv.cls === 's' ? 0 : hitDamage(state, state.mine, state.foe, e.mv, { telling }).dmg;
     const [lo, hi] = e.mv.effects.hits || [1, 1], why = problem({ type: 'move', slot }), n = (k) => reckoned(state.foe, e.mv, k);
@@ -1022,6 +1053,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
         replace();
         return;
       }
+      if (action.type === 'oath') { keepOath(state.mine); return; }
       const act = action.type === 'item' ? { ...action, index: action.index ?? state.mine.active } : action;
       runTurn(act, foePlan());
     }),

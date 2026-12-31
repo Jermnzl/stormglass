@@ -1,13 +1,15 @@
 // An omen that reached its level in a battle you lost, or ran from, never got the chance to change shape there. It does so here instead:
-// out walking, the first quiet moment that it is on its feet.
+// out walking, the first quiet moment that it is on its feet. And once in a journey, after the Ringwood (chapter six), the one you began with, grown, keeps its promise: from then on it can do that in battle.
 import * as THREE from 'three';
 import { OMENS, canEvolve, displayName, evolveMon, lookOf } from '../data/omens.js';
-import { MOVES } from '../data/moves.js';
+import { MOVES, firstOf } from '../data/moves.js';
 import { floorAt } from './ground.js';
 
 export function createGrow(G, { bodies, loadOmens }) {
   let body = null, made = null; const eye = new THREE.Vector3(), at = new THREE.Vector3(), try_ = new THREE.Vector3();
   const ready = () => G.state.party.find((m) => m.hp > 0 && canEvolve(m)) || null;
+  /** The promise is due: { mon, full, vow }, or null. */
+  const due = () => { if (!G.state.flags?.fwilda || G.state.flags.oathlit) return null; const f = firstOf(G.state); return f && f.mon.id === f.full && f.mon.hp > 0 && G.state.party.includes(f.mon) ? f : null; };
   const lines = async (...text) => { for (const t of text) await G.ui.dialogue.say({ who: null, name: '', text: t }); G.ui.dialogue.close(); };
   /** Open, level ground a few steps off, ahead of you if there is any. */
   function find(r) {
@@ -37,13 +39,24 @@ export function createGrow(G, { bodies, loadOmens }) {
     await lines(`${name} has become ${mon.name ? 'a ' + kind : kind}!`, ...done.learned.map((x) => (x.replaced ? `${now} learns ${MOVES[x.move].name}, and sets ${MOVES[x.replaced].name} aside.` : x.slot < 0 ? `${now} learns ${MOVES[x.move].name}. It is written in the Ledger for later.` : `${now} learns ${MOVES[x.move].name}!`)));
     await G.vfx.depart(body);
   }
+  async function promise({ mon, full, vow }) {
+    const name = displayName(mon), [{ oathlit, OATHLIT }] = await Promise.all([import('../creatures/oathlit.js'), loadOmens([full])]), h = OMENS[full].height; find(Math.min(1.5, 0.45 + h * 0.4)); const s = lens(h), yaw = Math.atan2(s.from.x - at.x, s.from.z - at.z) - 0.35; G.player.face(at);
+    body = stand(lookOf(mon), yaw); const o = oathlit(body, { vow, quality: G.quality }); try {
+      body.play('appear'); G.audio.cry(full); await G.cutscene({ ...s, secs: 0.7, exact: true });
+      await lines(`${name} has stopped. It’s looking at you, and it won’t walk on.`, 'On your very first day, in Oda’s yard, you made this omen a promise.', `You’ve never said it again, out loud. You say it now: ${vow}`);
+      G.playerAnim?.('command'); G.audio.sfx('evolve'); await G.vfx.oath(body, (k) => { o.set(k); if (k === 1) body.play('happy'); }); G.playerAnim?.('idle');
+      await lines('The words light up. They were never gone. They go round it, and round it, and they don’t stop.', `${name} is OATHLIT. It was only waiting to be asked.`);
+      for (let k = 20; k >= 0; k--) { o.set(k / 20); await G.ui.wait(0.035); } G.audio.sfx('chime_seal', { vol: 0.5 });
+      await lines('And then it’s just itself again. That much light doesn’t last.', `When ${name} fights, the bond between you fills up. It fills faster when things go badly.`, 'When it’s full, press Oath. It’s your turn, no matter what, and for three turns hardly anything can hurt it.', 'It only works once in a battle. So choose your moment.');
+    } finally { o.off(); } G.state.flags.oathlit = true; G.ui.toast(`${name} can keep the oath now`, { icon: 'star' }); await G.vfx.depart(body);
+  }
   return {
-    ready, update(dt) { body?.update(dt); },
+    ready: () => ready() || due(), update(dt) { body?.update(dt); },
     /** Everybody who is due. Call with nothing else going on. */
     async run() {
       G.busy = true; G.ui.hud.prompt(null); G.ui.hud.show(false); G.ui.touch?.show?.(false);
-      try { for (let m = ready(), n = 0; m && n < 6; m = ready(), n++) await change(m); }
-      catch (e) { console.error('growing', e); for (let m = ready(); m; m = ready()) evolveMon(m); }
+      try { for (let m = ready(), n = 0; m && n < 6; m = ready(), n++) await change(m); const f = due(); if (f) await promise(f); }
+      catch (e) { console.error('growing', e); for (let m = ready(); m; m = ready()) evolveMon(m); if (due()) G.state.flags.oathlit = true; }
       finally { leave(); G.ui.dialogue.close(); await G.cutscene(null); G.ui.hud.show(true); G.ui.touch?.show?.(true); G.ui.hud.setParty(G.state.party); G.busy = false; G.save(); }
     },
   };

@@ -57,6 +57,8 @@ export function createBattleScene(G) {
     ringing: () => ({ off: .32, pitch: .05, fov: 42, min: 1.6, push: .015, who: (d) => { const w = pane.w, h = pane.h, s = ringSpot(w, h), F = d.free; if (w < h * .95) { F.y1 = 1 - 2 * (s.y + s.r * 1.06) / h; F.y0 = -1 + 2 * Math.max(110, h * .215) / h; } else { F.x0 = 2 * (s.x + s.r * 1.12) / w - 1; F.x1 = .9; } d.hold('foe', 1.04, 1.1); } }),
     meet: (s) => ({ off: s === 'foe' ? .3 : PI - .4, pitch: .08, fov: 36, min: 1.5, orbit: .08, who: (d) => d.hold(s, 1.35, 1.3) }),
     person: (h) => ({ off: .28, pitch: .03, fov: 32, min: 1.6, push: .05, who: (d) => { const p = h.root.position; for (const [x, y] of [[-.55, .75], [.55, .75], [-.55, 1.95], [.55, 1.95]]) d.add(p.x + x, p.y + y, p.z); } }),
+    // won: you and your omen side by side, from the front and a little below, with room over your head for a leap
+    glory: () => ({ off: PI - .3, pitch: -.03, fov: 38, min: 2, ui: 'clear', orbit: .16, push: .02, who: (d) => { const F = d.free, m = model.mine?.root.visible && model.mine, q = spots.mine, p = heroHuman?.root.position; F.y0 = -.84; F.y1 = .9; if (m) { d.held.mine = true; for (const x of [-m.radius, m.radius]) for (const y of [0, m.height]) d.add(q.x + x * Math.cos(cam.axis), q.y + y, q.z - x * Math.sin(cam.axis)); } if (p) for (const [x, y] of [[-.5, .02], [.5, .02], [-.5, 2.3], [.5, 2.3]]) d.add(p.x + x * Math.cos(cam.axis), p.y + y, p.z - x * Math.sin(cam.axis)); } }),
   };
   let took = null; const shoot = (name, who, extra) => { took = [name, who, extra]; cam.play({ name, ...SHOT[name](who), ...extra }); };
   /** The phone was turned over in the middle of a picture: take it again for the new shape. */
@@ -137,8 +139,19 @@ export function createBattleScene(G) {
     async chime(e) { const m = model.foe; if (!m) return; try { heroHuman?.play?.('ring'); } catch { /* no such clip */ } shoot('chime'); sfx('chime_throw'); rung.n = 0; rung.kind = e.chime; G.vfx.status(m, null); await G.vfx.chime(spots.foe, e.rings, e.caught, m, { kind: e.chime, aspect: aspectOf(m.id) }); if (e.caught) { m.root.visible = false; try { heroHuman?.play?.('cheer'); } catch { /* same */ } } else { m.play('happy'); G.vfx.status(m, view.foe?.status || null); } ui().chimeResult?.(e.rings, e.caught); await wait(.2); },
     async xp(e) { const v = view.mine; if (!v || e.index !== v.index) return; if (e.progress !== undefined) { if (e.level) await ui().xp?.(1); if (e.level) { v.level = e.level; v.hp = e.hp ?? v.hp; v.max = e.max ?? v.max; v.xp = e.progress; ui().refresh('mine', v); const m = model.mine; if (m) { shoot('self', 'mine'); m.play('happy'); G.vfx.burst(chest(m), aspectOf(m.id)); G.vfx.shift(m, true, 0x7ff0dc); } sfx('level'); await wait(.35); } await ui().xp?.(e.progress); v.xp = e.progress; } },
     async evolve(e) { await ui().message(null); const rare = b.state.mine.party[e.index]?.rare; let m = model.mine; if (!m || m.id !== e.from || !m.root.visible) m = put('mine', e.from, rare); G.vfx.status(m, null); m.setTelling(null); acting = { side: 'mine', shot: 'hero', heavy: true }; shoot('hero', 'mine', { orbit: -.22 }); sfx('evolve'); cry(e.from); await G.vfx.evolve(m, () => { const n = put('mine', e.to, rare); n.play('appear'); cry(e.to); }); acting = null; const live = b.state.mine.party[e.index]; if (view.mine) Object.assign(view.mine, { id: e.to, index: e.index }); if (live) ui().refresh('mine', live); model.mine?.play('happy'); await wait(.9); },
-    async end(e) { if (e.result === 'win' || e.result === 'caught') { const m = model.mine; if (m?.root.visible) { shoot('self', 'mine'); m.play('happy'); } try { heroHuman?.play?.('cheer'); foeHuman?.play?.('defeat'); } catch { /* same */ } await wait(1); } else await wait(.5); },
+    async end(e) { if (e.result === 'win' || e.result === 'caught') await triumph(e.result === 'win'); else await wait(.5); },
   };
+  /** Won. Whoever lost first, on one knee; then the two of you, side by side and turned to the lens: you leap, you land, you hold it. Nothing is cut off half way: run() goes dark before anybody is put back. */
+  async function triumph(beaten) {
+    if (tucked && tucked === model.mine) { tucked.root.visible = true; tucked = null; } const m = model.mine?.root.visible ? model.mine : null, h = heroHuman; await ui().message(null); ui().plate?.('mine', false); ui().plate?.('foe', false); if (m) { G.vfx.status(m, null); G.vfx.aura(m, null); m.setTelling(null); }
+    if (beaten && foeHuman) { shoot('person', foeHuman, { ui: 'clear', min: 1.4, who: (d) => { const o = foeHuman.root.position; d.free.y0 = -.84; d.free.y1 = .88; for (const x of [-.55, .55]) for (const y of [.02, 1.7]) d.add(o.x + x, o.y + y, o.z); } }); foeHuman.play('defeat'); await wait(1.25); }
+    if (!h) { if (m) { shoot('self', 'mine'); m.play('happy'); } return wait(1.2); }
+    const q = spots.mine, r = m ? Math.max(m.radius, (m._span?.x || 0) * .9) : 0, p = h.root.position, was = p.clone(), rx = -dirv.z, rz = dirv.x; let ok = !m;
+    if (m) for (const [side, fwd] of [[-1, .35], [1, .35], [-1, .9], [1, .9], [-1, 1.4], [1, 1.4], [-.7, 1.7], [.7, 1.7], [-1, -.3], [1, -.3]]) { const x = q.x + rx * (r + .62) * side + dirv.x * r * fwd, z = q.z + rz * (r + .62) * side + dirv.z * r * fwd; if (room(x, z, q.y)) { p.set(x, standAt(x, z, q.y), z); ok = true; break; } }
+    if (!ok) p.copy(was); shoot(ok ? 'glory' : 'self', 'mine'); tuck(); const to = (o) => Math.atan2(cam.pos.x - o.x, cam.pos.z - o.z);
+    h.root.rotation.y = to(p); h.play('victory'); if (m) { m.root.rotation.y = cam.axis + wrap(to(q) - cam.axis) * .7; m.play('happy').then?.(() => { if (model.mine === m && api.active) m.play('happy'); }); await wait(.55); G.vfx.burst(chest(m), aspectOf(m.id)); }
+    await wait(foeHuman ? 1.95 : 1.55);
+  }
   async function play(events) { for (let i = 0; i < events.length; i++) { const e = events[i]; try { const to = await EV[e.t]?.(e, events[i + 1], events, i); if (e.t === 'move' && to > i) i = to; } catch (err) { console.error('battle event', e.t, err); acting = null; } } }
 
   // ---------------------------------------------------------------- the battle
@@ -153,19 +166,19 @@ export function createBattleScene(G) {
         if (b.state.mustSwitch) { shoot('command'); await ui().message(null); const index = await ui().chooseSwitch(b.state.mine.party, true, b.state.mine.active); if (index != null) await play(b.choose({ type: 'switch', index })); continue; }
         await ui().message(null); const pick = ui().commands(b); shoot('command'); model.mine?.play('idle'); let a = await pick; if (!a) continue; if (a.type === 'chime' && a.quality == null) { shoot('ringing'); a = { ...a, quality: await ui().chimeGame(setup.difficulty, a.id) }; } fast = G.state?.settings?.battleSpeed || 1; G.vfx.speed = fast; await play(b.choose(a));
       }
-      result = b.result; await ui().message(null);
+      result = b.result; await ui().message(null); await G.ui.fade?.(1, .35);
     } catch (err) { console.error('battle scene', err); result = b.result || 'fled'; } finally { leave(); }
     return result;
   }
-  function leave() { ui().close(); lift('mine'); lift('foe'); G.vfx.onCue(null); G.vfx.clear(); G.vfx.speed = 1; for (const [h, p, ry, vis, parent] of back.humans) { h.root.position.copy(p); h.root.rotation.y = ry; h.root.visible = vis; if (!parent) h.root.removeFromParent(); try { h.play('idle'); } catch { /* same */ } } G.camera.fov = back.fov; G.camera.updateProjectionMatrix(); cam.shot = null; acting = null; timers.length = 0; api.active = false; }
+  function leave() { ui().close(); lift('mine'); lift('foe'); G.vfx.onCue(null); G.vfx.clear(); G.vfx.speed = 1; for (const [h, p, ry, vis, parent] of back.humans) { h.root.position.copy(p); h.root.rotation.y = ry; h.root.visible = vis; if (!parent) h.root.removeFromParent(); try { h.play('idle'); for (let i = 0; i < 10; i++) h.update(.05); /* arms down before the light is back */ } catch { /* same */ } } G.camera.fov = back.fov; G.camera.updateProjectionMatrix(); cam.shot = null; acting = null; timers.length = 0; api.active = false; }
   /** The two people step out of the picture while the lens is right behind one of them: the back of a head never hides an omen. */
-  let tucked = null; const SOLO = new Set(['meet', 'self', 'hero', 'faint', 'cast']);
+  let tucked = null; const SOLO = new Set(['meet', 'self', 'hero', 'faint', 'cast', 'glory']);
   /** While the picture is about one omen, the other one is not in it if it would stand between them and the lens: no top of a head along the lower edge. */
   function tuck() {
     if (tucked && !cam.held.mine && !cam.held.foe) return; /* it has gone and the next is on its way: the picture is still about them */ const one = cam.held.mine !== cam.held.foe && SOLO.has(cam.shot?.name), s = one ? model[cam.held.mine ? 'mine' : 'foe'] : null, o = one ? model[cam.held.mine ? 'foe' : 'mine'] : null, e = G.camera.matrixWorld.elements, deep = (m) => (G.camera.position.x - m.root.position.x) * e[8] + (G.camera.position.y - m.root.position.y - m.height / 2) * e[9] + (G.camera.position.z - m.root.position.z) * e[10], hide = s && o && deep(o) < deep(s) - s.radius ? o : null;
     if (tucked && tucked !== hide) { if (tucked === model.mine || tucked === model.foe) tucked.root.visible = true; tucked = null; } if (hide && hide.root.visible) { hide.root.visible = false; tucked = hide; }
   }
-  function aside() { const c = G.camera, e = c.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1; for (const h of [heroHuman, foeHuman]) { if (!h) continue; const p = h.root.position, dx = p.x - c.position.x, dz = p.z - c.position.z, l = Math.hypot(dx, dz); h.root.visible = cam.shot?.name === 'person' || cam.shot?.name === 'wide' || l > (h.root.visible ? 2.7 : 3) || -(dx * e[8] + dz * e[10]) / fl < -.3; } }
+  function aside() { const c = G.camera, e = c.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1; for (const h of [heroHuman, foeHuman]) { if (!h) continue; const p = h.root.position, dx = p.x - c.position.x, dz = p.z - c.position.z, l = Math.hypot(dx, dz); h.root.visible = cam.shot?.name === 'person' || (cam.shot?.name === 'glory' && h === heroHuman) || cam.shot?.name === 'wide' || l > (h.root.visible ? 2.7 : 3) || -(dx * e[8] + dz * e[10]) / fl < -.3; } }
   function update(dt) {
     if (!api.active) return; const d = G.vfx.dt, t = dt * fast; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= t) <= 0) { const q = timers[i]; timers.splice(i, 1); q.ok(); }
     model.mine?.update(d); model.foe?.update(d); lean(model.mine, d); lean(model.foe, d); heroHuman?.update(t); foeHuman?.update(t); cam.update(dt); aside(); tuck(); G.vfx.applyShake(G.camera);

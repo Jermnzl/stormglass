@@ -58,7 +58,7 @@ export function createTeller(G, book) {
   const list = (k) => (here()[k] ||= []);
   const ui = () => G.ui;
   const turns = {};                       // which line of small talk each person is on
-  let busy = false, armed = null, lastVisible = 0, rev = 0, stale = 0, next = null, leaving = false;
+  let busy = false, /** The lens is the story's: from the start of a scene until it is handed back. */ rolling = false, armed = null, lastVisible = 0, rev = 0, stale = 0, next = null, leaving = false;
 
   /* ---------------------------------------------------------------- flags and conditions */
   const flag = (id, on) => {
@@ -127,9 +127,9 @@ export function createTeller(G, book) {
   const hush = () => ui().dialogue.close?.();
   const scene = async (fn) => {
     if (busy) return false;
-    busy = true; G.bus.emit('story:scene', { on: true }); ui().hud?.prompt?.(null);
+    busy = rolling = true; G.bus.emit('story:scene', { on: true }); ui().hud?.prompt?.(null);
     try { await fn(); } finally {
-      rested(); await hush(); await book.offstage?.(); await G.cutscene?.(null);
+      rested(); await hush(); rolling = false; shots++; await book.offstage?.(); await G.cutscene?.(null);
       busy = false; G.bus.emit('story:scene', { on: false }); if (!leaving) refresh();
     }
     if (next) { const go = next; next = null; await go(); }
@@ -140,8 +140,10 @@ export function createTeller(G, book) {
   /** Leave for another region as soon as this scene is over. The boat takes this whole story away with it. */
   const sail = (region) => { leaving = true; after(async () => { await G.travel?.(region); leaving = false; }); };
   let held = [], shots = 0; const hold = (...ids) => { held = ids; return true; }, holds = (id) => held.includes(id) || !!framed && [framed[0], ...framed[1]].some((q) => { const p = entities.find((e) => e.id === id && e.kind === 'npc' && e.visible())?.pos; return q && p && Math.hypot(q.x - p.x, q.z - p.z) < 0.6; });      // whom a picture of a chapter's own making already shows
+  /** The other way round (more than 100 degrees) is a cut as well: swept there in a second, it shows the ground, the backs of coats, and makes you dizzy. */
+  const about = (look, from) => { const e = G.camera?.matrixWorld?.elements, x = look.x - from.x, z = look.z - from.z; return !!e && -e[8] * x - e[10] * z < -0.17 * Math.hypot(e[8], e[10]) * Math.hypot(x, z); };
   /** From one room into another the lens never slides: it would go through the wall. */
-  const shot = (look, from, secs = 1.2, exact = false) => { framed = null; held = []; shots++; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs: G.world?.apart?.(G.camera?.position, v3(from)) ? 0 : secs, exact }) : null; };
+  const shot = (look, from, secs = 1.2, exact = false) => { if (!rolling) return null; /* the scene is over: a picture that was still following somebody does not take the lens away from you again */ framed = null; held = []; shots++; return look && from ? G.cutscene?.({ look: v3(look), from: v3(from), secs: G.world?.apart?.(G.camera?.position, v3(from)) || about(v3(look), v3(from)) ? 0 : secs, exact }) : null; };
   /** You and somebody in one picture (and whoever else is named), faces clear of the words; far apart, it shows only them. See framing.js. */
   const frame = createFraming(G); let framed = null;
   const two = (b, secs = 1.2, ...more) => { const s = frame(G.player?.pos, v3(b), more.map(v3)); if (!s) return null; const done = shot(s.look, s.from, secs, true); framed = [b, more]; return done; };
@@ -176,7 +178,7 @@ export function createTeller(G, book) {
   /* ---------------------------------------------------------------- battles */
   /** `at`: who you were talking to, so the two of you are framed again the moment the battle is over. */
   const battle = async (id, at) => {
-    await hush(); await G.cutscene?.(null);
+    await hush(); shots++; await G.cutscene?.(null);
     const r = G.startBattle ? await G.startBattle(id) : 'win';
     if (r === 'win') (G.state.beaten ||= {})[id] = true;
     if (at) two(at, 0);

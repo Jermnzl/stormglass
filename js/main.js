@@ -212,7 +212,7 @@ async function boot() {
     try {
       const run = battles.run({ setup, spot, foeHuman }); G.ui.fade(0, 0.45); result = await run;
     } finally { inBattle = false; props.stage(false); }
-    await G.ui.fade(1, 0.35); player.place(back, yaw); carryOn(); cam.snap(player);
+    await G.ui.fade(1, 0.05); /* it already is: the scene goes dark before it puts anybody back */ player.place(back, yaw); carryOn(); cam.snap(player);
     const st = battles.last?.state; if (st?.caught) { const m = st.caught; if (m.hpScale) { const k = m.hp / m.stats.vigor; delete m.hpScale; delete m.ace; m.stats = data.statsOf(m); m.hp = Math.max(1, Math.round(m.stats.vigor * k)); } /* a legend is only that big until it is yours */ addMon(m); }
     if (st?.gain) G.state.salt += st.gain;
     for (const m of G.state.party) markCaught(m);

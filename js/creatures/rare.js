@@ -18,6 +18,7 @@ export const RARE = {
   limplet: [200, 1.3, 0, 0, 0], limpossible: [200, 1.3, 0, 0, 0], sprattle: [170, 1.8, .02, 0, .06], sprattalion: [170, 1.8, .02, 0, .06], clamour: [120, 1.2, 0, 0, 0], hansom: [75, 2, .06, .02, 0],
   chuffin: [180, 1.2, 0, 0, 0], funnelmar: [180, 1.2, 0, 0, 0], boltergeist: [240, 1.1, 0, 0, 0, 1], scraphantom: [240, 1.1, 0, 0, 0, 1], magnettle: [240, 1.1, 0, 0, 0], magnifig: [240, 1.1, 0, 0, 0],
   boarrow: [180, 1.2, .04, 0, 0], tuskpayer: [120, 1.4, .05, 0, 0], stampony: [240, 1.2, 0, 0, 0], stampede: [240, 1.2, 0, 0, 0], pigeonhole: [150, 1.3, 0, 0, 0], trunkcall: [150, 1.3, 0, 0, 0], cashmere: [220, 1.3, 0, 0, 0],
+  pumouse: [200, 1.4, 0, 0, 0], enormouse: [200, 1.4, 0, 0, 0], tantrumpet: [240, 1.1, .02, 0, 0], equaniphant: [240, 1.1, .02, 0, 0], applaudillo: [150, 1.2, 0, 0, 0], ovadillo: [150, 1.2, 0, 0, 0], marathorn: [170, 1.2, 0, 0, 0], confyeti: [120, 1.2, 0, 0, 0], roarsette: [200, 1.1, 0, 0, 0], geyserene: [160, 1.5, 0, 0, 0], smithereen: [120, 1.2, 0, .03, .03], scorecrow: [150, 1.3, 0, 0, 0], volcanoe: [180, 1.2, 0, 0, 0, 1],
 };
 const PLAIN = [150, 1, 0, 0, 0], made = new WeakMap(), { cbrt, max, min } = Math;
 

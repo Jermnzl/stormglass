@@ -216,7 +216,7 @@ export function usableSlots(side) {
   return signed?.length ? signed : list;
 }
 
-const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull', 'threeshort', 'neverbeenlate'];
+const GREAT = ['crownofrods', 'twelvepetals', 'threewicks', 'nobodysname', 'fastasleep', 'neverfull', 'threeshort', 'neverbeenlate', 'neverlost'];
 export function statusBlocked(state, side, id) {
   const mon = active(side);
   if (mon.hp <= 0) return 'gone';

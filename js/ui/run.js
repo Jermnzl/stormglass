@@ -6,7 +6,7 @@ import { h, clear, clamp, calm } from './dom.js';
 import { icon } from './icons.js';
 
 /** What each line of rings or gates is: against the clock or only counted, what is counted, whose time there is to beat. */
-const KINDS = { race: { timed: true, what: 'gates', faster: 'faster than Tully!' }, practice: { what: 'hoops' }, whook: { what: 'rings', round: true }, jory: { timed: true, what: 'rings', round: true, faster: 'faster than Jory!' }, hkite: { what: 'rings', round: true }, isk: { timed: true, what: 'rings', round: true, faster: 'faster than Isk!' },
+const KINDS = { klap: { timed: true, what: 'flags', faster: 'faster than the Starter!' }, race: { timed: true, what: 'gates', faster: 'faster than Tully!' }, practice: { what: 'hoops' }, whook: { what: 'rings', round: true }, jory: { timed: true, what: 'rings', round: true, faster: 'faster than Jory!' }, hkite: { what: 'rings', round: true }, isk: { timed: true, what: 'rings', round: true, faster: 'faster than Isk!' },
   rrink: { timed: true, what: 'lamps', round: true, faster: 'faster than Sunniva!' }, rrun: { timed: true, what: 'gates', faster: 'faster than Odd!' }, rflight: { what: 'of the hill', word: 'Hold on!', icon: 'sledge' },
   fswing: { timed: true, what: 'rings', round: true, faster: 'faster than Wilda!' }, fcaps: { timed: true, what: 'mushrooms', round: true, icon: 'cap', faster: 'and never a foot on the floor!' }, fseed: { what: 'rings', round: true, icon: 'maplekey' }, fclimb: { what: 'of the tree', word: 'Climb!', icon: 'vine', round: true },
   dline: { timed: true, what: 'rings', round: true, faster: 'faster than Pip!' }, dtables: { timed: true, what: 'rings', round: true, faster: 'and never a foot on the sand!' }, dchase: { what: 'of the way', word: 'Hold on!', icon: 'lamp' },

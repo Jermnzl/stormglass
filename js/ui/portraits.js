@@ -70,7 +70,7 @@ export function createPortraits(G) {
   };
   const mark = (svg) => h('span.mark', { svg });
   /** The hero comes in two looks, and so does whoever dresses for the desert. */
-  const faceKey = (who, look) => 'h:' + who + look, dressed = (who, look) => (who === 'hero' ? look : G.region?.looks?.[who] || 'A'), head = (who, look) => ({ key: faceKey(who, look), make: () => humans.makeHuman(who, { look, quality: 'med' }), frame: frameHead });
+  const faceKey = (who, look) => 'h:' + who + look, dressed = (who, look) => (who === 'hero' ? look : G.region?.looks?.[who] || G.story?.entities?.find?.((e) => (e.human || e.id) === who && e.look)?.look || 'A'), head = (who, look) => ({ key: faceKey(who, look), make: () => humans.makeHuman(who, { look, quality: 'med' }), frame: frameHead });
   return {
     /** A framed picture of an omen. unseen: solid ink silhouette. */
     omen(id, { unseen = false, cls = '' } = {}) {
@@ -85,7 +85,7 @@ export function createPortraits(G) {
     /** The same, to be tapped: then you hear it. key: how it looks (lookOf). */
     voiced(id, key = id) { return h('button.heard', { 'aria-label': 'Hear its voice', title: 'Hear its voice', onclick: () => G.audio?.cry?.(id) }, this.omen(key), h('span.ear', { svg: icon('voice') })); },
     person(who, { look = G.state?.look || 'A' } = {}) {
-      const c = CAST[who] || CAST.hero, [body, as] = c.as || [who, dressed(who, look)];
+      const c = CAST[who] || CAST.hero; if (c.omen) return this.omen(c.omen); const [body, as] = c.as || [who, dressed(who, look)];
       return fit(h('span.pic.person', { 'aria-hidden': true, style: { '--c': c.colour } }), head(body, as), mark(stamp(CAST[who] ? stampOf(who) : c.stamp, c.colour)));
     },
     /** Paint a model somebody else has built, while the loading screen is up. It is given back as it was. */

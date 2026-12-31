@@ -771,6 +771,96 @@ export const OMENS = {
     learnset: [[1, 'nip'], [1, 'scavenge'], [16, 'rivet'], [22, 'loopdive'], [28, 'featherfall'], [34, 'elevenyards'], [40, 'knockknock'], [46, 'longshadow'], [52, 'snuffout'], [57, 'ninth'], [62, 'loosescrew'], [66, 'clapshut'], [70, 'bigswing'], [75, 'payback'], [80, 'thornwaltz'], [85, 'spareparts'], [90, 'anvilfall']],
     entry: 'As big as a house, and never once came when she was called. So whenever she did come, in all those thousand years, you knew that she wanted to. There is nothing else like it, and there is nobody else like her.',
   },
+  pumouse: {
+    no: 126, name: 'Pumouse', aspects: ['gale', 'stone'], height: 0.6, catch: 0.32, trait: 'mostlyholes', evolve: { level: 74, to: 'enormouse' },
+    base: b(76, 88, 70, 56, 66, 96),
+    learnset: [[1, 'nip'], [1, 'sailcut'], [8, 'cairntoss'], [15, 'featherfall'], [22, 'rockslip'], [29, 'gustwheel'], [36, 'standingstone'], [43, 'loopdive'], [49, 'plinthfall'], [55, 'bigswing'], [61, 'floataway'], [67, 'softlanding']],
+    entry: 'It is made of pumice, and weighs about as much as a bun. When it breathes in too deeply it goes up, and that is what the pebble on its tail is for. Be careful with sneezing.',
+  },
+  enormouse: {
+    no: 127, name: 'Enormouse', aspects: ['gale', 'stone'], height: 2.5, catch: 0.09, trait: 'mostlyholes',
+    base: b(110, 112, 86, 60, 80, 98),
+    learnset: [[1, 'nip'], [1, 'sailcut'], [8, 'cairntoss'], [15, 'featherfall'], [22, 'rockslip'], [29, 'gustwheel'], [36, 'standingstone'], [43, 'loopdive'], [49, 'plinthfall'], [55, 'bigswing'], [61, 'floataway'], [67, 'softlanding'], [71, 'mothdust'], [74, 'knockknock'], [77, 'stiltstep'], [80, 'wholehillside'], [83, 'amberhour'], [86, 'cloudbreach'], [90, 'slowquake']],
+    entry: 'As tall as a house front, and still as light as a loaf. Four stones on ropes hold it down. Whenever somebody unties one for a joke, the whole of First Place spends the evening getting a mouse off the roof.',
+  },
+  tantrumpet: {
+    no: 128, name: 'Tantrumpet', aspects: ['echo', 'ember'], height: 0.9, catch: 0.32, trait: 'badloser', evolve: { level: 75, to: 'equaniphant' },
+    base: b(78, 62, 72, 100, 68, 56),
+    learnset: [[1, 'ram'], [1, 'aftersound'], [8, 'cindercough'], [15, 'toll'], [22, 'stoke'], [29, 'strayfire'], [36, 'squeezebox'], [43, 'grateslam'], [49, 'slagbreath'], [55, 'brassband'], [61, 'itwasout'], [67, 'bluejet']],
+    entry: 'A small elephant with a trumpet for a nose, which cannot lose. When it does, you hear it two valleys away. Afterwards it sits down with its back to you, and looks round now and then to see if you are looking.',
+  },
+  equaniphant: {
+    no: 129, name: 'Equaniphant', aspects: ['echo', 'ember'], height: 3.8, catch: 0.09, trait: 'longview',
+    base: b(116, 70, 98, 116, 94, 58),
+    learnset: [[1, 'ram'], [1, 'aftersound'], [8, 'cindercough'], [15, 'toll'], [22, 'stoke'], [29, 'strayfire'], [36, 'squeezebox'], [43, 'grateslam'], [49, 'slagbreath'], [55, 'brassband'], [61, 'itwasout'], [67, 'bluejet'], [72, 'namecall'], [75, 'onelongnote'], [78, 'kettleson'], [81, 'housewarming'], [84, 'moongong'], [87, 'everycandle'], [90, 'kilnburst']],
+    entry: 'It has lost more often than anybody on the mountain, and nothing upsets it any more. There is always hot water in the kettle on its head. If you have had a bad day, go and stand next to it.',
+  },
+  applaudillo: {
+    no: 130, name: 'Applaudillo', aspects: ['echo', 'stone'], height: 0.6, catch: 0.34, trait: 'clapsforall', evolve: { level: 74, to: 'ovadillo' },
+    base: b(80, 92, 94, 52, 74, 58),
+    learnset: [[1, 'ram'], [1, 'cairntoss'], [8, 'aftersound'], [15, 'standingstone'], [22, 'forkkick'], [29, 'rockslip'], [36, 'toll'], [43, 'plinthfall'], [49, 'knockknock'], [55, 'holdtight'], [61, 'applause'], [67, 'shoalin']],
+    entry: 'An armadillo whose armour is a pair of white gloves. It claps for the winner, and it claps for the loser, and it claps for the man who puts out the chairs. It means it every time.',
+  },
+  ovadillo: {
+    no: 131, name: 'Ovadillo', aspects: ['echo', 'stone'], height: 1.6, catch: 0.09, trait: 'clapsforall',
+    base: b(106, 116, 114, 56, 92, 60),
+    learnset: [[1, 'ram'], [1, 'cairntoss'], [8, 'aftersound'], [15, 'standingstone'], [22, 'forkkick'], [29, 'rockslip'], [36, 'toll'], [43, 'plinthfall'], [49, 'knockknock'], [55, 'holdtight'], [61, 'applause'], [67, 'shoalin'], [71, 'payback'], [74, 'ovation'], [77, 'stiltstep'], [80, 'brassband'], [83, 'anvilfall'], [86, 'amberhour'], [90, 'slowquake']],
+    entry: 'Three pairs of hands, one behind the other. When it gets up on its hind legs everybody else gets up too, and nobody can say afterwards who began. There are people who have been clapped home by it from the very back of a race.',
+  },
+  marathorn: {
+    no: 132, name: 'Marathorn', aspects: ['bloom', 'fang'], height: 2.6, catch: 0.1, trait: 'untilthursday',
+    base: b(110, 106, 80, 64, 76, 104),
+    learnset: [[1, 'ram'], [1, 'thornrush'], [8, 'scavenge'], [15, 'goldengorse'], [22, 'hedgerow'], [29, 'elevenyards'], [36, 'runawaysledge'], [43, 'thornwaltz'], [49, 'forkroot'], [55, 'hookandhug'], [61, 'photofinish'], [67, 'secondwind'], [72, 'bigswing'], [76, 'loopdive'], [80, 'wholehillside'], [84, 'payback'], [87, 'treerings'], [90, 'cloudbreach']],
+    entry: 'It has run through so many finishing ribbons that the last one stayed on. It cannot sprint at all. But if you get up on its back on a Monday, it will take you wherever you like, and it does not get tired until Thursday.',
+  },
+  confyeti: {
+    no: 133, name: 'Confyeti', aspects: ['fang', 'gale'], height: 2.1, catch: 0.1, trait: 'getseverywhere',
+    base: b(108, 112, 82, 66, 80, 86),
+    learnset: [[1, 'nip'], [1, 'sailcut'], [8, 'scavenge'], [15, 'featherfall'], [22, 'loopdive'], [29, 'elevenyards'], [36, 'pagestorm'], [43, 'mothdust'], [49, 'hookandhug'], [55, 'bigswing'], [61, 'shoalin'], [67, 'confetti'], [72, 'photofinish'], [76, 'payback'], [80, 'rockslip'], [84, 'knockknock'], [87, 'floataway'], [90, 'anvilfall']],
+    entry: 'Nobody has ever seen one before a party, only after. It is made of what was thrown. It is shy, it brings its own hat, and the only thing in the world that it is afraid of is a broom.',
+  },
+  roarsette: {
+    no: 134, name: 'Roarsette', aspects: ['fang', 'storm'], height: 1.6, catch: 0.1, trait: 'jingle',
+    base: b(98, 114, 80, 76, 76, 98),
+    learnset: [[1, 'nip'], [1, 'sparkstep'], [8, 'scavenge'], [15, 'drumroll'], [22, 'thunderhide'], [29, 'elevenyards'], [36, 'forkcall'], [43, 'staticveil'], [49, 'hookandhug'], [55, 'bonewing'], [61, 'photofinish'], [67, 'blueribbon'], [72, 'skybreaker'], [76, 'ninth'], [80, 'payback'], [84, 'loopdive'], [87, 'stormfront'], [90, 'broadside']],
+    entry: 'She won a rosette so big that she wears it for a mane. When she shakes her head all the medals touch, and there are sparks. She has forgotten what it was for, but she remembers that somebody was very pleased with her.',
+  },
+  geyserene: {
+    no: 135, name: 'Geyserene', aspects: ['gale', 'tide'], height: 2.0, catch: 0.1, trait: 'everyeight',
+    base: b(96, 58, 78, 118, 98, 90),
+    learnset: [[1, 'brinelash'], [1, 'gustwheel'], [8, 'featherfall'], [15, 'undertow'], [22, 'kingtide'], [29, 'floodgate'], [36, 'mendlight'], [43, 'pagestorm'], [49, 'undercurrent'], [55, 'bubblewrap'], [61, 'oldfaithful'], [67, 'kettleson'], [72, 'washday'], [76, 'frostfern'], [80, 'onelongnote'], [84, 'spiralstair'], [87, 'mothdust'], [90, 'floataway']],
+    entry: 'A heron that stood still for so long that a hot spring came up through it. Every eight minutes it goes off, as high as a house, and it does not so much as blink. People bring their towels.',
+  },
+  smithereen: {
+    no: 136, name: 'Smithereen', aspects: ['glass', 'iron'], height: 1.4, catch: 0.1, trait: 'beendropped',
+    base: b(94, 110, 112, 68, 84, 62),
+    learnset: [[1, 'ram'], [1, 'rivet'], [8, 'shardspit'], [15, 'plating'], [22, 'hailandfarewell'], [29, 'snuffout'], [36, 'shardfield'], [43, 'knockknock'], [49, 'mirrorskin'], [55, 'loosescrew'], [61, 'spareparts'], [67, 'pickupthepieces'], [72, 'clapshut'], [76, 'anvilfall'], [80, 'sixfathoms'], [84, 'bringdown'], [87, 'grateslam'], [90, 'prismlance']],
+    entry: 'A cup that was dropped, and put itself together again. The pieces do not quite fit, so there is an iron band here and a rivet there, and light comes out of every crack. It is much prouder of the cracks than it ever was of the cup.',
+  },
+  scorecrow: {
+    no: 137, name: 'Scorecrow', aspects: ['gale', 'storm'], height: 1.7, catch: 0.1, trait: 'everythird',
+    base: b(90, 62, 82, 114, 92, 98),
+    learnset: [[1, 'nip'], [1, 'gustwheel'], [8, 'sparkstep'], [15, 'featherfall'], [22, 'forkcall'], [29, 'staticveil'], [36, 'inkblot'], [43, 'pagestorm'], [49, 'stormfront'], [55, 'strikethrough'], [61, 'trunkroute'], [67, 'finalscore'], [72, 'mothdust'], [76, 'signhere'], [80, 'skybreaker'], [84, 'sounding'], [87, 'firstleaf'], [90, 'cloudbreach']],
+    entry: 'Somebody put it in a field to frighten the crows, and the crows made it one of theirs. It keeps the score, and it is never wrong. If you tell it that it is wrong, it shows you the sheet.',
+  },
+  volcanoe: {
+    no: 138, name: 'Volcanoe', aspects: ['ember', 'stone'], height: 1.9, catch: 0.1, trait: 'stillwarm',
+    base: b(116, 78, 108, 108, 84, 44),
+    learnset: [[1, 'ram'], [1, 'cindercough'], [8, 'cairntoss'], [15, 'stoke'], [22, 'slagbreath'], [29, 'standingstone'], [36, 'rockslip'], [43, 'crucible'], [49, 'stonecircle'], [55, 'bluejet'], [61, 'bowwave'], [67, 'housewarming'], [72, 'kilnburst'], [76, 'everycandle'], [80, 'amberhour'], [84, 'turnglass'], [87, 'secondwind'], [90, 'slowquake']],
+    entry: 'A boat that nobody ever built. It floats on lava as a duck floats on a pond, there is a bench across the middle, and it would like you to sit down. At the back it smokes a little, but only when it is pleased.',
+  },
+  champyre: {
+    no: 139, name: 'Champyre', aspects: ['ember', 'storm'], height: 7.7, catch: 0, trait: 'neverlost',
+    base: b(134, 106, 110, 116, 98, 62),
+    learnset: [[1, 'slagbreath'], [1, 'stormfront'], [1, 'kilnburst'], [1, 'skybreaker'], [1, 'bluejet'], [1, 'grateslam'], [1, 'firstplace']],
+    entry: 'It sleeps on a thousand years of cups, in armour of cold lava, and has never lost. The rosette says so. There is a piece of wood stuck in its breastplate, and it has been there for so long that nobody dares to mention it.',
+  },
+  evenso: {
+    no: 140, name: 'Evenso', aspects: ['dawn', 'fang'], height: 5.4, catch: 0.1, trait: 'lyingnexttoyou', one: true,
+    base: b(128, 104, 96, 96, 98, 60),
+    learnset: [[1, 'ram'], [1, 'lampflare'], [16, 'scavenge'], [22, 'mendlight'], [28, 'elevenyards'], [34, 'sunlance'], [40, 'hookandhug'], [46, 'aurorafold'], [52, 'lamplighters'], [57, 'photofinish'], [62, 'housewarming'], [66, 'liedown'], [70, 'earlylight'], [75, 'payback'], [80, 'lendahand'], [85, 'softlanding'], [90, 'moongong']],
+    entry: 'A dog as big as a barn, the colour of the sky just before the sun is up. He comes without being called, and lies down next to whoever has lost. He has never said anything about it, and has never needed to.',
+  },
 };
 export const OMEN_ORDER = Object.keys(OMENS);
 

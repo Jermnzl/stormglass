@@ -72,7 +72,7 @@ export const CHIME_IDS = ['chime', 'brasschime', 'deepchime', 'noonchime', 'vesp
 /** What Mother Oda hands over with the first omen. Battle balance assumes this. */
 export const STARTER_BAG = { chime: 8, salve: 3 };
 
-/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. In Stay, Auntie Burr sells what heals over the tea table, and in Underleaf Mab Toadflax has everything else, second-hand. In Plumb, Mrs. Plimsoll sells what heals over the buckets, and in Sunk Cost everything else is under HELP YOURSELF. In the Mint, the counter in Certainly has everything, and Mrs. Oyler of the Halfway House sells what heals. (Bett's stock is in js/story/index.js.) */
+/** What the stalls sell. In Drydock, Ambrose has a bit of everything and Noor sells what heals. In Tapersea, Dorrit sells what heals over the bar, and the market in Eel Row has the rest. In Hush, Nan sells whatever the sea lost. In Muffle, Tansy sells what heals from beside the stove, and in Tenpenny the gold-painted shop on the square has everything else. In Stay, Auntie Burr sells what heals over the tea table, and in Underleaf Mab Toadflax has everything else, second-hand. In Plumb, Mrs. Plimsoll sells what heals over the buckets, and in Sunk Cost everything else is under HELP YOURSELF. In the Mint, the counter in Certainly has everything, and Mrs. Oyler of the Halfway House sells what heals. On Mount Applause, Mr. Gilt in First Place has everything, and Mrs. Ladle in Also Ran sells what heals. (Bett's stock is in js/story/index.js.) */
 export const STALLS = {
   crispin: ['brasschime', 'noonchime', 'strongsalve', 'cisternmud', 'wetscarf', 'wakebell', 'honeycomb', 'kitestring', 'leadsinker', 'pocketglass', 'burninglens'],
   noor: ['strongsalve', 'cisternmud', 'wetscarf', 'wakebell'],
@@ -86,6 +86,8 @@ export const STALLS = {
   plimsoll: ['strongtea', 'hotwaterbottle', 'nansknot', 'wetscarf', 'wakebell'],
   helpyourself: ['vesperchime', 'honeycake', 'hotwaterbottle', 'strongtea', 'nansknot', 'wetscarf', 'wakebell', 'unusedwhistle', 'sparemitten', 'barnacle', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone', 'burninglens'],
   certainly: ['doorbell', 'vesperchime', 'honeycake', 'hotwaterbottle', 'strongtea', 'nansknot', 'wetscarf', 'wakebell', 'overtimeslip', 'magnetsole', 'goodbrolly', 'unusedwhistle', 'sparemitten', 'barnacle', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone', 'burninglens'],
+  ladle: ['strongtea', 'hotwaterbottle', 'honeycake', 'nansknot', 'wetscarf', 'wakebell', 'doorbell'],
+  gilt: ['doorbell', 'vesperchime', 'honeycake', 'hotwaterbottle', 'strongtea', 'nansknot', 'wetscarf', 'wakebell', 'overtimeslip', 'magnetsole', 'goodbrolly', 'unusedwhistle', 'sparemitten', 'barnacle', 'vinehook', 'mossyhat', 'pressedleaf', 'oddskate', 'teacosy', 'holedpenny', 'candleend', 'hummingshell', 'waxseal', 'lastwick', 'hagstone', 'burninglens'],
   oyler: ['strongtea', 'hotwaterbottle', 'honeycake', 'nansknot', 'wetscarf', 'wakebell', 'doorbell'],
 };
 
@@ -123,6 +125,12 @@ export const FINDS = {
     chests: [{ items: { honeycake: 1, strongtea: 1 } }, { items: { nansknot: 1, wetscarf: 2 } }, { salt: 780 }, { items: { doorbell: 4 } }, { items: { hotwaterbottle: 1, strongtea: 1 } }, { salt: 900, items: { doorbell: 1 } }, { items: { goodbrolly: 1, hotwaterbottle: 1 } }, { items: { nansknot: 2, hotwaterbottle: 2 } }],
     shards: [[4, 'doorbell', 4], [8, 'hotwaterbottle', 3], [12, 'overtimeslip', 1]], stones: ['magnetsole', 1], basket: ['honeycake', 1], oyler: ['strongtea', 1], juno: ['hotwaterbottle', 1],
     hats: ['strongtea', 3], pianos: ['hummingshell', 1], queue: ['honeycake', 3], uncle: ['pressedleaf', 1], lamps: ['doorbell', 5], mroofs: ['gullfeather', 1], mdrain: ['kitestring', 1], thimbles: ['aspectpin', 1], letters: ['hotwaterbottle', 2], sterling: ['lastwick', 1],
+  },
+  // the nine from `klap` on are the side quests; the tenth ends with somebody sitting down next to you
+  nine: {
+    chests: [{ items: { honeycake: 1, strongtea: 1 } }, { items: { nansknot: 1, wetscarf: 2 } }, { salt: 860 }, { items: { doorbell: 5 } }, { items: { hotwaterbottle: 2 } }, { salt: 1000, items: { doorbell: 1 } }, { items: { strongtea: 2, hotwaterbottle: 1 } }, { items: { nansknot: 2, honeycake: 2 } }],
+    shards: [[4, 'doorbell', 5], [8, 'hotwaterbottle', 4], [12, 'unusedwhistle', 1]], stones: ['sparemitten', 1],
+    klap: ['gullfeather', 1], bath: ['spareglasses', 1], soup: ['honeycake', 3], chess: ['aspectpin', 1], cups: ['holedpenny', 1], photo: ['burninglens', 1], ribby: ['pressedleaf', 1], wd: ['lastwick', 1],
   },
 };
 /** What Honest Penny & Co. pay for what you had for breakfast. */

@@ -21,6 +21,8 @@ export const SEATS = {
   stampede: { z: -0.1, top: 13.5, jump: 8.0, turn: 0.95 },
   thundermoor: { z: 0.5, w: 0.5, bone: 'trunk', tuck: { cloud: 0.001, stone: 0.4 }, top: 10.2, jump: 7.4, turn: 0.82 },
   aurorochs: { z: -0.1, top: 11, jump: 7.8, turn: 0.9 },
+  marathorn: { z: 0, top: 13, jump: 9, turn: 1.1 },
+  avalanthus: { z: 0, top: 10.4, jump: 7.6, turn: 0.86 }, tuskboggan: { z: 0, top: 11.6, jump: 7.4, turn: 0.86 }, yakkordion: { z: 0, top: 10.6, jump: 7.8, turn: 0.95 }, candelhart: { z: 0, top: 12.4, jump: 8.8, turn: 0.95 }, tuskpayer: { z: 0, top: 11.6, jump: 7.6, turn: 0.95 }, equaniphant: { z: 0, top: 10.2, jump: 7.2, turn: 0.8 }, roarsette: { z: 0, top: 12.4, jump: 8.8, turn: 1.15 }, enormouse: { z: 0, top: 11, jump: 9.2, turn: 0.95 }, trunkcall: { z: 0, top: 10.4, jump: 7.4, turn: 0.84 }, wickerwhelm: { z: 0, top: 10.6, jump: 7.6, turn: 0.85 }, cashmere: { z: 0, top: 11.8, jump: 8.8, turn: 1.1 }, steepletide: { z: 0, top: 10.2, jump: 7.4, turn: 0.85 }, grimforge: { z: -0.3, top: 10.2, jump: 7.6, turn: 0.95 },
 };
 const R = 0.66, E = 0.9;
 /** The back of an omen: a point on it that goes along with the bone it belongs to, and how wide it is there. */
@@ -40,8 +42,8 @@ export function createMount(G, pos, vel) {
   const out = { impact: 0, water: false, bump: 0, ground: 0, hop: false, vent: false }, P = new THREE.Vector3(), from = new THREE.Vector3(); let W = null, vy = 0, turn = 0, airT = 0, climb = 0, hot = 0, rise = 0, leapt = false, hoof = -1, sy = 0, coming = null;
   const m = {
     on: false, id: null, now: null, near: null, list: [], yaw: 0, speed: 0, air: false, lean: 0, ahead: 0, dig: 0, pose: { y: 1, z: 0, w: 0.3, lean: 0, go: 0, beat: 0, pitch: 0, dig: 0 },
-    /** There is somebody here who can be ridden. */ get owned() { return m.list.length > 0; }, top: () => (m.now ? m.now.s.top : 11),
-    whistle, get: on, leave, step, tick, /** Put somewhere else by the game: not on anything any more, and whoever you rode stands where it was. */ forget() { if (m.now) { m.now.v = 0; gait(m.now, 0); } m.on = false; m.now = null; m.speed = 0; }, get rise() { return rise; },
+    /** There is somebody here who can be ridden. */ get owned() { return m.list.length > 0 && !G.world?.within?.(pos); }, top: () => (m.now ? m.now.s.top : 11),
+    /** Other omens to ride than a moment ago (js/story/nine.js): theirs go, the new ones come. */ again() { if (m.on) return; for (const n of m.list) { n.rig.root.removeFromParent(); n.rig.dispose?.(); } m.list = []; m.near = coming = W = null; }, /** The one you rode last stands where you stand. */ bring(yaw) { const n = m.list.find((q) => q.id === m.id) || m.list[0]; if (!n) return false; n.rig.root.position.copy(pos); n.yaw = yaw; n.v = 0; m.near = n; return true; }, whistle, get: on, leave, step, tick, /** Put somewhere else by the game: not on anything any more, and whoever you rode stands where it was. */ forget() { if (m.now) { m.now.v = 0; gait(m.now, 0); } m.on = false; m.now = null; m.speed = 0; }, get rise() { return rise; },
   };
   /** Bodies for whoever this land has standing about. */
   function attach() {

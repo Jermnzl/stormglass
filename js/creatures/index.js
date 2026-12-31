@@ -8,7 +8,8 @@ const FILES = ['drumlin', 'gorrumble', 'tollkin', 'knellhulk', 'stokit', 'hearth
   'mufflin', 'wrapscallion', 'snowdrip', 'avalanthus', 'tobogglin', 'tuskboggan', 'narwhelk', 'narwhorl', 'filigrebe', 'whitherwight', 'yakkordion', 'grimelet', 'beaconifer', 'slumberg', 'kettlewind',
   'clingle', 'briarbeau', 'mushlet', 'chanterelder', 'twigget', 'stiltimber', 'nibbet', 'motheaten', 'acornet', 'oakestra', 'posthaste', 'ambergast', 'lingerloth', 'neverwing', 'firstfall',
   'lurelorn', 'limplet', 'limpossible', 'sprattle', 'sprattalion', 'clamour', 'hansom', 'manyhands', 'seahearse', 'helmit', 'helmitage', 'prickwick', 'urchandelier', 'polypip', 'choralle',
-  'millipaid', 'nonesuch', 'chuffin', 'funnelmar', 'boltergeist', 'scraphantom', 'magnettle', 'magnifig', 'boarrow', 'tuskpayer', 'stampony', 'stampede', 'pigeonhole', 'trunkcall', 'cashmere'];
+  'millipaid', 'nonesuch', 'chuffin', 'funnelmar', 'boltergeist', 'scraphantom', 'magnettle', 'magnifig', 'boarrow', 'tuskpayer', 'stampony', 'stampede', 'pigeonhole', 'trunkcall', 'cashmere',
+  'pumouse', 'enormouse', 'tantrumpet', 'equaniphant', 'applaudillo', 'ovadillo', 'marathorn', 'confyeti', 'roarsette', 'geyserene', 'smithereen', 'scorecrow', 'volcanoe', 'champyre', 'evenso'];
 // Omens whose own file is not here yet, and whose body each borrows until then: id -> id. Empty when nothing is on its way; tests/region.test.mjs says when an id can move up to FILES.
 const COMING = {};
 const builders = {}, borrowed = {}, from = (id) => import(`./${id}.js`).then((m) => { builders[id] = m.build; });

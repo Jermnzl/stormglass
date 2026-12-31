@@ -26,7 +26,7 @@ const MORE = {
 };
 const ALL = { ...BODY, ...MORE }, SHINE = { ...KIND, coral: [0.25, 20], glass: [1.1, 70], lacquer: [1.1, 60], shell: [0.7, 40], plume: [0.4, 18], calico: [0.12, 10], note: [0.1, 14] };
 /** How fine each one is, in marks per unit: when a mark is smaller than a pixel it is left out. */
-const FINE = { skin: 3, hide: 1.6, knit: 7, rib: 8, rust: 4, brass: 2.5, wood: 7, stone: 2.4, sand: 5, cloth: 20, bone: 3, coral: 3.4, glass: 3, lacquer: 1, shell: 3, plume: 10, enamel: 3, fur: 5, calico: 5, note: 2 };
+const FINE = { skin: 3, hide: 1.6, knit: 7, rib: 8, rust: 4, brass: 2.5, wood: 7, stone: 2.4, sand: 5, cloth: 20, bone: 3, coral: 3.4, glass: 3, lacquer: 1, shell: 3, plume: 10, enamel: 3, fur: 5, calico: 5, note: 2, shag: 6, lava: 2 };
 
 export class Stuffs {
   constructor() { this.list = []; this.keys = new Map(); this.c = new THREE.Color(); }
@@ -44,11 +44,12 @@ export class Stuffs {
       s.vertexShader = 'attribute vec4 own, two; varying vec4 vOwn, vTwo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vTwo = two;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vOwn, vTwo; uniform vec3 uStuff[${this.list.length}];` + LIB)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float richM = 0.; vec3 richN = normal, richS = vec3(0.); { int k = int(vOwn.w + .5); vec3 P = vOwn.xyz, C = diffuseColor.rgb, uSecond = vTwo.rgb, plain = C, Px = dFdx(P), Py = dFdy(P), dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 uTwo = vec2(step(0., vTwo.w), abs(vTwo.w)); float h = 0., m = 0., far = 1., px = max(length(Px), length(Py));
+        float richM = 0.; vec3 richN = normal, richS = vec3(0.), richE = vec3(0.); { int k = int(vOwn.w + .5); vec3 P = vOwn.xyz, C = diffuseColor.rgb, uSecond = vTwo.rgb, plain = C, Px = dFdx(P), Py = dFdy(P), dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 uTwo = vec2(step(0., vTwo.w), abs(vTwo.w)); float h = 0., m = 0., far = 1., px = max(length(Px), length(Py));
           ${kinds.map((k) => `if (${is(k)}) { far = smoothstep(.45, 1.1, px * ${FINE[k].toFixed(1)}); if (far < ${k === 'knit' || k === 'calico' ? '1.1' : '1.'}) { ${ALL[k]} } else m = .5; C = mix(C, plain, far); h *= 1. - far; }`).join('\n else ')}
           if (k > 0) richS = uStuff[k - 1]; diffuseColor.rgb = C; richM = m; h *= richS.x * (length(dx) + length(dy)) / max(length(Px) + length(Py), 1e-6); // as deep as the thing is big, however much it has been scaled up
           vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1), hx = clamp(dFdx(h), -length(dx) * 1.4, length(dx) * 1.4), hy = clamp(dFdy(h), -length(dy) * 1.4, length(dy) * 1.4); normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`)
-        .replace('float rimF =', `#if NUM_DIR_LIGHTS > 0
+        .replace('float rimF =', `outgoingLight += richE;
+          #if NUM_DIR_LIGHTS > 0
           if (richS.y > 0.) { vec3 v0 = normalize(vViewPosition), hv = normalize(directionalLights[0].direction + v0); float sp = pow(max(dot(normalize(mix(richN, normal, .3)), hv), 0.), richS.z); outgoingLight += (directionalLights[0].color * .35 + diffuseColor.rgb * .25) * smoothstep(.30, .62, sp) * richS.y * min(richM, 1.3); }
           #endif
           float rimF =`);

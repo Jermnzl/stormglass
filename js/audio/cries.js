@@ -6,6 +6,7 @@ import { CRIES5 } from './rime.js';
 import { CRIES6 } from './everleaf.js';
 import { CRIES7 } from './downwater.js';
 import { CRIES8 } from './mint.js';
+import { CRIES9 } from './applause.js';
 export const CRIES = {
   drumlin(k) { [0, 0.11].forEach((d, i) => k.drum(d, 'T', 0.7, 1.5 + i * 0.25)); voice(k, 0.2, { pts: [[0, 470], [0.09, 640], [0.42, 500]], dur: 0.46, form: [900, 1700], trem: [27, 0.75], vol: 0.3 }); },
   gorrumble(k) { [0, 0.09, 0.17, 0.24, 0.3].forEach((d, i) => k.drum(d, 'K', 0.45 + i * 0.12, 1.25 - i * 0.05)); voice(k, 0.34, { pts: [[0, 120], [0.2, 168], [0.9, 78]], dur: 1.05, form: [420, 880, 1500], trem: [19, 0.7], vol: 0.55, breath: 0.5, body: 0.8 }); k.drum(0.4, 'K', 1, 0.7); },
@@ -81,7 +82,7 @@ export const CRIES = {
   biscuit(k) {
     [[0, 1], [0.24, 1.1]].forEach(([d, p]) => { voice(k, d, { pts: [[0, 300 * p], [0.03, 640 * p], [0.075, 520 * p], [0.13, 300 * p]], dur: 0.15, form: [[640, 1150], [1500, 1750], 2700], vol: 0.6, breath: 0.55, q: 3.2, a: 0.005, body: 0.35 }); k.noise(d, { dur: 0.05, f: 1500, vol: 0.16, q: 0.8, a: 0.002 }); }); k.tone(0.46, { pts: [[0, 980], [0.07, 1290], [0.2, 1080]], dur: 0.22, vol: 0.045, a: 0.03 }); },
 };
-Object.assign(CRIES, CRIES3, CRIES4, CRIES5, CRIES6, CRIES7, CRIES8);
+Object.assign(CRIES, CRIES3, CRIES4, CRIES5, CRIES6, CRIES7, CRIES8, CRIES9);
 /** The small ones up a little and the great ones down a little, so that none of them is lost or makes anybody jump. */
 export const CRY_LEVEL = { moltumble: 1.5, magnettle: 1.7, boarrow: 1.5, twigget: 1.45, stokit: 1.4, gullrag: 1.35, tollkin: 1.3, fulgrub: 1.3, motheaten: 1.3, acornet: 1.3, cairnling: 1.3, cumulorca: 0.72, thundermoor: 0.8, halcyr: 0.8, gorrumble: 0.8, firstfall: 0.85 };
 export const CRY_IDS = Object.keys(CRIES);

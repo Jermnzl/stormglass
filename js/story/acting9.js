@@ -1,0 +1,12 @@
+// Chapter nine: how big everybody is, and what is on their faces in the talk of the streets. The words are in script9.js; in the scenes the stage directions (`cues` in nine.js) say it. How a line is played is written at the top of acting.js.
+// [pattern, (who) => ...]: the first that fits is played; true = the lens stays where that put it. tests/stage9.mjs says so when a pattern fits no line of the script any more.
+export const scenes9 = () => ({ mood, play, SIZE }) => {
+  Object.assign(SIZE, { evenso: [5.2, 2.6], champyre: [7.2, 3.2], raft: [1.75, 1.3], loser: [1.7, 0.34], marathorn: [2.5, 0.9], crown: [2.08, 0.4], laurel: [1.74, 0.32], sam: [1.58, 0.34], ladle: [1.62, 0.42], bridle: [1.78, 0.36], ribby: [1.18, 0.28], prize: [1.86, 0.36], raffle: [2.0, 0.4], gilt: [1.86, 0.36], burin: [1.72, 0.36], flash: [1.64, 0.32], besom: [1.86, 0.36], tick: [1.72, 0.36], tock: [1.72, 0.36], starter9: [2.0, 0.4], keeper9: [1.72, 0.36], winner1: [1.86, 0.36], winner2: [2.0, 0.4], tepid: [1.9, 0.42], lantern: [1.74, 0.34], oarboy: [1.66, 0.34], granlast: [1.44, 0.34], town1: [1.86, 0.36], town2: [2.0, 0.4], town3: [1.64, 0.32], town4: [1.72, 0.36] });
+  const m = (re, id, face, clip) => [re, () => { mood(id, face); if (clip) play(id, clip); }];
+  return [
+    m(/^I’ve got a dog hair on my JUMPER/, 'juno', 'joy'), m(/^I’m going to beat you ONE day/, 'juno', 'fierce'), m(/^I beat Dennis/, 'juno', 'shock'), m(/^You don’t have to DO anything/, 'juno', 'happy'), m(/^It’s ME and YOU/, 'juno', 'shock'), m(/^I had THREE bowls/, 'juno', 'joy'),
+    m(/^I wrote it on a card/, 'ivo', 'happy'), m(/^You go to say something, and it’s gone/, 'ivo', 'sad'), m(/^All those crates/, 'ivo', 'neutral'), m(/^I packed some of those crates/, 'clemency', 'sad'), m(/^I came last in the egg/, 'clemency', 'joy'), m(/^“Sent on\.”/, 'clemency', 'sad'),
+    m(/^I had porridge/, 'laurel', 'joy'), m(/^I came eleventh/, 'laurel', 'joy', 'cheer'), m(/^Well done! …I’m only saying it/, 'sam', 'joy'), m(/^I’m playing noughts/, 'crown', 'joy'), m(/^Chess\? I’d love to/, 'crown', 'smug'), m(/^I’m in the middle of forty/, 'crown', 'smug'), m(/^I lost! It’s his turn/, 'tick', 'joy'), m(/^I WON\. And he said/, 'tock', 'happy'),
+    m(/^It’s my BEST one/, 'ribby', 'joy', 'cheer'), m(/^I SHOUTED so much/, 'wyn', 'joy'), m(/^My dad said/, 'sunniva', 'joy'), m(/^I went first because/, 'thorold', 'happy'), m(/^I’d a crew of nine/, 'haddow', 'sad'), m(/^I saw all of that coming/, 'sable', 'happy'),
+  ];
+};

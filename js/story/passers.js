@@ -52,6 +52,16 @@ export const PASSERS = {
       greet: ['Yes, of course!', 'What a lovely coat! Is it for sale?', 'After you! No, after YOU!', 'Would you mind if I said good morning?'], pairs: [['Would you hold my umbrella?', 'Yes, of course. I’ve got nine.'], ['Do you like my hat?', 'Yes, of course.'], ['Is this the queue?', 'Yes, of course. …What for?'], ['Could you look after my piano?', 'Yes, of course.']],
       after: ['mend', ['No! …Oh, that’s better.', 'I’m not going anywhere today. I said so.'], [['Would you hold my umbrella?', 'No. …Ooh. Ask me again.'], ['Do you like my hat?', 'No. …I like YOU.']]] },
   ],
+  applause: [
+    { at: [0, 81, 34], r: 15, full: true, when: (f) => f('kfirst'), who: [['winner', 'C'], ['winner', 'A'], ['winner', 'B'], ['winner', 'D']],
+      greet: ['Congratulations! …What on?', 'I won at breakfast. You should’ve seen me.', 'I’m Number One. So’s she. So’s he.', 'Have you got your cup for today?', 'Is that the applause? I must bow.'],
+      pairs: [['I won!', 'So did I!'], ['What did you win at?', 'Standing here.'], ['Lovely hat.', 'It’s a cup.'], ['Shall we race to the statue?', 'Let’s not. Let’s say that we did.'], ['You look tired.', 'I look FIRST.']],
+      after: ['kend', ['I lost at skittles! Ask me about it!', 'I came ninth. There were nine of us. LOVELY.', 'Good morning! I’m Number Four!'], [['Well done!', 'You, too!'], ['I lost.', 'Even so.'], ['Shall we race to the statue?', 'Go on, then! …Oh, well done!'], ['What’s that on your head?', 'Nothing! Isn’t it LIGHT?']]] },
+    { at: [-97, 101, 1.6], r: 11, when: (f) => f('kran'), who: [['alsoran', 'A'], ['alsoran', 'C'], ['alsoran', 'B']],
+      greet: ['Nearly!', 'Take your shoes off. It’s that sort of a beach.', 'Seventh. I’m not complaining. It was a good seventh.', 'Is it soup time yet?'],
+      pairs: [['What did you come?', 'Late.'], ['Is the water warm?', 'It’s been warm for a thousand years.'], ['I had a stitch.', 'It’s always the stitch.'], ['Were you close?', 'I could hear them clapping.'], ['Same again next year?', 'Same again next year.']],
+      after: ['kend', ['They’ve been DOWN here! They wanted to know how it’s done!', 'I said “well done” to somebody, and she cried on my towel.', 'Is it soup time yet?'], [['Who’s that in the bath?', 'He’s a champion. He’s ever so bad at floating.'], ['Did you see the dog?', 'I didn’t LOOK for him. I just sat down.'], ['What did you come?', 'Second! And nobody minded!']]] },
+  ],
 };
 
 /** They count as people of the land: js/story/teller.js puts them on the list with everybody else. */

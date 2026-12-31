@@ -1,16 +1,16 @@
 // Saying yes, in the Mint.
-//   await G.ui.sayYes({ who, name, text, rows }) -> the number of the row.     Somebody asks (who null: nobody in particular), and every answer is the same one. Each row begins as something else, for the length of a breath, and then it thinks better of it.
+//   await G.ui.sayYes({ who, name, text, rows, nearly }) -> the number of the row.     Somebody asks (who null: nobody in particular), and every answer is the same one. Each row begins as something else, for the length of a breath, and then it thinks better of it.
 //   await G.ui.stepAside({ label, asks: [{ who, name, text }, ...], secs: 14, onAsk(i) }) -> true if it was pressed, false once nobody has pressed it for so long.
 // The second is the button of `mno`. The question comes again and again, bigger, nearer and kinder; there is one answer, and nothing on the screen ever says more than that. Left alone it goes grey, letter by letter, and falls off.
 // It is the same for a thumb, the mouse, keys and the pad: one press, held or hammered, is one press; what is left over from the last one is not another. Escape and B do nothing.
 import { h, clear, curl, every, calm } from './dom.js';
 
 const NEARLY = ['“N', '“I’d r', '“Per'], BREATH = 0.5, NEXT = 0.12;
-export function sayYes(kit, { who = null, name = '', text = '', rows = [] } = {}) {
+export function sayYes(kit, { who = null, name = '', text = '', rows = [], nearly = NEARLY } = {}) {
   const said = kit.dialogue.say({ who, name, text, choices: rows }), el = kit.dialogue.el; let t = 0, over = false; said.then(() => { over = true; });
   if (!calm()) every((dt, real) => {
     if (over) return false; const all = [...el.querySelectorAll('.choice')]; if (!all.length) return true; t += real ?? dt;
-    all.forEach((b, i) => { const s = t > BREATH + i * NEXT ? rows[i] : NEARLY[i % 3]; b.style.animation = 'none'; b.setAttribute('aria-label', rows[i]); if (b.textContent !== s) b.textContent = s; }); return t < BREATH + all.length * NEXT;
+    all.forEach((b, i) => { const s = t > BREATH + i * NEXT ? rows[i] : nearly[i % nearly.length]; b.style.animation = 'none'; b.setAttribute('aria-label', rows[i]); if (b.textContent !== s) b.textContent = s; }); return t < BREATH + all.length * NEXT;
   });
   return said;
 }

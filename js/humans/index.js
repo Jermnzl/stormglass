@@ -19,12 +19,14 @@ export const HUMAN_IDS_6 = ['ivo', 'bram', 'burr', 'wilda', 'mosswell', 'nettie'
 export const HUMAN_IDS_7 = ['plimsoll', 'pip', 'haddow', 'crabb', 'ballast', 'florin', 'fathom', 'wyn', 'plumber', 'coster'];
 /** Chapter eight's (cast8.js: CAST8, SKIN8). certain (Certainly), changer (Loose Change): four looks each, four quite different people. juno has H there, clemency C, blott E. */
 export const HUMAN_IDS_8 = ['topping', 'nay', 'sterling', 'tuppence', 'oyler', 'overy', 'inspector', 'bertie', 'certain', 'changer'];
+/** Chapter nine's (cast9.js: CAST9, SKIN9). winner (First Place), alsoran (Also Ran): four looks each, four quite different people. */
+export const HUMAN_IDS_9 = ['crown', 'laurel', 'sam', 'ladle', 'bridle', 'ribby', 'winner', 'alsoran'];
 // Those with a file and a rig of their own: id -> its module, whose make({ quality }) returns the rig.
 const OWN = { biscuit: () => import('./biscuit.js') }, own = {};
 /** Can makeHuman make them yet? */
 export const hasHuman = (id) => !!(own[id] || CAST[id]);
 /** The later chapters' people share a file each. It also holds the clothes that people from earlier chapters wear there. */
-const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5'], [HUMAN_IDS_6, () => import('./cast6.js'), 'CAST6', 'SKIN6'], [HUMAN_IDS_7, () => import('./cast7.js'), 'CAST7', 'SKIN7'], [HUMAN_IDS_8, () => import('./cast8.js'), 'CAST8', 'SKIN8']];
+const TROUPES = [[HUMAN_IDS_2, () => import('./cast2.js'), 'CAST2', 'SKIN2'], [HUMAN_IDS_3, () => import('./cast3.js'), 'CAST3', 'SKIN3'], [HUMAN_IDS_4, () => import('./cast4.js'), 'CAST4', 'SKIN4'], [HUMAN_IDS_5, () => import('./cast5.js'), 'CAST5', 'SKIN5'], [HUMAN_IDS_6, () => import('./cast6.js'), 'CAST6', 'SKIN6'], [HUMAN_IDS_7, () => import('./cast7.js'), 'CAST7', 'SKIN7'], [HUMAN_IDS_8, () => import('./cast8.js'), 'CAST8', 'SKIN8'], [HUMAN_IDS_9, () => import('./cast9.js'), 'CAST9', 'SKIN9']];
 /** Fetch the files of those who have one of their own, and of the later chapters' people. Await it once before makeHuman is asked for them. */
 export const loadHumans = (ids) => { return Promise.all([...TROUPES.filter(([l]) => ids.some((id) => l.includes(id) && !CAST[id])).map(([, get, cast, skin]) => get().then((m) => { Object.assign(CAST, m[cast]); Object.assign(SKIN, m[skin]); for (const [id, looks] of Object.entries(m.WEAR || {})) WEAR[id] = { ...WEAR[id], ...looks }; })), ...ids.filter((id) => OWN[id] && !own[id]).map(async (id) => { const m = await OWN[id](); own[id] = m.make || m.makeBiscuit || m.build || m.default; })]); };
 export const OWN_FILES = Object.keys(OWN);

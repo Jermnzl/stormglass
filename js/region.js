@@ -1,11 +1,11 @@
 // The regions of the coast, and everything that changes with them: which land is built, who lives there, what is heard, where you wake after a lost battle.
 // The rest of the game never asks "which chapter is this?". It asks
 //   G.region   the row of this table for where you are          G.here   what you have found, charted and opened where you are
-//   G.travel('isle' | 'vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf' | 'downwater' | 'mint')   to sail to another one (js/main.js)          portsOf(state)   where the boat goes from here, as far as the story is
+//   G.travel('isle' | 'vitrine' | 'tapersea' | 'eye' | 'rime' | 'everleaf' | 'downwater' | 'mint' | 'applause')   to sail to another one (js/main.js)          portsOf(state)   where the boat goes from here, as far as the story is
 //
 // A row:
-//   chapter   1 to 8: which chapter is told there. js/core/yonder.js fetches what the later ones share (charts, moves, people) no earlier than it has to
-//   store     where what you find there is written down: null = in the journey itself (the isle, as in every old save), otherwise G.state[store]: 'two' | 'three' | 'four' | 'five' | 'six' | 'seven' | 'eight'
+//   chapter   1 to 9: which chapter is told there. js/core/yonder.js fetches what the later ones share (charts, moves, people) no earlier than it has to
+//   store     where what you find there is written down: null = in the journey itself (the isle, as in every old save), otherwise G.state[store]: 'two' | 'three' | 'four' | 'five' | 'six' | 'seven' | 'eight' | 'nine'
 //   beats     the chapter's flags in order          after, sailed   the flag after which Captain Finch may speak of the place, and the one that says you have agreed to go
 //   held      (flags) => true while no boat leaves from there          shut   true: the land does not exist yet. Nobody sails there, and a save that says so goes on on the isle
 //   world()   -> { createWorld(G) }     the land. Same interface as js/world/index.js (CONTRACT.md section 6, CONTRACT2.md section G); world.layout is its plan
@@ -153,28 +153,33 @@ export const REGIONS = {
     stranded: 'No way on from here. Look for the yellow way: it leads up again.',
     hail: ['Waking the legends', 'Polishing the penny', 'Oiling the lifts', 'Counting the change'], card: { title: 'The Mint', sub: 'The Patient Anne, bound for a penny on legs' },
   },
-  applause: {      // only a ground to ride on, so far: PLAN9.md. The lead takes `shut` and `uncharted` away when the chapter is ready to be played
-    id: 'applause', name: 'Mount Applause', chapter: 9, shut: true, uncharted: true, store: 'nine', beats: [], after: null, sailed: 'ksail',
+  applause: {
+    id: 'applause', name: 'Mount Applause', chapter: 9, store: 'nine', beats: ['ksail', 'kland', 'kran', 'kstable', 'kround', 'kfirst', 'kone', 'ksam', 'kroom', 'ktwo', 'kvic', 'kfinal', 'kwell', 'kchampyre', 'kend'], after: 'mend', sailed: 'ksail',
     world: () => import('./applause/index.js'),
     story: () => import('./story/nine.js'),
-    title: null, zones: () => import('./applause/layout.js').then((m) => m.ZONES),
-    omens: ['brambleryx', 'stampede', 'thundermoor', 'aurorochs'], people: ['hero'], visitors: () => [], looks: {},
-    landing: 'landing', firm: ['spawn'],
-    mends: { who: 'nobody', from: 'kland', say: '' }, home: { point: 'spawn', who: 'juno', name: 'Juno', lines: (n) => ['Your omens are mended.', `You find ${n} salt in the sand.`] },
-    song: () => 'vtown', fight: () => 'battle', ambience: 'tapersea', still: 'tapersea', storm: 'squall', stranded: 'Follow the flags: they lead back.',
-    hail: ['Waking the legends', 'Raking the sand', 'Lighting the lanterns', 'Finding everybody a seat'], card: { title: 'Mount Applause', sub: 'Chapter nine' },
+    title: () => import('./ui/title-applause.js'), zones: () => import('./applause/layout.js').then((m) => m.ZONES),
+    omens: ['pumouse', 'enormouse', 'tantrumpet', 'equaniphant', 'applaudillo', 'ovadillo', 'marathorn', 'confyeti', 'roarsette', 'geyserene', 'smithereen', 'scorecrow', 'volcanoe', 'champyre', 'evenso', 'stampony', 'stampede', 'knockerby'],
+    guests: ['tesserwing', 'cumulorca', 'aurorochs', 'halcyr', 'murmaw', 'clamour', 'reflectre', 'harkenjack', 'crucibeetle', 'glarion', 'curfewl', 'redactyl', 'seahearse', 'candelhart', 'hullwarden', 'archaeopetrel', 'stiltimber', 'plinthwalker', 'narwhorl', 'filigrebe', 'tuskboggan', 'avalanthus', 'yakkordion', 'kitewyrm', 'lingerloth', 'briarbeau', 'ambergast', 'oakestra', 'chanterelder', 'limpossible', 'sprattalion', 'helmitage', 'sluicetoad', 'urchandelier', 'pigeonhole', 'cashmere', 'tuskpayer', 'funnelmar', 'magnifig', 'scraphantom', 'shroudsail', 'thundermoor', 'steepletide', 'grimforge'],
+    people: ['hero', 'juno', 'finch', 'biscuit', 'blott', 'clemency', 'ivo', 'wyn', 'caldis', 'sable', 'rhona', 'hollis', 'edric', 'sunniva', 'thorold', 'wilda', 'mosswell', 'haddow', 'ballast', 'topping', 'nay', 'crown', 'laurel', 'sam', 'ladle', 'bridle', 'ribby', 'winner', 'alsoran'], visitors: () => [], looks: { juno: 'H', clemency: 'C', blott: 'E' },
+    landing: 'landing', firm: ['landing', 'ranSquare', 'raceStart', 'square', 'gate'],
+    mends: { who: 'ladle', from: 'kran', say: 'Your omens are hurt. Mrs. Ladle mends them for free, in Also Ran. She does it with soup.' },
+    home: { point: 'sleepRoom', who: 'ladle', name: 'Mrs. Ladle', lines: (lost) => ['Somebody carried you down, dear. Somebody always does, here. There’s soup.', lost ? `Your omens are mended. You dropped ${lost} salt on the hill. It’ll be a prize for somebody.` : 'Your omens are mended. Stay as long as you like. Nobody’s counting.'] },
+    song: (zone, hour, flag) => (zone === 'trophy' ? (flag?.('kroom') ? 'kran' : 'kroom') : zone === 'round' ? 'kride' : ['firstplace', 'laurels', 'bowl', 'rim'].includes(zone) ? (flag?.('kwell') ? 'ktown2' : 'ktown') : 'kran'),
+    fight: (foe) => (foe.kind === 'boss' ? 'kboss' : foe.human === 'juno' ? 'kfinal' : ['caldis', 'sable', 'rhona', 'hollis', 'edric', 'sunniva', 'thorold', 'wilda', 'mosswell', 'haddow', 'ballast', 'topping', 'nay', 'laurel', 'sam'].includes(foe.human) ? 'kkeeper' : 'battle'), ambience: 'applause', still: 'applause', storm: 'squall',
+    stranded: 'No way on from here. The ring road goes all the way round, so go on, and you’ll come back.',
+    hail: ['Waking the legends', 'Polishing the cups', 'Lighting the lanterns', 'Finding everybody a seat'], card: { title: 'Mount Applause', sub: 'The Patient Anne, two days due south of nothing' },
   },
 };
 
 /** Tunes the sound team has not delivered yet, and what plays meanwhile. Only ids the sound engine does not know are looked up here. */
-export const MEANWHILE = { wtown: 'vtown', wroof: 'vroute', wfen: 'night', woffice: 'vkiln', wdrain: 'vkiln', wkeeper: 'keeper', wboss: 'boss', wtell: 'vtell', hsail: 'title', htown: 'vtown', hfly: 'vroute', hisle: 'vnight', hkeeper: 'keeper', hboss: 'boss', hboss2: 'boss', htell: 'vtell', hend: 'title', rtown: 'htown', rwhite: 'hisle', rpenny: 'vtown', rstore: 'woffice', rnight: 'night', rkeeper: 'wkeeper', rflight: 'hfly', rboss: 'wboss', rend: 'hend', ftown: 'rtown', froad: 'hisle', fmarket: 'rpenny', fring: 'rstore', fkeeper: 'rkeeper', fclimb: 'rflight', fboss: 'rboss', ffall: 'htell', fend: 'hend', dtown: 'ftown', ddeep: 'hisle', dcost: 'rpenny', dhold: 'rstore', dkeeper: 'fkeeper', dchase: 'fclimb', dboss: 'fboss', dhelp: 'ffall', dend: 'fend', mtown: 'dtown', mloose: 'dcost', mride: 'fclimb', mcount: 'dhold', mkeeper: 'dkeeper', mcat: 'vtown', mback: 'dchase', mboss: 'dboss', mno: 'dhelp', mend: 'dend' };
+export const MEANWHILE = { wtown: 'vtown', wroof: 'vroute', wfen: 'night', woffice: 'vkiln', wdrain: 'vkiln', wkeeper: 'keeper', wboss: 'boss', wtell: 'vtell', hsail: 'title', htown: 'vtown', hfly: 'vroute', hisle: 'vnight', hkeeper: 'keeper', hboss: 'boss', hboss2: 'boss', htell: 'vtell', hend: 'title', rtown: 'htown', rwhite: 'hisle', rpenny: 'vtown', rstore: 'woffice', rnight: 'night', rkeeper: 'wkeeper', rflight: 'hfly', rboss: 'wboss', rend: 'hend', ftown: 'rtown', froad: 'hisle', fmarket: 'rpenny', fring: 'rstore', fkeeper: 'rkeeper', fclimb: 'rflight', fboss: 'rboss', ffall: 'htell', fend: 'hend', dtown: 'ftown', ddeep: 'hisle', dcost: 'rpenny', dhold: 'rstore', dkeeper: 'fkeeper', dchase: 'fclimb', dboss: 'fboss', dhelp: 'ffall', dend: 'fend', mtown: 'dtown', mloose: 'dcost', mride: 'fclimb', mcount: 'dhold', mkeeper: 'dkeeper', mcat: 'vtown', mback: 'dchase', mboss: 'dboss', mno: 'dhelp', mend: 'dend', ktown: 'mtown', kran: 'mloose', kride: 'mride', kroom: 'mcount', kkeeper: 'mkeeper', kfinal: 'mkeeper', kwell: 'mno', kboss: 'mboss', kend: 'mend' };
 
 const ALL = Object.values(REGIONS);
 /** The id of the region a save or a running state is in. Every save from chapter one says nothing, and means the isle. */
 export const regionOf = (s) => (s && Object.hasOwn(REGIONS, s.region) && !REGIONS[s.region].shut ? s.region : 'isle');
 /** A region's own counters on a new journey. charted, mirrors, race, splits, water and sung turn up when there is something to write in them. */
 export const freshHere = () => ({ shards: [], chests: [], stones: [], pos: null });
-/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two, three, four, five, six, seven or eight elsewhere. */
+/** Where the counters of the region you are in are kept: the state itself on the isle (as in every old save), state.two, three, four, five, six, seven, eight or nine elsewhere. */
 export const hereOf = (s, id = regionOf(s)) => (REGIONS[id].store ? (s[REGIONS[id].store] ||= freshHere()) : s);
 /** Has this journey ever been anywhere but the isle? */
 export const abroad = (s) => ALL.some((R) => R.store && s?.[R.store]);

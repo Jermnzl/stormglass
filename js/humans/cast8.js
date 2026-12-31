@@ -57,6 +57,8 @@ const HATS = {
 const visor = (b, P, w, r, out, col) => b.s.grid(4, 9, (i, j) => { const a = lerp(-1.15, 1.15, j / 8), e = Math.cos(a / 1.15 * Math.PI / 2) ** 0.7, q = r + [0, 1, 0.98, 0][i] * out * e, y = [0.006, -0.012 * e, -0.02 * e, -0.004][i]; return P(Math.sin(a) * (r + (q - r) * 0.4), y, Math.cos(a) * r + (q - r)); }, { closed: false, col, w, out: (i) => V(0, i < 2 ? 1 : -1, 0.2) });
 const plaque = (b, P, w, y, r, col, gem) => { const c = P(0, y, r); b.s.lathe(c, V(0, 0.15, 1).normalize(), UP, [[-0.004, 0.001], [-0.004, 0.02], [0.004, 0.018], [0.006, 0.012]], { n: 6, col, w, cap: [0, 1] }); b.ball(c.x, c.y, c.z + 0.006, [0.011, 0.012, 0.006], gem, w, { a: 7, b: 4, ink: false }); };
 export const HAT_NAMES = Object.keys(HATS);
+/** For the people of Mount Applause: cast9.js. */
+export { hatBone, turned, buttons, badge, aged, pate, bow, patch, gauntlet, combedBack };
 
 /** Nine hats on nine bones. They stand in a pile that is worked out afresh every frame: it leans, bounces, spreads, and never falls. The pile on the arm is the same thing again. */
 function tower(b) {

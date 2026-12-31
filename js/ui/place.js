@@ -1,9 +1,9 @@
 // Where the journey is, for everything on the screen that serves every region. js/region.js has the engine's side of it.
 import { NAMES } from './lore.js';
 import { REGIONS, regionOf as at, hereOf, portsOf, newPort } from '../region.js';
-/** 'isle', 'vitrine', 'tapersea', 'eye', 'rime', 'everleaf', 'downwater' or 'mint'. */
+/** 'isle', 'vitrine', 'tapersea', 'eye', 'rime', 'everleaf', 'downwater', 'mint' or 'applause'. */
 export const regionOf = (G) => at(G.state);
-/** The chapter told there, 1 to 8. */
+/** The chapter told there, 1 to 9. */
 export const chapterOf = (G) => REGIONS[at(G.state)].chapter;
 /** What has been found and charted in the region you are in: the journey itself on the isle, its own record everywhere else. hereIn: the same for any region, or null if nobody has been there. */
 export const here = (G) => G.here || hereOf(G.state);

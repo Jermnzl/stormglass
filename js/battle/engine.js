@@ -25,6 +25,7 @@ const HOLDS = {
 /** What is sent now and arrives later: the event it arrives as, what is said when it goes, and what is said when it comes. */
 const SENT = {
   slowquake: { as: 'quakewave', off: 'The ground carries it away. It will come up under {side} at the end of the next turn.', on: 'The ground lifts under {x}. Here is the wave!', wait: 'The last wave has not come up yet.' },
+  oldfaithful: { as: 'geyser', off: 'Nothing happens. The ground under {side} hums a little. At the end of the next turn it goes off.', on: 'Every eight minutes, and here it is! The spring goes up under {x}.', wait: 'The last one has not gone off yet.' },
   deadletter: { as: 'delivered', off: 'Nothing happens. It is in the post, and will reach {side} two turns from now.', on: 'The post is here, and {x} has to sign for it!', wait: 'The last letter has not arrived yet.' },
   ninth: { as: 'ninth', on: 'Now she would like to. {x} did not see it coming.', wait: 'She has not made up her mind about the last one yet.' },
 };
@@ -125,7 +126,7 @@ export function createBattle({ mine, foe, kind = 'wild', difficulty = 'normal', 
   function setStatus(side, id, { quiet = false } = {}) {
     const mon = active(side), block = statusBlocked(state, side, id);
     if (block) {
-      if (!quiet && block === 'immune' && ['fastasleep', 'rainorshine', 'neverfull', 'threeshort', 'neverbeenlate'].some((id) => hasTrait(mon, id))) traitActs(side);
+      if (!quiet && block === 'immune' && ['fastasleep', 'rainorshine', 'neverfull', 'threeshort', 'neverbeenlate', 'neverlost'].some((id) => hasTrait(mon, id))) traitActs(side);
       else if (!quiet) say(block === 'busy' ? `${nameAt(side)} is already ${STATUS[mon.status].name.toLowerCase()}.` : `It has no hold on ${nameAt(side)}.`);
       return false;
     }

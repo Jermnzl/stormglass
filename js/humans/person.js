@@ -139,6 +139,8 @@ export class HumanRig extends Rig {
   }
   /** Face override until cleared: neutral happy joy angry fierce sad shock smug pain asleep effort | null */
   setExpression(name) { if (this.face) this.face.expr = name || null; }
+  /** 0: all there; 1: not there; in between they thin away in an even weave (js/core/toon.js, veil). Nobody comes or goes from one picture to the next. */
+  setGone(k) { if (k === (this.goneK || 0)) return; this.goneK = k; for (const m of this.mats) if (m.userData.gone) m.userData.gone.value = k; if (k > 0.3 && !this.shed) { this.shed = []; this.root.traverse((o) => { if (o.isMesh && o.visible && !this.mats.includes(o.material)) { this.shed.push(o); o.visible = false; } }); } else if (k <= 0.3 && this.shed) { for (const o of this.shed) o.visible = true; this.shed = null; } }
   /** Turn the head toward a world point (Vector3) or null to relax. */
   lookAt(v) { this.lookTarget = v ? (this.lookTarget || V()).copy(v) : null; }
   play(name, opts = {}) {
@@ -386,7 +388,9 @@ function clips(r) {
     /** The player, in either look. */
     ready(b, t, w) {
       const k = -0.35 + 0.65 * ebb(17); stand(b, w, k, { sway: 0.03, roll: 0.055, turn: 0.06, apart: 1.25, ahead: [0.045, -0.035], toes: [0.16, 0.32], heel: 0.16 }); glance(b, w); const sky = habit(15, 3, 4); add(b.head, -0.2 * sky * (1 - r.lookW) * w, -0.1 * sky * w, 0.04 * sky * w); add(b.chest, -0.05 * sky * w);
-      hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); if (r.glum > 0.01) hang(b, w, 'L', 0, 0.3); onHip(b, w * (1 - r.glum));
+      // the hands do not stay in one place either: arms hanging for a while, then a fist on the hip, then two thumbs in the belt
+      const E1 = r.ease ||= { t: r.time, hip: 0, both: 0 }, dt = Math.min(0.1, Math.max(0, r.time - E1.t)) * 1.6, to = (k, v) => { E1[k] += Math.max(-dt, Math.min(dt, v - E1[k])); return sm(0, 1, E1[k]); }, busy = !MYLOOP.has(r.cur.name) && !BASELOOP.has(r.cur.name), hip = to('hip', busy ? E1.hip : habit(29, 9, 4) * (1 - r.glum)), both = to('both', busy ? E1.both : habit(29, 7, 18) * (1 - r.glum)); E1.t = r.time; /* a yawn or a laugh finds them where they are, and leaves them there */ if (both <= 0.005) { hang(b, w, 'R', 0.02 * wave(t, 0.27), 0.34); if (hip > 0.005) onHip(b, w * hip); else hang(b, w, 'L', 0.02 * wave(t, 0.23, 1.3), 0.3); }
+      else for (const q of LR) { rest(q, w * both, 'hips', on(q, lerp(d.hipY, d.neckY, 0.24) + 0.004, 0.92, 0.012), [0.95, 0.1, -0.5], [-0.12, -0.92, 0.3], [-0.72, 0.1, 0.6]); hand(b, w * both, q, 0.32, 0.2); }
     },
     /** Juno: weight thrown on one leg, fist on her hip, chin up. Not when she is sad: then both arms hang (r.glum). */
     hip(b, t, w) {
@@ -443,7 +447,7 @@ function clips(r) {
   r.clip('idle', (b, t, k, w) => stance(b, t, w));
 
   // ---- Walking and running: the feet lead. On the ground each one moves back exactly as fast as the runner moves forward, then swings through on a smooth path.
-  // The legs bend to reach their feet, so the hips are free to follow one gentle wave.
+  // The legs bend to reach their feet, so the hips are free to follow one gentle wave: walking they go up and over a leg that is all but straight, and down between two, by as much as the step is long.
   const track = (T, Y, x, m0, m1) => { // smooth line through (T, Y); m0 and m1 are the slopes at its ends
     let i = 0; const n = T.length - 1; while (i < n - 1 && T[i + 1] <= x) i++; const d1 = T[i + 1] - T[i], u = (x - T[i]) / d1, m = (j) => (j === 0 ? m0 : j === n ? m1 : (Y[j + 1] - Y[j - 1]) / (T[j + 1] - T[j - 1])), u2 = u * u, u3 = u2 * u;
     return (2 * u3 - 3 * u2 + 1) * Y[i] + (u3 - 2 * u2 + u) * d1 * m(i) + (3 * u2 - 2 * u3) * Y[i + 1] + (u3 - u2) * d1 * m(i + 1);
@@ -456,7 +460,7 @@ function clips(r) {
   const HOLD_W = 0.58, TOE_W = [0, 0.09, 0.34, HOLD_W, 0.66, 0.8, 0.92, 1], TILT_W = [-0.26, 0, 0, 0.5, 0.44, 0.06, -0.2, -0.26], AIR_W = [0, 0.22, 0.52, 0.8, 1];
   r.clip('walk', (b, t, k, w) => {
     const p = k * PI2, s = C(p), c = S(p), rate = (r.cur.name === 'walk' && r.cur.speed) || 1, tr = Math.min(0.68 * size, (r.pace || 1.3 * size) * (r.durs.walk / rate) * HOLD_W) * (st.stride ?? 1), A = 0.5 * Math.min(1, tr / 0.6) * (st.stride ?? 1), ank = d.ankY + 0.003; posture(b, w);
-    const hip = d.hipY - (0.034 + 0.03 * tr + 0.05 * r.thud) * size + 0.013 * size * C((((k * 2) % 1) - 0.58) * PI2), back = -tr / HOLD_W * (1 - HOLD_W);
+    const rise = tr * tr / (23 * leg0), hip = d.hipY - (0.013 + 0.05 * r.thud) * size - rise + rise * C((((k * 2) % 1) - 0.58) * PI2), back = -tr / HOLD_W * (1 - HOLD_W);
     for (const [q, o, m] of [['L', 0, 1], ['R', 0.5, -1]]) {
       const f = (k + o) % 1, tip = track(TOE_W, TILT_W, f, 0, 0), stand = (v) => ank * C(v) + (v > 0 ? 0.15 * S(v) : -0.045 * S(v)); let z, y;
       if (f < HOLD_W) { z = tr * (0.5 - f / HOLD_W); y = stand(tip); } else { const u = (f - HOLD_W) / (1 - HOLD_W); z = track(AIR_W, [-0.5 * tr, -0.42 * tr, 0.06 * tr, 0.5 * tr, 0.5 * tr], u, back, back); y = track(AIR_W, [stand(0.5), ank + 0.12 * size, ank + 0.065 * size, ank + 0.035 * size, stand(-0.26)], u, 0.2, -0.05); }

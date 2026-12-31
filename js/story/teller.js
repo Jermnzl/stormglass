@@ -38,6 +38,7 @@
 // BUS events this file emits
 //   'story:scene' {on}      'story:flag' {id}      'story:objective' {id,text,how,target}      'story:refresh'  entity visibility changed
 //   'story:line' {who}      somebody is speaking (play 'talk', turn the camera); who is null for narration          'story:cue' {name}   a stage direction
+import { passers } from './passers.js';
 import { createFraming } from './framing.js';
 import { gesture, gestureFor } from './gestures.js';
 import { noisesFor } from './noises.js';
@@ -220,7 +221,8 @@ export function createTeller(G, book) {
     const { at, face, ...rest } = e;
     const out = { radius: 2.2, prompt: 'Look', marker: null, visible: () => true, done: () => false, ...rest }, live = Object.getOwnPropertyDescriptor(e, 'omen'); if (live?.get) Object.defineProperty(out, 'omen', live);      // whoever it is by now
     // where things stand changes only when the story does, so work it out once per change instead of forty times a frame
-    let p = null, seen = -1; Object.defineProperty(out, 'pos', { enumerable: true, get() { if (seen !== rev) { seen = rev; p = out.put || at(); } return p; } });      // put: a scene has set it down somewhere else for a moment
+    let p = null, seen = -1; Object.defineProperty(out, 'pos', { enumerable: true, get() { if (seen !== rev) { seen = rev; p = out.put || at(); if (out.stray) { if (p && Math.hypot(p.x - out.stray.from.x, p.z - out.stray.from.z) < 0.4 && Math.abs((p.y ?? 0) - (out.stray.from.y ?? 0)) < 1) p = out.stray; else out.stray = null; } } return p; } });
+    /** Gone for a little walk (js/core/folk.js): that is where he is now, until the story wants him somewhere else. null: back where he belongs. */ out.wander = (q) => { const was = out.stray?.from || out.pos; out.stray = q && was ? Object.assign(q, { from: was }) : null; seen = -1; };      // put: a scene has set it down somewhere else for a moment
     Object.defineProperty(out, 'yaw', { enumerable: true, get() {
       const f = typeof face === 'function' ? face() : null, p = out.pos; return f && p ? Math.atan2(f.x - p.x, f.z - p.z) : (typeof face === 'number' ? face : 0);
     } });
@@ -269,14 +271,14 @@ export function createTeller(G, book) {
   const settle = (pairs) => { for (const [id, met] of pairs) { const e = entities.find((q) => q.id === id && q.kind === 'trigger'); if (flag(met) && G.player && e.visible() && reach(e, G.player.pos) < Infinity) armed = id; } };
   const moved = () => { rev++; };
 
-  const story = ({ start, sync, errands: own = () => [], safe = [] }) => ({
+  const story = ({ start, sync, errands: own = () => [], safe = [] }) => { passers(t); return {
     errands: () => [...t.far.errands(), ...own()],
     flag, has, start, interact, nearest, update, onEnter, objective: () => book.objective(), entities, sync, talk, safe: new Set(safe), get busy() { return busy; },
     dispose() { G.bus.off?.('resize', turned); },
-  });
+  }; };
   const t = {
     G, book, flag, has, list, ui, fill, starter, P, v3, off, npcAt, sfx, music, say, talk, hush, scene, after, sail, shot, hold, held: holds, shots: () => shots, frame, two, toast, setTime, setWeather, refresh, goal, giveItem, giveSalt, heal, tend, battle, duel, chat,
-    openChest, takeShard, trade, entities, add, npc, trig, shards, chests, arm, settle, moved, story,
+    openChest, takeShard, trade, entities, add, npc, trig, shards, chests, arm, settle, moved, story, talking: () => busy,
   };
   /** The three great ones, far off, and the bell that calls the one of this shore: see legends.js. */
   t.far = legends(t); return t;

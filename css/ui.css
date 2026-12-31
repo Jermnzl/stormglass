@@ -124,6 +124,8 @@
 .toast { padding: 8px 17px 9px 11px; display: flex; align-items: center; gap: 9px; font-weight: 800; --shape: var(--strip); animation: toast .32s cubic-bezier(.2, 1.300, .4, 1); max-width: min(330px, calc(100cqw - 40px)); }
 .toast .ic { color: var(--sea); width: 24px; height: 24px; }
 .toast.out { opacity: 0; transition: opacity .3s; }
+/* a word in passing, over somebody's head: js/ui/bark.js */
+.bark { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 50% 100%; filter: drop-shadow(0 2px 0 #16202b40); will-change: transform; } .bark span { display: block; padding: 5px 13px 6px; font: 700 16px/1.2 var(--body); max-width: min(230px, 46cqw); width: max-content; text-align: center; text-wrap: balance; --shape: var(--strip); } .bark::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 10px; translate: -50% 0; background: var(--ink); clip-path: polygon(0 0, 100% 0, 38% 100%); }
 @keyframes toast { from { transform: translateX(110%); } }
 
 /* ================================================================== dialogue */

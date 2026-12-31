@@ -1,4 +1,5 @@
 // Drydock: a town of ships turned upside down round a deep cistern. Keels are ridge beams, rails are eaves, portholes are glazed with coloured stormglass.
+import { note } from '../core/doors.js';
 import * as THREE from 'three';
 import { geo, rng, lerp, clamp, smooth, COURSED, FLAGS } from '../world/util.js';
 import { lie, barrel, crate, coil, buoy, pot, hangLamp } from '../world/kitbash.js';
@@ -38,7 +39,7 @@ function cowl(kit, f, x, y, z, h, a, c = RED, s = 1) {
   const g = f.sub(x, y, z, a, 0, 0, s); g.cyl(CREAM, 0.2, h, 0, h / 2, 0, 0, 0, 0, { n: 9 }); g.cyl(c, 0.24, 0.1, 0, h * 0.3, 0, 0, 0, 0, { n: 9, ink: false }); g.beam(CREAM, 0, h - 0.06, -0.02, 0, h + 0.3, 0.16, 0.36, { round: true }); g.cyl(CREAM, 0.2, 0.4, 0, h + 0.34, 0.28, PI / 2, 0, 0, { n: 9, taper: 1.7 }); g.cyl(c, 0.3, 0.05, 0, h + 0.34, 0.49, PI / 2, 0, 0, { n: 9 }); g.cyl(0x2b2622, 0.26, 0.02, 0, h + 0.34, 0.52, PI / 2, 0, 0, { n: 9, ink: false }); kit.smoke.push(g.point(0, h + 0.5, 0.6));
 }
 function door(kit, f, x, z, { c, trim, w = 1.06, h = 2.05, glass = [0, 1, 2], step = true }) {
-  f.box(trim, w + 0.34, h + 0.24, 0.14, x, h / 2 + 0.06, z); f.box(c, w, h, 0.1, x, h / 2, z + 0.06); for (const k of [-0.27, 0, 0.27]) f.box(trim, 0.03, h - 0.12, 0.02, x + k * w, h / 2, z + 0.115, 0, 0, 0, { ink: false }); for (const k of [0.38, h - 0.42]) f.box(IRON, w * 0.72, 0.08, 0.03, x - w * 0.12, k, z + 0.125, 0, 0, 0, { ink: false });
+  note(f, x, 0, z, { w, h, c, front: 0.15 }); f.box(trim, w + 0.34, h + 0.24, 0.14, x, h / 2 + 0.06, z); f.box(c, w, h, 0.1, x, h / 2, z + 0.06); for (const k of [-0.27, 0, 0.27]) f.box(trim, 0.03, h - 0.12, 0.02, x + k * w, h / 2, z + 0.115, 0, 0, 0, { ink: false }); for (const k of [0.38, h - 0.42]) f.box(IRON, w * 0.72, 0.08, 0.03, x - w * 0.12, k, z + 0.125, 0, 0, 0, { ink: false });
   porthole(kit, f, x, h * 0.72, z + 0.12, 0.21, { kind: 1, c: glass, bolts: 0 }); f.add(geo.ring(8, 0.2), BRASS, x + w * 0.36, h * 0.46, z + 0.15, 0, 0, 0, 0.085, 0.085, 0.085, { ink: false }); if (step) f.box(STONE2, w + 0.7, 0.2, 0.8, x, 0.02, z + 0.46, 0, 0, 0, { ao: 0.1 });
 }
 /** A gun port for a dormer: lid propped, flowers on the sill. */

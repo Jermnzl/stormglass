@@ -1,4 +1,5 @@
 // The small vocabulary Hush and its islands are written in: colours, planks, doors, sailcloth, posts, gangways, bottles, ropes. Everything here was something else once.
+import { note } from '../core/doors.js';
 import * as THREE from 'three';
 import { geo, rng, lerp, clamp } from '../world/util.js';
 import { HULL, SAIL, DRIFT, ASHLAR, COURSED } from './kit.js';
@@ -36,7 +37,7 @@ export function planks(f, w, z0, z1, y, { seed = 1, c = [WOOD, WOOD2, WOOD3], st
 /** A door on a wall that faces +z: frame, leaf, four panels, a knob. c its colour. */
 export function door(f, x, y, z, { w = 0.98, h = 2.05, c = PAINTS[1], ry = 0, rz = 0, frame = true, ajar = 0, glass = null, kit = null } = {}) {
   const g = f.sub(x, y, z, ry, 0, rz), dk = new THREE.Color(c).multiplyScalar(0.72).getHex(); if (frame) { for (const s of [-1, 1]) g.box(CREAM, 0.12, h + 0.1, 0.16, s * (w / 2 + 0.06), h / 2 + 0.05, 0.02, 0, 0, 0, { paint: HULL }); g.box(CREAM, w + 0.3, 0.14, 0.2, 0, h + 0.1, 0.02, 0, 0, 0, { paint: HULL }); }
-  const l = ajar ? g.sub(-w / 2, 0, 0.02, ajar).sub(w / 2, 0, 0) : g; l.box(c, w, h, 0.09, 0, h / 2, 0.02, 0, 0, 0, { paint: HULL }); for (const [px, py, pw, ph] of [[-0.24, 0.27, 0.34, 0.36], [0.24, 0.27, 0.34, 0.36], [-0.24, 0.7, 0.34, 0.42], [0.24, 0.7, 0.34, 0.42]]) { if (glass && py > 0.5) { l.on(kit.pane).box(glass, w * pw, h * ph, 0.02, px * w, py * h, 0.075); continue; } l.box(dk, w * pw, h * ph, 0.03, px * w, py * h, 0.065, 0, 0, 0, NO); } l.ball(BRASS, 0.05, 0.05, 0.05, w * 0.38, h * 0.47, 0.11, NO); return g;
+  if (!ajar && !glass) note(g, 0, 0, 0.02, { w, h, c, front: 0.085 }); const l = ajar ? g.sub(-w / 2, 0, 0.02, ajar).sub(w / 2, 0, 0) : g; l.box(c, w, h, 0.09, 0, h / 2, 0.02, 0, 0, 0, { paint: HULL }); for (const [px, py, pw, ph] of [[-0.24, 0.27, 0.34, 0.36], [0.24, 0.27, 0.34, 0.36], [-0.24, 0.7, 0.34, 0.42], [0.24, 0.7, 0.34, 0.42]]) { if (glass && py > 0.5) { l.on(kit.pane).box(glass, w * pw, h * ph, 0.02, px * w, py * h, 0.075); continue; } l.box(dk, w * pw, h * ph, 0.03, px * w, py * h, 0.065, 0, 0, 0, NO); } l.ball(BRASS, 0.05, 0.05, 0.05, w * 0.38, h * 0.47, 0.11, NO); return g;
 }
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 /** A lit window on a wall that faces the frame's +z (turned by ry). kinds as in js/tapersea/lights.js: 0 casement, 1 tall, 2 shop, 3 attic. */

@@ -1,9 +1,12 @@
 // Models for the things you can walk up to: shards, chests, legend stones, bells, the wreck's locker. Built once, shared geometry.
 import * as THREE from 'three';
-import { toon, addOutline, mergeColored, glow, xf } from './toon.js';
+import { toon, addOutline, mergeColored, glow, xf, veil } from './toon.js';
 import { floorAt } from './ground.js';
 import { hasHuman, loadHumans } from '../humans/index.js';
 import { makeOmen as giant } from '../creatures/index.js';
+import { way, sidestep } from './ways.js';
+import { createFolk } from './folk.js';
+import { createDoors } from './doors.js';
 
 const cache = {};
 const geo = (k, make) => (cache[k] ||= make());
@@ -67,11 +70,17 @@ const make = {
 };
 
 const MARK = { story: 0xc8402f, ask: 0x7ff0dc, errand: 0xd8a03c };
-/** Floating pennant over whoever matters next. */
+/** A little bell that hangs in the air over whoever matters next, and swings: red, the story; sea green, a question; gold, a favour. Close to the lens it thins away instead of filling the picture. */
+const BELL = [[0.001, 0.36], [0.07, 0.355], [0.115, 0.32], [0.135, 0.25], [0.15, 0.15], [0.18, 0.06], [0.235, 0], [0.245, -0.035]], LATHE = (a, n = 22) => new THREE.LatheGeometry([...a].reverse().map(([x, y]) => new THREE.Vector2(x, y)), n);
 function pennant() {
-  const g = new THREE.Group(), s = new THREE.Shape(); s.moveTo(-0.2, 0.3); s.lineTo(0.2, 0.3); s.lineTo(0.2, -0.12); s.lineTo(0, -0.32); s.lineTo(-0.2, -0.12); s.closePath();
-  const m = new THREE.Mesh(geo('pen', () => new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false })), glow(0xffffff)); addOutline(m, 2.4); g.add(m);
-  return { g, m };
+  const g = new THREE.Group(), hang = new THREE.Group(), mat = veil(toon(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.22 }), 0), gold = veil(toon(0xe2b04a, { emissive: 0xe2b04a, emissiveIntensity: 0.25 }), 0); gold.userData.gone = mat.userData.gone; hang.position.y = 0.3; g.add(hang);
+  const m = new THREE.Mesh(geo('penBell', () => LATHE(BELL.map(([x, y]) => [x, y - 0.4]))), mat), rim = new THREE.Mesh(geo('penRim', () => mergeColored([{ geo: new THREE.TorusGeometry(0.236, 0.026, 8, 24), color: 0xffffff, matrix: xf(0, -0.425, 0, Math.PI / 2) }, { geo: new THREE.TorusGeometry(0.158, 0.014, 6, 22), color: 0xffffff, matrix: xf(0, -0.27, 0, Math.PI / 2) }, { geo: new THREE.TorusGeometry(0.05, 0.019, 7, 16), color: 0xffffff, matrix: xf(0, 0.0, 0) }])), gold), drop = new THREE.Group(), clap = new THREE.Mesh(geo('penClap', () => new THREE.SphereGeometry(0.066, 12, 9)), gold);
+  addOutline(m, 1.7); addOutline(clap, 1.4); clap.position.y = -0.46; drop.add(clap); hang.add(m, rim, drop); return { g, hang, drop, mat };
+}
+/** At this distance from the lens: never bigger on the screen than a hand, never too small to be found. */
+function ring(q, t, colour, far, at) {
+  const k = Math.min(1, Math.max(0, (far - 2.6) / 1.5)); q.g.visible = k > 0.02; if (!q.g.visible) return; q.mat.userData.gone.value = 1 - k; q.hang.traverse((o) => { if (o.userData.isOutline) o.visible = k > 0.85; }); if (q.colour !== colour) { q.colour = colour; q.mat.color.setHex(colour); q.mat.emissive.setHex(colour); }
+  const s = Math.sin(t * 3.1 + at); q.hang.rotation.z = s * 0.26; q.drop.rotation.z = -Math.sin(t * 3.1 + at - 0.9) * 0.34; q.g.scale.setScalar(Math.min(2.1, Math.max(0.8, far / 11))); q.g.position.y += Math.sin(t * 1.9 + at) * 0.05;
 }
 
 /* ---- people ---- */
@@ -95,6 +104,37 @@ export function createProps(G, story, makeHuman, makeOmen) {
     spot.set(pos.x, pos.y + 0.3, pos.z); const g = G.world.resolve(spot, n.e.kind === 'npc' ? 0.28 : 0.05, -1); let floor = g.ground; if (Math.hypot(spot.x - pos.x, spot.z - pos.z) > 1.6) { spot.set(pos.x, pos.y, pos.z); floor = pos.y; } /* behind a shut gate: Posy waits up at her lamp before the stair is open */ const far = Math.hypot(spot.x - n.at.x, spot.z - n.at.z);
     n.pos = pos; n.at.set(spot.x, floor, spot.z); n.home = n.e.kind === 'npc' ? pos.ry ?? n.e.yaw : n.e.yaw;
     if (far > 0.5) { n.turn = n.hold = n.sx = n.sz = 0; n.round = false; const dx = p.x - n.at.x, dz = p.z - n.at.z; n.root.rotation.y = n.e.kind === 'npc' && Math.hypot(dx, dz) < CLOSE ? Math.atan2(dx, dz) : n.home; }
+  }
+  /* ---- nobody is suddenly somewhere else. If the story moves somebody while you are looking, they walk there; if it is too far, they thin away and come up again over there; and whoever comes or goes in plain sight does it softly.
+     Behind a black screen, or together with a cut of the lens, things are simply put where they belong: for that everything waits two pictures first. */
+  const ball = new THREE.Sphere(), sight = new THREE.Frustum(), M4 = new THREE.Matrix4(); let cut = true, black = true, age = 0;
+  const hard = () => cut || black || age < 1.2 || !G.camera;
+  const inSight = (p, h = 1.6) => { ball.center.set(p.x, p.y + h * 0.55, p.z); ball.radius = h * 0.4; const c = G.camera, d = ball.center.distanceTo(c.position); return d < 40 && sight.intersectsSphere(ball) && !G.world.hides?.(c.position, ball.center); };
+  const others = (n, p) => { const l = []; for (const o of live.values()) if (o !== n && o.e.kind === 'npc' && !o.drive && o.at.x < 1e8 && Math.hypot(o.at.x - p.x, o.at.z - p.z) > 0.9) l.push(o.at); const h = G.player?.pos; if (h && Math.hypot(h.x - p.x, h.z - p.z) > 0.9) l.push(h); return l; };
+  const all = (n) => { const l = []; for (const o of live.values()) if (o !== n && o.e.kind === 'npc' && o.root.visible && o.at.x < 1e8) l.push(o.at); if (G.player) l.push(G.player.pos); return l; };
+  /** On foot to where the story wants them. */
+  function send(n, pos, v = 0) {
+    const from = n.at, l = Math.hypot(pos.x - from.x, pos.z - from.z); if (l > 24 || Math.abs((pos.y ?? from.y) - from.y) > 6 || n.e.kind === 'pet' || n.actor.busy) return false; const r = way(G.world, from, pos, { folk: others(n, pos), r: n.e.kind === 'npc' ? 0.26 : 0.32 }); if (!r || (r.len || l) > l * 2 + 4) return false;
+    trot(n, r, v || Math.max(1.5, Math.min(4.6, (r.len || l) / 2.4)), () => { n.homing = null; stand(n, pos, G.player.pos); n.actor.play(n.e.anim || 'idle'); }); n.homing = pos; n.pos = pos; return true;
+  }
+  /** Along these points, starting and stopping like somebody with a weight. */
+  function trot(n, pts, v, then) {
+    let i = 0, t0 = 0, gone = 0; const run = v > 2.8, clip = run ? 'run' : 'walk'; n.step = n.round = false; n.sx = n.sz = 0; n.actor.play(clip);
+    n.drive = (dt) => {
+      const q = pts[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz); t0 += dt; const u = v * Math.min(1, 0.4 + t0 * 2.4) * (i === pts.length - 1 ? Math.min(1, 0.45 + d * 1.2) : 1), s = u * dt, r = n.root.rotation; n.actor.pace = u; if (n.actor.cur?.name !== clip) n.actor.play(clip);
+      if (d > 0.05) { const a = wrap(Math.atan2(dx, dz) - r.y); r.y += Math.max(-7 * dt, Math.min(7 * dt, a * Math.min(1, dt * 9))); } if (d > s) { n.at.x += dx / d * s; n.at.z += dz / d * s; } else { n.at.x = q.x; n.at.z = q.z; if (++i >= pts.length) { n.drive = null; then?.(); return; } }
+      sidestep(n.at, pts.at(-1), all(n), dt); spot.set(n.at.x, n.at.y + 0.3, n.at.z); const g = G.world.resolve(spot, 0.05, -1).ground; if (Math.abs(g - n.at.y) < 1.2) n.at.y += (g - n.at.y) * Math.min(1, dt * 12);
+      if ((gone += u * dt) > (run ? 1.2 : 0.72)) { gone = 0; const h = G.player?.pos; if (h && Math.hypot(h.x - n.at.x, h.z - n.at.z) < 14) G.audio?.sfx?.('step_' + (G.world.surfaceAt?.(n.at.x, n.at.z) || 'sand'), { pos: { x: n.at.x, y: n.at.y, z: n.at.z }, vol: run ? 0.24 : 0.13 }); }
+    };
+  }
+  /** Out here, in again over there. */
+  function flit(n, pos) { n.flit = { t: 0, pos }; n.pos = pos; }
+  function flitting(n, dt) { const f = n.flit; f.t += dt; if (hard()) { n.flit = null; n.actor.setGone?.(0); stand(n, f.pos, G.player.pos); return; } if (f.t < 0.28) { n.actor.setGone?.(f.t / 0.28); return; } if (!f.there) { f.there = true; stand(n, f.pos, G.player.pos); } n.actor.setGone?.(Math.max(0, 1 - (f.t - 0.28) / 0.3)); if (f.t > 0.58) n.flit = null; }
+  /** The story has a new place for somebody. */
+  function place(n, pos, p) {
+    if (n.homing) { if (n.drive && Math.hypot(pos.x - n.homing.x, pos.z - n.homing.z) < 0.4 && !hard()) return; n.homing = n.drive = null; n.actor.play(n.e.anim || 'idle'); } if (n.drive || n.flit || n.pos === pos) return;
+    const far = Math.hypot(pos.x - n.at.x, pos.z - n.at.z); if (!n.pos || far < 0.75 || hard() || n.e.kind === 'pet' || n.e.giant || n.hidden) { n.late = 0; return stand(n, pos, p); } const was = n.root.visible && inSight(n.at, n.actor.height), will = inSight(pos, n.actor.height); if (!was && !will) { n.late = 0; return stand(n, pos, p); }
+    if ((n.late = (n.late || 0) + 1) <= 2) return; n.late = 0; if (!was) { if (n.actor.setGone) { flit(n, pos); n.flit.t = 0.28; } else stand(n, pos, p); return; } if (pos.fixed || n.e.fixed || n.e.seated || !send(n, pos)) { if (n.actor.setGone) flit(n, pos); else stand(n, pos, p); }
   }
   /** The head goes first; the body follows if it has to, a step at a time, and only as far as it needs to. */
   function mind(n, d, dt) {
@@ -126,7 +166,7 @@ export function createProps(G, story, makeHuman, makeOmen) {
     const held = n.e.asleep ? 'sleep' : n.e.busy; if (held) { if (n.clip !== held) n.actor.play(n.clip = held); if (n.e.busy) n.root.rotation.y = Math.atan2(p.x - n.at.x, p.z - n.at.z); return; }
     const a = n.actor, q = n.at, r = n.root.rotation, dx = p.x - q.x, dz = p.z - q.z, away = Math.hypot(dx, dz), on = !!n.e.follow?.(); let v = 0, want = n.home; if (away < AWARE || on) want = Math.atan2(dx, dz);
     if (on && (away > 24 || Math.abs(p.y - q.y) > 7)) { const s = G.player.yaw + Math.PI; spot.set(p.x + Math.sin(s) * 3, p.y + 0.4, p.z + Math.cos(s) * 3); q.y = G.world.resolve(spot, 0.2, -1).ground; q.x = spot.x; q.z = spot.z; }      // lost you altogether: comes panting up from behind
-    else if (on && (n.trot = away > (n.trot ? 1.8 : 2.8))) { v = Math.min(8.4, 1.4 + (away - 1.6) * 1.9); spot.set(q.x + dx / away * v * dt, q.y + 0.1, q.z + dz / away * v * dt); const g = G.world.resolve(spot, 0.2, -1); if (!g.water) { q.x = spot.x; q.z = spot.z; q.y += (g.ground - q.y) * Math.min(1, dt * 14); } }
+    else if (on && (n.trot = away > (n.trot ? 1.8 : 2.8))) { v = Math.min(8.4, 1.4 + (away - 1.6) * 1.9); spot.set(q.x + dx / away * v * dt, q.y + 0.1, q.z + dz / away * v * dt); const g = G.world.resolve(spot, 0.2, -1); if (!g.water) { q.x = spot.x; q.z = spot.z; sidestep(q, p, all(n).slice(0, -1), dt); q.y += (g.ground - q.y) * Math.min(1, dt * 14); } }
     r.y += wrap(want - r.y) * Math.min(1, dt * (on ? 9 : 4)); if (a.cur?.name === 'happy' && a.cur.k !== 1 && (n.joy -= dt) > 0) return; const clip = v > 3.4 ? 'run' : v > 0 ? 'walk' : on || away < 12 ? 'idle' : n.e.anim || 'idle'; if (n.clip !== clip) a.play(n.clip = clip); if (v && a.cur) a.pace = v;
   }
   /** Exit, by cliff: a run-up along e.way for as long as there is ground, one jump, and gone. */
@@ -172,16 +212,17 @@ export function createProps(G, story, makeHuman, makeOmen) {
     if (!n.pale) { n.pale = new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, fog: false, depthWrite: false }); o.traverse((m) => { if (m.isMesh) { if (m.userData.isOutline) m.visible = false; else { m.material.dispose(); m.material = n.pale; } } }); }
     n.pale.opacity = (1 - k) ** 1.5; o.position.y += 2.2 * k * dt; o.scale.multiplyScalar(1 + 0.05 * dt);
   }
-  function kill(k, n) { if (n.actor) n.actor.dispose(); else n.root.removeFromParent(); n.pen?.g.removeFromParent(); live.delete(k); }
+  function kill(k, n) { n.life = null; if (n.actor) n.actor.dispose(); else n.root.removeFromParent(); n.pen?.g.removeFromParent(); live.delete(k); }
+  const doors = createDoors(G), folk = createFolk(G, { story, live, trot, others, inSight, wrap, doors });
   return {
-    live,
+    live, folk, doors,
     /** Everything here leaves with the region it belongs to. give(body, person?, quality it was made at) takes the bodies back, to be used again. */
-    dispose(give) { deaf(); for (const [k, n] of [...live]) if (n.actor && give && !n.e.giant) { give(n.actor, n.e.kind !== 'omen', n.made); n.pen?.g.removeFromParent(); live.delete(k); } else kill(k, n); G.player?.human.lookAt?.(null); pal = null; },
+    dispose(give) { deaf(); doors.dispose(); for (const [k, n] of [...live]) if (n.actor && give && !n.e.giant) { give(n.actor, n.e.kind !== 'omen', n.made); n.pen?.g.removeFromParent(); live.delete(k); } else kill(k, n); G.player?.human.lookAt?.(null); pal = null; },
     /** Clear the stage for a battle: story creatures, markers and bystanders (except `keep`) step out of sight. */
     stage(on, keep) { G.player?.human.lookAt?.(null); for (const n of live.values()) { n.actor?.lookAt?.(null); if (n.actor && n.actor !== keep) { n.hidden = on; n.root.visible = !on; } if (n.pen) n.pen.g.visible = false; if (!on && n.actor && n.actor === rival && (n.e.anim || 'idle') !== 'idle') n.actor.play(n.e.anim); /* whoever got up to fight you sits down again */ } rival = on ? keep : null; },
     get: (id) => [...live.values()].find((n) => n.e.id === id),
     update(dt, p) {
-      t += dt; let mate = null, i = 0; round = 0; const lens = G.world.hides && G.camera?.position, cut = lens && lens.distanceToSquared(from) > 4; if (lens) { from.copy(lens); turnOf = (turnOf + 1) % 6; }
+      t += dt; age += dt; let mate = null, i = 0; round = 0; const lens = G.camera?.position; cut = !!lens && lens.distanceToSquared(from) > 1.4; black = (G.ui?.dark ?? 0) > 0.6; if (lens) { from.copy(lens); turnOf = (turnOf + 1) % 6; G.camera.updateMatrixWorld?.(); sight.setFromProjectionMatrix(M4.multiplyMatrices(G.camera.projectionMatrix, G.camera.matrixWorldInverse)); }
       for (const e of story.entities) {
         if (e.kind === 'trigger' || e.kind === 'door' || e.kind === 'locker') continue;
         if (['chest', 'shard', 'stone', 'cloak'].includes(e.kind) && worldly(e)) continue;
@@ -190,28 +231,31 @@ export function createProps(G, story, makeHuman, makeOmen) {
         if (!n) continue;
         if (!vis) {
           if (e.exit && !n.leaving && n.root.visible) { n.leaving = 1; n.vy = 6; n.actor?.lookAt?.(null); if (n.pen) n.pen.g.visible = false; }
+          if (!n.leaving && n.actor?.setGone && e.kind === 'npc' && n.root.visible && !n.hidden && (n.thin || (!hard() && inSight(n.at)))) { n.thin = (n.thin || 0) + dt; if (n.thin > 0.07) n.actor.setGone(Math.min(1, (n.thin - 0.07) / 0.35)); if (n.thin < 0.42 && !hard()) { n.drive?.(dt, n); n.root.position.set(n.at.x, n.at.y, n.at.z); n.actor.update(dt); if (n.pen) n.pen.g.visible = false; continue; } }
+          if (!n.leaving && e.kind === 'omen' && !e.giant && n.root.visible && !n.hidden && (n.thin || (!hard() && inSight(n.at, n.actor.height)))) { n.thin = (n.thin || 0) + dt; const k = Math.max(0, n.thin - 0.07) / 0.32; if (k < 1 && !hard()) { if (k > 0) { if (!n.lit) { n.lit = true; G.vfx?.ambient?.dust?.(spot.set(n.at.x, n.at.y + 0.1, n.at.z), 9, 0xfff3d0); } n.root.scale.setScalar(Math.max(0.01, 1 - k * k)); } n.actor.update(dt); continue; } }
           if (!n.leaving || (n.out += dt) > (e.exit === 'fly' ? 2.6 : n.slow ? n.slow.rise + 2 : 5)) { kill(k, n); continue; } late(n, dt);
           if (e.exit === 'leap') leap(n, dt); else if (e.giant) vanish(n, dt); else { n.root.position.y += 7 * dt; n.root.position.z += 6 * dt; } n.actor?.update(dt); continue;
         }
-        const big = pos.size || 1, d = Math.hypot(pos.x - p.x, pos.z - p.z) / big; n.root.visible = d < 90 && !n.hidden;
-        if (n.actor && n.root.visible) { if (lens && e.kind !== 'omen' && n.pos && covered(n, i++, cut)) n.root.visible = false; else measure(n, pos, big, d); }
-        n.drive?.(dt, n); if (n.actor) { if (n.pos !== pos && !n.drive && !(e.kind === 'pet' && e.follow?.() && n.pos)) stand(n, pos, p); n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
+        if (n.thin) { n.thin = 0; n.lit = false; if (e.kind === 'omen') n.root.scale.setScalar(1); else n.actor.setGone(0); } const big = pos.size || 1, d = Math.hypot(pos.x - p.x, pos.z - p.z) / big; n.root.visible = d < 90 && !n.hidden && !n.indoors;
+        if (n.actor && n.root.visible) { if (lens && G.world.hides && e.kind !== 'omen' && n.pos && covered(n, i++, cut)) n.root.visible = false; else measure(n, pos, big, d); }
+        n.drive?.(dt, n); if (n.actor) { if (!n.pos && e.kind === 'npc' && n.actor.setGone && !hard() && inSight(pos)) n.come = 0.001; if ((n.pos !== pos || n.homing) && !(e.kind === 'pet' && e.follow?.() && n.pos)) place(n, pos, p); if (n.flit) flitting(n, dt); else if (n.come) { n.come += dt; n.actor.setGone(hard() ? 0 : Math.max(0, 1 - n.come / 0.4)); if (n.come > 0.4 || hard()) n.come = 0; } n.root.position.set(n.at.x + n.sx, n.at.y, n.at.z + n.sz); } else n.root.position.set(pos.x, pos.y, pos.z);
         if (n.actor?.setHelm && (G.world.deep || n.actor.helmOn || e.helm)) { const o = n.root.position, on = e.helm ?? (!!G.world.deep && !G.world.dryAt?.(o.x, o.y + 0.9, o.z)); if (on !== !!n.actor.helmOn) n.actor.setHelm(on); }      // at the bottom of the sea everybody in the water wears a helmet, and nobody in the dry. A scene that knows better says so: `helm` on the entity
         if (n.drop > 0) { n.drop = Math.max(0, n.drop - dt * 0.6); n.root.position.y += n.drop * n.drop * 26; }
         if (d < 60) {
           if (n.actor) {
-            if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
+            if (e.kind === 'pet') pet(n, p, dt); else if (e.kind === 'npc') { folk.live(n, d, dt, p); mind(n, d, dt); if (d < 2.8 && (!mate || d < mate.d)) { mate = n; n.d = d; } } else if (!n.drive) n.root.rotation.y += wrap(n.home - n.root.rotation.y) * Math.min(1, dt * 5);
             if (e.giant) { n.age = (n.age || 0) + dt; late(n, dt); } n.actor.update(e.giant ? dt * (n.slow && n.age < n.slow.rise ? 2.4 / n.slow.rise : 0.62) : dt); if (e.kind === 'npc') plant(n, dt);
           } else { n.root.rotation.y = e.yaw || n.root.rotation.y; n.prop?.update?.(t, dt, e); }
         }
         const mark = G.race?.on ? null : typeof e.marker === 'function' ? e.marker() : e.marker;
         if (mark && !G.busy) {
           if (!n.pen) { n.pen = pennant(); G.scene.add(n.pen.g); }
-          n.pen.g.visible = d < 60; n.pen.m.material.color.setHex(MARK[mark] || 0xffffff);
-          n.pen.g.position.set(pos.x, (n.actor ? n.at.y : pos.y) + (n.actor?.height || 1.2) + 0.75 + Math.sin(t * 3) * 0.08, pos.z); n.pen.g.rotation.y = t * 1.4;
+          const q = n.actor ? n.at : pos; n.pen.g.position.set(q.x, q.y + (n.actor?.height || 1.2) + 0.5, q.z); if (d < 60 && lens) ring(n.pen, t, MARK[mark] || 0xffffff, n.pen.g.position.distanceTo(lens), (n.home || 0) + pos.x); else n.pen.g.visible = false;
         } else if (n.pen) n.pen.g.visible = false;
       }
-      packed = round;
+      // whoever walks right up to a front door, or out of one, has it opened for them
+      if (doors.list.length) for (const n of live.values()) if (n.drive && n.actor && n.e.kind === 'npc' && n.root.visible) for (const q of doors.list) { const dx = n.at.x - q.x, dz = n.at.z - q.z; if (Math.abs(dx) + Math.abs(dz) > 2.4 || Math.abs(n.at.y - q.y) > 1.2) continue; const s = Math.sin(q.ry), c = Math.cos(q.ry), out = dx * s + dz * c, side = Math.abs(dx * c - dz * s); if (side < 0.5 && out < 0.62 && out > -1.2) doors.want(q, 0.5); }
+      doors.update(dt); folk.tick(dt, p); packed = round;
       // and you look at them: at whoever is speaking, or at the person you have stopped in front of
       const me = G.player?.human, v = G.player?.vel; if (me) { const roof = !!G.world.within?.(), far = story.busy && packed > 3 && G.quality !== 'high' && G.camera.position.distanceToSquared(me.root.position) > 49; if (roof !== indoors) me.setShade?.(!(indoors = roof)); me.setDetail?.(!far); } pal = story.busy ? rigOf(line.who) || pal : mate && v && Math.hypot(v.x, v.z) < 0.4 ? mate.actor : null; me?.lookAt?.(G.player.gaze ? eye.set(G.player.gaze.x, G.player.gaze.y, G.player.gaze.z) : pal && pal.root.visible ? headOf(pal, eye) : null);
     },

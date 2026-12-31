@@ -16,6 +16,7 @@
 // Bus events the interface emits: 'settings' {key,value}   'menu' {open}   'ui:press' (interact prompt was tapped)
 // Hooks it calls when present: G.save() -> 'cloud'|'local'|'none'
 import { h, clear, every, tween, wait, calm } from './dom.js';
+import { createBark } from './bark.js';
 import { icon, aspectIcon, stamp, ASPECT_INK } from './icons.js';
 import { createNav } from './nav.js';
 import { createPortraits } from './portraits.js';
@@ -121,5 +122,5 @@ export function createUI(G, { mount = document.body } = {}) {
   /** The slow part of a new land's chart, for whoever holds the loading page up meanwhile. */
   const survey = () => hud.maps.ready();
   if (G.input) G.input.onPad = (on) => { nav.setDevice(on ? 'gamepad' : 'keyboard'); toast(on ? 'Controller connected' : 'Controller unplugged', { icon: 'menu' }); if (on) hints.pad(); };
-  return { hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, breakfast, sayLeaf, sayFine, notebook, sayYes, stepAside, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
+  return { /** how black the screen really is just now, 0 to 1 */ get dark() { return +veil.style.opacity || 0; }, bark: createBark(G, root), hud, dialogue, menu, battle, touch, title, toast, fade, card, credits, breakfast, sayLeaf, sayFine, notebook, sayYes, stepAside, ask, notice, hints, pickOmen, travel: async (to) => { const v = voyage(); return v ? v.travel(to) : typeof to === 'string' ? true : (to || ports(G).map((p) => p.id))[0] || null; }, sail: (o) => voyage()?.sail(o) || null, survey, pics, el: root, get busy() { return nav.open_ || dialogue.open; }, wait, stamp };
 }

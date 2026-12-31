@@ -1,4 +1,5 @@
 // Lowbell: crooked cottages, square, harbour front, jetty, bell-yard and the town gate.
+import { note } from '../core/doors.js';
 import * as THREE from 'three';
 import { toon, addOutline, mergeColored, xf } from '../core/toon.js';
 import { geo, rng, lerp, patch, thin, fadingInk, LIMEWASH, COURSED, FLAGS } from './util.js';
@@ -37,7 +38,7 @@ export function cottage(kit, H, n) {
   const dx = H.shed ? 0 : (n % 3 - 1) * w * 0.2, fz = d / 2;
   if (H.shed) { f.box(DARKWOOD, 3.1, 2.7, 0.1, 0, 1.4, fz + 0.02); for (const k of [-1, 1]) f.sub(k * 1.62, 1.4, fz + 0.1, k * 1.9).box(H.door, 1.6, 2.7, 0.12, -k * 0.8, 0, 0); }
   else {
-    f.box(H.trim, 1.4, 2.34, 0.16, dx, 1.24, fz + 0.03); f.box(H.door, 1.08, 2.05, 0.12, dx, 1.12, fz + 0.1); for (const k of [-0.27, 0.27]) f.box(H.trim, 0.04, 1.9, 0.02, dx + k, 1.12, fz + 0.17, 0, 0, 0, { ink: false }); f.ball(BRASS, 0.07, 0.07, 0.07, dx + 0.38, 1.1, fz + 0.2, { d: 0 }); f.box(STONE2, 1.8, 0.22, 0.9, dx, 0.02, fz + 0.5);
+    note(f, dx, 0.1, fz, { w: 1.08, h: 2.05, c: H.door, front: 0.27 }); f.box(H.trim, 1.4, 2.34, 0.16, dx, 1.24, fz + 0.03); f.box(H.door, 1.08, 2.05, 0.12, dx, 1.12, fz + 0.1); for (const k of [-0.27, 0.27]) f.box(H.trim, 0.04, 1.9, 0.02, dx + k, 1.12, fz + 0.17, 0, 0, 0, { ink: false }); f.ball(BRASS, 0.07, 0.07, 0.07, dx + 0.38, 1.1, fz + 0.2, { d: 0 }); f.box(STONE2, 1.8, 0.22, 0.9, dx, 0.02, fz + 0.5);
     f.box(SLATES[2], 1.9, 0.12, 1, dx, 2.62, fz + 0.5, 0.35); for (const k of [-0.7, 0.7]) f.beam(H.trim, dx + k, 2.1, fz + 0.06, dx + k, 2.52, fz + 0.72, 0.09); hangLamp(kit, f, dx + 0.98, 2.15, fz + 0.4);
   }
   const W = (x, yy, z, ry, sh, bx) => windowAt(kit, f, x, yy, z, ry, 0.95, 1, H.trim, sh ? H.door : 0, bx);

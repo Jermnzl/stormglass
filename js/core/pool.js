@@ -19,7 +19,7 @@ export function createPool(G, make, room = 7, most = 40) {
     /** Give one back. Pass the quality it was built at if that may have changed since. */
     give(m, made = grade) {
       if (m.rare) dress(m, false); if (grade !== G.quality) flush(); const l = parked.get(m.id) || parked.set(m.id, []).get(m.id); if (l.includes(m)) return; if (made !== G.quality || l.length >= room) return m.dispose();
-      m.root.removeFromParent(); settle(m); l.push(m); queue.push(m); if (queue.length > top) out(queue[0]).dispose();
+      m.setGone?.(0); m.busy = false; m.root.removeFromParent(); settle(m); l.push(m); queue.push(m); if (queue.length > top) out(queue[0]).dispose();
     },
     /** Everybody not named here goes for good; `n`: how many altogether are worth keeping from now on. */
     keep(ids, n = top) { top = n; for (const m of [...queue]) if (!ids.includes(m.id)) out(m).dispose(); },

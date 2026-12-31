@@ -1,4 +1,5 @@
 // Omens of Stormglass: boot, main loop, encounters, battles, saves. See CONTRACT.md for how the parts fit.
+import { noDoors } from './core/doors.js';
 import * as THREE from 'three';
 import { view, layout, turn, setFull } from './core/view.js';
 import { createBus } from './core/bus.js';
@@ -94,7 +95,7 @@ async function boot() {
   /** Build the land of a region. Whatever stood before must be gone. */
   async function raise(id, say = () => {}) {
     const [land, tale] = await fetchRegion(id); say(0, REGIONS[id].hail[1]); await after(30);
-    G.world = land.createWorld(G); G.land = createLand(G.world, REGIONS[id].firm); G.scene.add(G.world.group); built = id; tell = tale.createStory; say(1, REGIONS[id].hail[2]); await G.ui.survey?.(id);
+    noDoors(); G.world = land.createWorld(G); G.land = createLand(G.world, REGIONS[id].firm); G.scene.add(G.world.group); built = id; tell = tale.createStory; say(1, REGIONS[id].hail[2]); await G.ui.survey?.(id);
   }
   await raise(heard ? regionOf(save) : likely, (k, msg) => bar(0.6 + k * 0.15, msg));
   G.vfx = createVfx(G); { const was = G.vfx.shake; if (was) G.vfx.shake = (k, secs, ...more) => { G.input.shake(k * 2.4, k * 1.5, (secs || 0.25) * 700); return was.call(G.vfx, k, secs, ...more); }; } G.input.rumble = () => G.state.settings.shake !== false; const battles = createBattleScene(G), pool = createPool(G, (id, o) => makeOmen(id, { ...o, lite: true })), wilds = createWilds(G, (id, lv) => data.makeMon(id, lv), pool); G.wilds = wilds; G.battles = battles; G.ground = createGround(G);

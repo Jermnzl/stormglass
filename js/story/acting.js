@@ -9,6 +9,7 @@
 //   act.clear()                everybody back to themselves: at the end of every scene, and behind a black screen when a scene moves on
 // tests/stage2.mjs says so when a pattern fits no line of the script any more.
 import { OMENS } from '../data/omens.js';
+import { way as round, sidestep } from '../core/ways.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SIZE = { glarion: [4.4, 1.7], aeonstead: [2.5, 1.2], reflectre: [1.9, 0.6], kitelet: [0.7, 0.35], harkhare: [1.1, 0.4], brack: [1.74, 0.4], tully: [1.45, 0.3], posy: [1.6, 0.3], rhona: [1.86, 0.34] };
 
@@ -35,15 +36,18 @@ export function createActing(t, places, make) {
     if (id === 'hero') { if (G.player) { G.player.gaze = p || null; if (p && G.player.human?.cur?.name !== 'sit') G.player.face?.(p); } } else { const n = live(id); if (n) n.gaze = p || null; }
     if (p) { eyes.add(id); fresh.add(id); } else eyes.delete(id);
   });
-  function walk(id, way, { v = 1.5, clip = 'walk', then = null } = {}) {
-    const n = live(id), end = v3(way.at(-1)); if (!n?.actor || !n.at) { mark(id, end); then?.(); return; }
+  function walk(id, stops, { v = 1.5, clip = 'walk', then = null, through = false } = {}) {
+    const n = live(id), end = v3(stops.at(-1)); let way = stops; if (!n?.actor || !n.at) { mark(id, end); then?.(); return; }
+    // round whatever stands in between: walls, tables, people. through: on purpose (a hatch, a gap in a fence). Where there is no way round, straight on as the scene says
+    if (!through && (clip === 'walk' || clip === 'run') && G.THREE) { way = []; let p = n.at; const big = (SIZE[id]?.[1] || 0.3) > 0.5, folk = big ? [] : [G.player?.pos, ...[...(G.props?.live?.values?.() || [])].filter((o) => o !== n && o.e.kind === 'npc' && !o.drive && o.root.visible && o.at.x < 1e8).map((o) => o.at)].filter(Boolean); for (const s of stops) { const l = Math.hypot(s.x - p.x, s.z - p.z), r = l > 0.6 && round(G.world, p, s, { folk: folk.filter((q) => Math.hypot(q.x - s.x, q.z - s.z) > 0.85 && Math.hypot(q.x - p.x, q.z - p.z) > 0.6), r: big ? 0.4 : 0.24 }); way.push(...(r && (r.len || l) < l * 1.7 + 1.5 ? r : [s])); p = s; } }
     /** Whoever walks can be heard walking. Beyond three metres nobody can say what is under them but you: it is the same floor. */
     const heavy = (SIZE[id]?.[0] || 0) > 2.3, run = v > 2.8, stride = clip === 'skate' ? 3 : heavy ? 1.9 : run ? 1.2 : 0.72; let gone = stride / 2;
     const tread = () => { const p = n.at, h = G.player?.pos, q = h && Math.abs(h.y - p.y) < 1.2 && Math.abs(h.x - p.x) + Math.abs(h.z - p.z) > 3 ? h : p; sfx(clip === 'skate' ? 'skate_push' : 'step_' + (G.world?.surfaceAt?.(q.x, q.z) || 'sand'), { pos: { x: p.x, y: p.y, z: p.z }, vol: heavy ? 0.6 : run ? 0.28 : 0.17, pitch: heavy ? 0.62 : 1 }); };
-    let i = 0; n.bound = end; n.sx = n.sz = 0; n.step = n.round = false; n.actor.play(clip);
+    let i = 0, begun = 0; n.homing = n.flit = null; n.actor.setGone?.(0); n.bound = end; n.sx = n.sz = 0; n.step = n.round = false; n.actor.play(clip);
     n.drive = (dt) => {
-      const q = way[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz), s = v * dt, r = n.root.rotation; n.actor.pace = v; if (n.actor.cur?.name !== clip) n.actor.play(clip); if (clip !== 'fall' && (gone += Math.min(d, s)) > stride) { gone -= stride; tread(); } if (d > 0.05) r.y += wrap(Math.atan2(dx, dz) - r.y) * Math.min(1, dt * 6);
+      const q = way[i], dx = q.x - n.at.x, dz = q.z - n.at.z, d = Math.hypot(dx, dz), going = clip === 'walk' || clip === 'run' ? v * Math.min(1, 0.45 + (begun += dt) * 2.6) * (i === way.length - 1 ? Math.min(1, 0.5 + d * 1.3) : 1) : v, s = going * dt, r = n.root.rotation; n.actor.pace = going; if (n.actor.cur?.name !== clip) n.actor.play(clip); if (clip !== 'fall' && (gone += Math.min(d, s)) > stride) { gone -= stride; tread(); } if (d > 0.05) r.y += wrap(Math.atan2(dx, dz) - r.y) * Math.min(1, dt * 6);
       if (d > s) { n.at.x += dx / d * s; n.at.z += dz / d * s; } else { n.at.x = q.x; n.at.z = q.z; if (++i >= way.length) { n.drive = n.bound = null; mark(id, { x: q.x, y: n.at.y, z: q.z, ry: end.ry || r.y }); n.actor.play(poses[id] || 'idle'); then?.(); return; } }
+      if (!through && going === going) sidestep(n.at, end, [G.player?.pos, ...[...(G.props?.live?.values?.() || [])].filter((o) => o !== n && o.e.kind === 'npc' && o.root.visible && o.at.x < 1e8).map((o) => o.at)].filter(Boolean), dt);
       if (G.THREE) { const p = new G.THREE.Vector3(n.at.x, n.at.y + 0.3, n.at.z), g = G.world.resolve(p, 0.05, -1).ground; if (Math.abs(g - n.at.y) < 2) n.at.y += (g - n.at.y) * Math.min(1, dt * 12); }
     };
   }

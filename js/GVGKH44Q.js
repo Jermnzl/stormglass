@@ -1,2 +1,0 @@
-/* Omens of Stormglass. Copyright 2026-2027 Jermnzl. All rights reserved. Not to be copied, changed or published without permission. */
-import{a,b,c,d,e,f,g,h,i,j}from"./DKEGZLVB.js";import"./VCRHH7GK.js";import"./MRDTVK36.js";import"./HFIA6WFD.js";import"./LAE4PCXF.js";import"./M6IYDVRO.js";import"./LON4G4C7.js";import"./DR2M3V3B.js";import"./6FNJJUCO.js";import"./JSDQROBH.js";import"./K6YJ3IKG.js";export{h as CAST5,i as SKIN5,j as WEAR,g as bob,f as bobble,c as bowler,e as folk,d as penny,b as tail,a as wind};

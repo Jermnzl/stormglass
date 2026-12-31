@@ -1,0 +1,2 @@
+/* Omens of Stormglass. Copyright 2026-2027 Jermnzl. All rights reserved. Not to be copied, changed or published without permission. */
+import{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u}from"./3CJK2AEQ.js";import"./HQIWFQ2T.js";import"./K6YJ3IKG.js";export{t as APPLAUSE,b as BOSSES,l as CHAPTER_EIGHT,i as CHAPTER_FIVE,h as CHAPTER_FOUR,m as CHAPTER_NINE,k as CHAPTER_SEVEN,j as CHAPTER_SIX,g as CHAPTER_THREE,f as CHAPTER_TWO,r as DOWNWATER,q as EVERLEAF,d as FOES,e as FOE_IDS,c as GATHER,a as JUNO_PICK,s as MINT,p as isleLevel,n as makeFoe,u as makeWild,o as wildLevel};

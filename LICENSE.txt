@@ -1,0 +1,13 @@
+Omens of Stormglass
+Copyright (c) 2026-2027 Jermnzl. All rights reserved.
+
+This is not open source. You are welcome to play the game at its own address.
+You may not copy, change, sell or publish it, or any part of it (the code, the
+story, the characters, the creatures, the models, the pictures, the music, the
+name), without written permission from the owner.
+
+Made by others, and used under their own licences:
+  three.js           MIT licence, see lib/three-LICENSE.txt
+  Firebase JS SDK    Apache licence 2.0, see the notes at the top of lib/firebase-*.js
+  Alegreya Sans      SIL Open Font Licence, see css/fonts/OFL-alegreya-sans.txt
+  Grenze Gotisch     SIL Open Font Licence, see css/fonts/OFL-grenze-gotisch.txt

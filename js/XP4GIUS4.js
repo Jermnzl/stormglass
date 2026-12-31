@@ -1,0 +1,2 @@
+/* Omens of Stormglass. Copyright 2026-2027 Jermnzl. All rights reserved. Not to be copied, changed or published without permission. */
+import{a,b}from"./434TBOQC.js";import"./66ANHLAC.js";import"./XXBPTLZ7.js";import"./2MS7YJQP.js";import"./LR373AND.js";import"./HHQQ333O.js";import"./DU3U6TQQ.js";import"./K2TAJ6EI.js";import"./WLT5VKUK.js";import"./TYMCP5KC.js";import"./7OUHI7OV.js";import"./HQIWFQ2T.js";import"./QX7QSYVP.js";import"./6FNJJUCO.js";import"./JSDQROBH.js";import"./K6YJ3IKG.js";export{b as buildHalls,a as forms};

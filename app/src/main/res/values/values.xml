@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stormglass</string>
+    <string name="url" translatable="false">https://jermnzl.github.io/stormglass/</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://jermnzl.github.io\" } }]</string>
+    <color name="night">#0B131F</color>
+    <style name="Launch" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>

@@ -1,0 +1,17 @@
+# Builds the Android app, unsigned, and puts it in built/ on this branch. It is signed elsewhere: the key is never here.
+name: android
+on: { push: { branches: [android] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: gradle --no-daemon :app:bundleRelease
+      - run: |
+          mkdir -p built && cp app/build/outputs/bundle/release/app-release.aab built/stormglass-unsigned.aab
+          git config user.name build && git config user.email build@local && git add -f built && git commit -qm "Built from ${GITHUB_SHA}" && git push -q

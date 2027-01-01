@@ -1,0 +1,17 @@
+// The Android app: the web edition (https://jermnzl.github.io/stormglass/) in a full screen of its own, shown by the phone's own browser (Trusted Web Activity).
+// The game itself is not in here, so a new version of the game needs no new version of the app. Raise versionCode for every upload to Google Play.
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.jermnzl.stormglass'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.jermnzl.stormglass'   // for ever: Google Play knows the app by it
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

@@ -1,2 +1,0 @@
-/* Omens of Stormglass. Copyright 2026-2027 Jermnzl. All rights reserved. Not to be copied, changed or published without permission. */
-import{a,b,c,d,e,f,g,h,i,j,k,l,m}from"./ZNTT56KK.js";import"./ELG6ZGNW.js";import"./DU3U6TQQ.js";import"./IIBU5KK3.js";import"./7OUHI7OV.js";import"./FSJOXGEK.js";import"./7LHBCK73.js";import"./K6YJ3IKG.js";export{a as BELL,d as barnacle,g as brassy,f as build,e as crabLeg,k as deep,i as greened,b as patina,m as pincer,l as pinch,h as throat,j as under,c as waves};

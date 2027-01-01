@@ -46,9 +46,9 @@
 .btn:active:not([disabled]), .row:active:not([disabled]), .mv:active:not([disabled]), .choice:active { transform: translateY(2px); }
 :where(#ui) :focus { outline: none; }
 :where(#ui) :focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
-.cut.btn:focus-visible, .cut.row:focus-visible, .cut.mv:focus-visible, .cut.choice:focus-visible, .cut.lug:focus-visible, .cut.tab:focus-visible, .cut.opt:focus-visible, .cut.iconbtn:focus-visible, .telling .cut:focus-visible { outline: none; --edge: var(--pick); --w: 5px; }
-[data-device='gamepad'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus, [data-device='keyboard'] #ui .cut:is(.btn, .row, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus { --edge: var(--pick); --w: 5px; }
-@media (hover: hover) { .cut.btn:hover:not([disabled]), .cut.row:hover:not([disabled]), .cut.choice:hover { --w: 5px; } }
+.cut.btn:focus-visible, .cut.row:focus-visible, .cut.mv:focus-visible, .cut.choice:focus-visible, .cut.lug:focus-visible, .cut.tab:focus-visible, .cut.opt:focus-visible, .cut.iconbtn:focus-visible, .cut.cell:focus-visible, .telling .cut:focus-visible { outline: none; --edge: var(--pick); --w: 5px; }
+[data-device='gamepad'] #ui .cut:is(.btn, .row, .cell, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus, [data-device='keyboard'] #ui .cut:is(.btn, .row, .cell, .mv, .choice, .lug, .tab, .opt, .iconbtn, .b, .d):focus { --edge: var(--pick); --w: 5px; }
+@media (hover: hover) { .cut.btn:hover:not([disabled]), .cut.row:hover:not([disabled], .list *), .cut.choice:hover { --w: 5px; } .list :is(.cut.row, .cut.cell, .cut.fold):hover:not([aria-current=true]) { --fill: #fff0c9; --w: 3px; } }   /* in a list the mouse only warms what it is over: the black frame would look like a second choice */
 
 /* ---- pictures and marks ---- */
 .pic { position: relative; display: block; width: 64px; aspect-ratio: 1; flex: none; }
@@ -220,7 +220,7 @@
 }
 .title.typing .terms { display: none; } .title.typing .join { bottom: auto; height: var(--seen); min-height: 0; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding: calc(6px + var(--st)) 8px 0; row-gap: 0; } .title.typing .sign { grid-area: 1 / 1; } .title.typing .join > .looks { grid-area: 2 / 1; padding: 0; } .title.typing.slim .sign { padding: 5px 20px 8px 42px; } .title.typing.slim :is(.sign h2, .looks) { display: none; }   /* a phone's keyboard is up: the name and the two of them, nothing else */
 .opt { min-height: 48px; padding: 8px 14px 9px; font-weight: 800; text-align: center; --shape: var(--strip); --fill: #fff; display: grid; justify-items: center; align-items: center; gap: 2px; }
-.opt[aria-checked=true] { --fill: var(--slate); color: var(--foam); }
+.opt:is([aria-checked=true], [aria-selected=true]) { --fill: var(--slate); color: var(--foam); }
 .opt .pic .mark { padding: 8px; }
 
 /* ================================================================== the sheet: party, satchel, ledger, map, settings, save */
@@ -286,7 +286,15 @@
 .facts { display: grid; gap: 8px; } .facts div { display: grid; grid-template-columns: 6.500em 1fr; gap: 10px; } .facts dt { font-weight: 800; }
 .moves { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 7px; }
 
-/* ledger */
+/* ledger: three parts, each a list and a page */
+.parted { align-items: center !important; } .parts { flex: 0 1 460px; } .seg.parts .opt { min-height: 44px; font-size: 19px; padding: 5px 12px 7px; white-space: nowrap; } [data-device='gamepad'] .parts:is(::before, ::after) { content: 'LT'; align-self: center; font-weight: 800; font-size: 15px; color: var(--sea); } [data-device='gamepad'] .parts::after { content: 'RT'; }
+.book .tally { flex: none; color: var(--sea); font-weight: 800; font-size: 17px; white-space: nowrap; } .book [aria-current=true] .tally { color: var(--aqua); } .book .list .fold { width: 100%; justify-content: flex-start; padding-inline: 12px 18px; } .fold .grow { flex: 1; text-align: left; } .fold .ic { transition: transform .15s; } .fold[aria-expanded=false] .ic { transform: rotate(-90deg); }
+.quest { min-height: 48px; text-align: left; } .row.quest { padding-left: 18px; } .row.nowrow { min-height: 62px; padding-left: 20px; } .row.nowrow::after { border-left: 8px solid var(--red); } .row.nowrow .nm { white-space: normal; line-height: 1.02; } .row.nowrow .sub { font-size: 17px; line-height: 1.28; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; } .cell { min-height: 92px; padding: 6px 2px 7px; display: grid; justify-items: center; align-content: center; gap: 1px; --shape: var(--strip); --fill: #fff; } .cell[aria-current=true] { --fill: var(--slate); color: var(--foam); } .cell .pic, .cell .blank { width: 60px; } .cell .blank .ic { width: 34px; height: 34px; margin: 13px; color: #9fb2b0; } .cell b { font: 700 15px/.95 var(--display); max-width: 100%; text-align: center; } .cell .no { position: absolute; left: 13px; top: 4px; font-weight: 800; font-size: 15px; } .cell .got { position: absolute; right: 7px; top: 6px; color: var(--sea); } .cell[aria-current=true] .got { color: var(--aqua); } .cell .got .ic { width: 16px; height: 16px; }
+@container stage (min-width: 641px) { .split.in-omens { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } } .in-omens .grp { display: flex; justify-content: space-between; gap: 10px; padding-right: 6px; }
+.task h3 { font-size: clamp(28px, 3.6cqw, 42px); line-height: 1; } .where { display: flex; align-items: center; gap: 9px; font-weight: 800; color: var(--sea); } .where .ic { width: 22px; height: 22px; } .where .tally { margin-left: 8px; } @container stage (max-width: 640px) and (not ((orientation: landscape) and (max-height: 480px))) { .parted h2 { flex: 1; } .parted .count { margin-right: 44px; } .parts { order: 1; flex: 1 1 100%; margin-right: -50px; } .seg.parts .opt { flex: 1 1 auto; font-size: 17.500px; padding-inline: 6px; } .cells { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+@container stage (orientation: landscape) and (max-height: 480px) { .parted h2 { display: none; } .parted { flex-wrap: nowrap !important; } .parted .count { white-space: nowrap; } .parts { flex: 1 1 auto; max-width: 440px; } .seg.parts .opt { min-height: 44px; font-size: 18px; } .cells { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); } .cell { min-height: 84px; } .cell .pic, .cell .blank { width: 52px; } .row.nowrow { min-height: 54px; } }
+.book .story h3 { font-size: clamp(30px, 3.8cqw, 44px); }
 .leaf { display: grid; gap: 14px; align-content: start; }
 .leaf .pic { width: min(230px, 60%); }
 .leaf h3 { font: 700 clamp(42px, 5cqw, 60px)/.92 var(--display); }

@@ -1,0 +1,2 @@
+/* Omens of Stormglass. Copyright 2026-2027 Jermnzl. All rights reserved. Not to be copied, changed or published without permission. */
+import{a,b,c,d,e,f,g,h,i,j,k,l,m}from"./2OP4AQOP.js";import"./2JQCO24C.js";import"./XJ3LPAOK.js";import"./IIBU5KK3.js";import"./7OUHI7OV.js";import"./FSJOXGEK.js";import"./K6YJ3IKG.js";export{l as CAST2,a as GRIP,b as HANDLE,m as SKIN2,h as barefoot,e as curl,i as dot,f as flick,c as held,j as papers,d as sock,g as staff,k as wickHair};
